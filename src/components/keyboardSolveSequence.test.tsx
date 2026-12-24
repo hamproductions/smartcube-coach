@@ -9,11 +9,18 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 const solveLink = async () => within(await screen.findByRole('navigation', { name: 'Primary' }, { timeout: 10_000 })).getByRole('link', { name: 'Solve' })
 
+const openSolve = async (user: ReturnType<typeof userEvent.setup>) => {
+  const link = await solveLink()
+  await user.click(link)
+  await screen.findByRole('heading', { name: 'Solve', level: 1 }, { timeout: 10_000 })
+  return link
+}
+
 const renderPlayground = async () => {
   window.location.hash = ''
   const user = userEvent.setup()
   render(<App />)
-  await user.click(await solveLink())
+  await openSolve(user)
 }
 
 const driveOneSolve = async (stopCode: string, stopKey: string) => {
@@ -139,8 +146,7 @@ describe('keyboard timer with real nav-button focus, as actually driven', () => 
     render(<App />)
 
     window.location.hash = ''
-    const liveSolveNav = await solveLink()
-    await user.click(liveSolveNav)
+    const liveSolveNav = await openSolve(user)
     expect(document.activeElement).toBe(liveSolveNav)
 
     const activeElementLog: Array<{ solve: number; tagName: string | undefined; isNav: boolean }> = []
@@ -173,8 +179,7 @@ describe('keyboard timer with real nav-button focus, as actually driven', () => 
     render(<App />)
 
     window.location.hash = ''
-    const liveSolveNav = await solveLink()
-    await user.click(liveSolveNav)
+    const liveSolveNav = await openSolve(user)
 
     await driveOneSolve('Space', ' ')
     // The cockpit has no .time-chip markup; the observable outcome is the stored solve.

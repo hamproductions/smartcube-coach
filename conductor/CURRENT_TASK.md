@@ -5,7 +5,7 @@ A complete coaching feature inside the app that the owner wants to come back to,
 
 ## State
 - Built: `#/coach` (home, session, end), coach line under every solve on Solve, history import on home and in Settings. Logic `src/coaching/`, screens `src/components/coach/`. Flow and progress rules: `docs/redesign/trainer-flows.md`, section Coach.
-- Commits: `4d76ccb` (hands-free recording of 4 Dec), then the coach commit.
+- Commits on `main`: `4d76ccb` (hands-free recording of 4 Dec), `676d43b` (the coach), then a test fix: the keyboard timer tests now wait for the Solve page, which is no longer the start page. Pages deploys from each push.
 - Second review of the fixes: 7 more, all fixed (a cube reconnected outside the session, a drop seen from another page, cases drilled daily never closing, late redirects, sessions from earlier days, penalties lost on re-import, end-screen wording). The two-round limit is reached; the last seven fixes were checked by tests and in the browser, not by a third reviewer.
 - First independent review: 11 findings, all confirmed and fixed (dropped cube during real solves, first alignment turn missing from the shown algorithm, a single drill replacing an unfinished session, wrong day-done, trainer reps on the case board, coach reps in drill counts, an unsupported claim about where time goes, reps needed to move up, way back after two wrong turns, deleted imports returning, personal details in this file).
 
