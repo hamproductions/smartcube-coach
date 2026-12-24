@@ -11,3 +11,5 @@ styled-system/
 
 # Personal solve data pulled from acubemy (device MAC, account ids)
 data/
+
+__pycache__/

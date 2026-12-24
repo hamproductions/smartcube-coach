@@ -4,7 +4,7 @@ const processes = [
     stdout: 'inherit',
     stderr: 'inherit'
   }),
-  Bun.spawn(['bun', 'x', 'vite', '--host', '0.0.0.0'], {
+  Bun.spawn(['bun', 'x', 'vite', '--host', '127.0.0.1'], {
     cwd: import.meta.dir + '/..',
     stdout: 'inherit',
     stderr: 'inherit'

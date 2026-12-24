@@ -5,7 +5,18 @@
 2. Analyse every data point; delegate everything mechanical to subagents.
 3. Write conservative, evidence-backed coaching. Target: sub-10, and every available improvement on the way.
 
-## State: delivered and pushed
+## Active task: local hands-free coaching session ready
+- Outcome: local recording mode at http://127.0.0.1:5173/?coachSession=1#/solve. Connect once, follow verified scramble, solve, automatic timing/save/next scramble. No manual times, pause labels or exports. User delegated ad hoc capture choice; no push/deploy authorized for this task.
+- Coach owns collection and analysis. Do not ask for manual reports of values the cube records. Exact timing requires supplied scrambles; no invented free-scramble boundary.
+- Files: src/coaching/session/ (sink, journal, payload, strip, wiring); server/coachSession.ts. Raw events, completed captures, reconstructions, quality and source labels are saved under ignored data/coaching-sessions/<id>/. summary.json is coach entry point; unanalysedCaptures retains completed raw captures if analysis is interrupted.
+- Verification: real headed browser uploaded QiYi 08-31-36 fixture through normal connection bus. 608/608 event types and moves matched source; one 25568 ms/84-move solve; next scramble automatic. Blocked disk endpoint, replayed, reloaded same tab with 5 pending items, restored endpoint: 608/608 events + 1 capture + 1 solve saved automatically, 0 pending; all labels replay. Assembled replay covers 608/608 expected packets. No page errors. Evidence data/coaching-sessions/qa-20261204-recovery/; initial replay image at data/coaching-sessions/20261204-022946-i031/replay-check.png. These are QA data, never fresh owner solves.
+- Independent final review: 0 confirmed blockers. Worker ran 35 files/222 existing tests at 2 workers. Parent typecheck and diff whitespace check passed after final small corrections. Browser test session closed; session list empty.
+- Running for requested local use: dev process session 83793, API PID36318 at 127.0.0.1:3001, Vite PID36320 at 127.0.0.1:5173. Both loopback bindings verified. Leave available for owner to solve. No other task servers or browser sessions remain.
+- Limits: same-tab reload recovers journal; closed/new tab does not automatically discover stranded journals. Reload during analysis retains raw capture but does not resume analysis; read unanalysedCaptures. Routed captures retain starting setup/route and return explicit 409 on replay-from-solved. Captures are decoded library events, not original BLE bytes. Historical acubemy baseline remains November 20, not current.
+- Skills executed: GYST 1-27 correction loop; agent-usage 1-42 + script 1-211, checked before delegation (Codex weekly 4% OK, Claude weekly 14% OK; side Sonnet medium; no Colab); agent-browser stub/core and commands 1-743, one isolated headed session, replay/failure/reload checks and cleanup.
+- Git: HEAD edbb5c5 plus scoped uncommitted source and task-record changes. Nothing committed/pushed/deployed for local capture task. Next: owner solves in local session; read new summary and capture files directly, assess pauses/cross/F2L/last layer conservatively, assign next drill. Do not coach from QA replay or treat old acubemy capture as fresh.
+
+## State: previous release delivered and pushed
 - Report: `docs/coaching/acubemy-1000-2026-11-20.md`. Evidence tables: `docs/coaching/tables/` (overview, cross, f2l, f2l-cases, ll, turning, three worst-lists).
 - Scripts: `scripts/acubemy/pull.py` (needs `ACUBEMY_CREDS` = path to a two-line email/password file and `ACUBEMY_FIREBASE_KEY` = the web API key from acubemy's site bundle), `scripts/acubemy/analysis/{overview,cross,f2l,ll,turning}.py`, run as `python3 -I <script>`; they read and write `data/acubemy/` (override with `ACUBEMY_DATA`).
 - Data: `data/acubemy/` (raw pull, account export, site bundles, analysis JSON). Git-ignored: it holds a device MAC and account ids.

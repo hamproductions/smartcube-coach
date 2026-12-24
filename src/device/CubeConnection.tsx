@@ -11,6 +11,8 @@ import { CubedexMoveTracker, type ResolvedCubeMove } from './cubedex/moveTracker
 import { CubedexSolveTracker, type SolveTrackerSnapshot } from './cubedex/solveTracker'
 import { CaptureSession, type CaptureSnapshot } from './capture'
 import { recordCompletedCapture } from './recordCapture'
+import { provenanceOfSource, sharedCoachSession } from '../coaching/session/coachSessionSink'
+import { useCoachSessionWiring } from '../coaching/session/useCoachSessionWiring'
 
 type Listener = (event: CubeEvent) => void | Promise<void>
 
@@ -71,6 +73,8 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
     return () => { listeners.current.delete(listener) }
   }, [])
 
+  useCoachSessionWiring(subscribe, handle)
+
   // Cube state is tracked for the WHOLE application, from app start — not from whenever
   // the solve page happens to mount. Every move reaches the shared trackers regardless of
   // which route is open, so navigating mid-scramble no longer loses the cube.
@@ -92,6 +96,7 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
     setConnecting(true)
     try {
       await handleRef.current?.stop().catch(() => undefined)
+      sharedCoachSession()?.setProvenance(provenanceOfSource(source.id))
       const next = await source.start(emit, setStatus)
       handleRef.current = next
       setHandle(next)
@@ -335,8 +340,16 @@ export function ensureSharedCapture() {
       // session sat in 'complete' with no scramble — so every turn the solver made in that
       // window was dropped, and the app was out of sync with the cube from the next solve
       // onwards. The scramble is issued immediately; the analysis follows on its own.
+      const coach = sharedCoachSession()
+      const captureId = await coach?.recordCapture({ ...completed, deviceName: connectedCubeName }).catch((error: unknown) => {
+        coach.analysisFailed(undefined, error)
+        return undefined
+      })
       await newSharedScramble()
-      void recordCompletedCapture({ ...completed, deviceName: connectedCubeName })
+      void recordCompletedCapture({ ...completed, deviceName: connectedCubeName }).catch((error: unknown) => {
+        if (!coach) throw error
+        coach.analysisFailed(captureId, error)
+      })
     },
     (snapshot) => {
       for (const listener of captureListeners) listener(snapshot)

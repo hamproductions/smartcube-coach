@@ -1,6 +1,8 @@
+import { COACH_SESSIONS_PREFIX, handleCoachSession } from './coachSession'
 import { importReco } from './recoImport'
 
 const port = Number(Bun.env.PORT ?? 3001)
+const coachSessionsEnabled = Bun.env.NODE_ENV !== 'production' || Bun.env.COACH_SESSIONS === '1'
 const dist = new URL('../dist/', import.meta.url)
 
 const json = (body: unknown, status = 200) =>
@@ -13,8 +15,13 @@ const json = (body: unknown, status = 200) =>
 
 const server = Bun.serve({
   port,
-  async fetch(request) {
+  hostname: Bun.env.HOST ?? (Bun.env.NODE_ENV === 'production' ? '0.0.0.0' : '127.0.0.1'),
+  async fetch(request, bunServer) {
     const url = new URL(request.url)
+
+    if (coachSessionsEnabled && url.pathname.startsWith(COACH_SESSIONS_PREFIX)) {
+      return handleCoachSession(request, bunServer.requestIP(request)?.address)
+    }
 
     if (url.pathname === '/api/reco/import') {
       if (request.method !== 'GET') return json({ error: 'Method not allowed' }, 405)

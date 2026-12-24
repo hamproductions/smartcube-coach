@@ -13,6 +13,7 @@ import { TrainHub } from './components/train/TrainHub'
 import { TrainerPage } from './components/train/TrainerPage'
 import { trainerById } from './components/train/trainers'
 import { PlanPage } from './components/train/plan/PlanPage'
+import { CoachSessionStrip } from './coaching/session/CoachSessionStrip'
 import { navigate, useRoute } from './app/route'
 import { CubeConnectionIndicator, CubeConnectionProvider } from './device/CubeConnection'
 import './panda.css'
@@ -36,6 +37,7 @@ function Shell() {
 
   return (
     <AppShell active={route.section} status={<CubeConnectionIndicator />}>
+      <CoachSessionStrip />
       <ErrorBoundary surface={`${route.section}/${route.detail ?? ''}`} key={`${route.section}/${route.detail ?? ''}`}>
         {route.section === 'solve' && <SolveRoute onOpenStatistics={() => navigate({ section: 'stats' })} />}
         {route.section === 'stats' && <HistoryRoute />}

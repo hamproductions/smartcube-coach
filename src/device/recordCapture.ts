@@ -1,5 +1,5 @@
 import { createId } from '../domain/ids'
-import { ANALYSIS_VERSION, type SolveRecord } from '../domain/models'
+import { ANALYSIS_VERSION, type SolveRecord, type StageRecord } from '../domain/models'
 import { analyseSolve } from '../domain/analyseOffThread'
 import { repositories } from '../storage/database'
 import type { CompletedCapture } from './capture'
@@ -12,6 +12,16 @@ const savedListeners = new Set<(solve: SolveRecord) => void>()
 export function subscribeSolveSaved(listener: (solve: SolveRecord) => void) {
   savedListeners.add(listener)
   return () => { savedListeners.delete(listener) }
+}
+
+export type RecordedSolve = { record: SolveRecord; stages: StageRecord[]; completed: CompletedCapture }
+
+const recordedListeners = new Set<(recorded: RecordedSolve) => void>()
+
+/** Fires once per captured solve with everything the capture engine measured, not just what the history keeps. */
+export function subscribeSolveRecorded(listener: (recorded: RecordedSolve) => void) {
+  recordedListeners.add(listener)
+  return () => { recordedListeners.delete(listener) }
 }
 
 /**
@@ -82,7 +92,9 @@ export async function recordCompletedCapture(completed: CompletedCapture) {
     verificationDetail: 'state-verified capture'
   }
   await repositories.solves.put(record)
-  await Promise.all(stages.map((stage) => repositories.stages.put({ ...stage, solveId: record.id })))
+  const savedStages = stages.map((stage) => ({ ...stage, solveId: record.id }))
+  await Promise.all(savedStages.map((stage) => repositories.stages.put(stage)))
   for (const listener of savedListeners) listener(record)
+  for (const listener of recordedListeners) listener({ record, stages: savedStages, completed })
   return record
 }

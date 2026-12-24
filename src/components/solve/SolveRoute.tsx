@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { css } from 'styled-system/css'
 import { viewRotationForHold } from '../../domain/cubeHold'
 import { defaultPreferences } from '../../storage/preferences'
+import { sharedCoachSession } from '../../coaching/session/coachSessionSink'
 import { SolveCockpit, type AverageRow, type SolveRow, type StageSplit } from './SolveCockpit'
 import { Cube3D } from './Cube3D'
 import { SolveAnalysis } from './SolveAnalysis'
@@ -342,12 +343,16 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
         // Aim both the tracker and the capture session at the scramble this session was
         // actually recorded against, not at whatever this page happens to be showing.
         await tracker.resetToSolved(record.scramble ?? '')
+        const coach = sharedCoachSession()
+        const previousProvenance = coach?.getProvenance()
+        coach?.setProvenance('replay')
         const source = sessionSource(record, { delayMs: 0 })
         const handle = await source.start(
-          (event) => tracker.handleEvent(event),
+          (event) => { sharedCoachSession()?.recordEvent(event); tracker.handleEvent(event) },
           () => undefined
         )
         await handle.done?.catch(() => undefined)
+        if (previousProvenance) coach?.setProvenance(previousProvenance)
       }}
       onReplay={async (json) => { await replaySessionIntoStorage(json, 'default'); setReload((count) => count + 1) }}
       // Connect means connect a real cube. An earlier version fell back to the software

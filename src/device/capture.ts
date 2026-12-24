@@ -43,6 +43,8 @@ export type CompletedCapture = {
   gyro?: number[][]
   gyroReference?: number[]
   deviceName?: string
+  startAlg?: string
+  route?: string
 }
 
 type ClockPoint = { cube: number; host: number }
@@ -388,7 +390,9 @@ export class CaptureSession {
         endedAt: hostTimestamp,
         penalty: this.state.inspectionPenalty ?? 'none',
         gyro: this.gyro.length > 1 ? [...this.gyro] : undefined,
-        gyroReference: this.gyroReference
+        gyroReference: this.gyroReference,
+        startAlg: this.start ? this.state.startAlg : undefined,
+        route: this.start ? this.state.scramble : undefined
       })
       if (generation !== this.generation) return
     }
