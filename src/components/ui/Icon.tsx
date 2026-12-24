@@ -4,6 +4,7 @@
 // `Icon`/`IC` shape and the Bluetooth glyph are copied as-is.
 
 export const IC = {
+  coach: ['M3 12h5l2.5-6 4 12 2.5-6h4'],
   today: 'M3 3h18v18H3zM3 9h18M9 21V9',
   live: 'M5 3l14 9-14 9V3z',
   solves: 'M4 6h16M4 10h16M4 14h16M4 18h16',

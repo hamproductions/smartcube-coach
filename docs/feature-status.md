@@ -90,7 +90,7 @@ Last verified 2026-08-03 against the local dev runtime, the built production art
 | PWA installation | Partial | Manifest and scoped service worker exist. Installation has not been verified across target desktop/mobile browsers. |
 | Complete csTimer solver/scrambler/generator breadth | Not implemented | Only application-specific 3×3 state handling and training scramble generation are integrated. |
 | Complete Solved.no-style trainer catalogue | Partial | Last-layer coverage is complete (57 OLL, 21 PLL) and F2L now ships 164 of the 175 reference cases. Still absent: the COLL, CMLL, WV, ZBLS, 2GLL, ZBLL and LSE catalogues, and the prediction, two-sided recognition and time-attack trainers. |
-| Measurable 20–30s to sub-10 coaching program | Not implemented | Data primitives and partial coaching logic exist, but no complete validated curriculum or longitudinal transfer evidence exists. |
+| Measurable 20–30s to sub-10 coaching program | Working (software) | `#/coach` composes a daily session from the solver's own solves, runs it from cube turns, grades every rep and brings cases back on a schedule. Verified 2026-12-25 in a browser through the real tracker with scripted turns and replays of recorded solves. **Not verified on a physical cube, and no long-term evidence yet that it lowers averages.** |
 
 ## Current release claim
 

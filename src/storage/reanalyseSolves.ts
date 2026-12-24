@@ -1,5 +1,5 @@
 import { analyseSolve } from '../domain/analyseOffThread'
-import { ANALYSIS_VERSION, type SolveRecord, type StageRecord } from '../domain/models'
+import { ANALYSIS_VERSION, IMPORTED_ANALYSIS, type SolveRecord, type StageRecord } from '../domain/models'
 import { repositories } from './database'
 
 /**
@@ -47,7 +47,7 @@ async function markFailed(solve: SolveRecord, reason: string): Promise<SolveReco
 
 export async function reanalyseStoredSolves(version = ANALYSIS_VERSION): Promise<SolveRecord[]> {
   const solves = await repositories.solves.all()
-  const stale = solves.filter((solve) => solve.analysisVersion !== version && solve.moves.length > 0)
+  const stale = solves.filter((solve) => solve.analysisVersion !== version && solve.analysisVersion !== IMPORTED_ANALYSIS && solve.moves.length > 0)
   if (stale.length === 0) return []
 
   const allStages = await repositories.stages.all()

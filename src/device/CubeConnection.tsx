@@ -103,6 +103,7 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
       setBatteryLevel(undefined)
       connectedCubeName = next.name || undefined
       setStatus(`${next.name} · ${next.protocol}`)
+      if (!trackedPattern()) void newSharedScramble().catch(() => undefined)
       return next
     } catch (error) {
       setStatus(error instanceof Error ? error.message : 'Could not connect to a cube')

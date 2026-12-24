@@ -1,0 +1,58 @@
+import { analyseSolve } from '../../domain/analyseOffThread'
+import { ANALYSIS_VERSION, IMPORTED_ANALYSIS, type SolveRecord, type StageRecord } from '../../domain/models'
+import { putHistory, repositories } from '../../storage/database'
+import { importAcubemyRows, parseAcubemyExport } from './acubemy'
+
+const IMPORT_KEY = 'coach.history'
+const IMPORTED_KEY = 'coach.history.ids'
+const LOCAL_HISTORY_URL = '/api/history/acubemy'
+
+export type HistoryReceipt = { solves: number; skipped: number; importedAt: number }
+
+export async function readHistoryReceipt() {
+  return (await repositories.settings.get(IMPORT_KEY))?.value as HistoryReceipt | undefined
+}
+
+export async function importHistoryText(text: string): Promise<HistoryReceipt> {
+  let parsed: unknown
+  try { parsed = JSON.parse(text) } catch { throw new Error('That file is not JSON. Use the JSON export from acubemy.') }
+  const rows = parseAcubemyExport(parsed)
+  if (!rows) throw new Error('No acubemy solves in that file. Export all solves as JSON and pick that file.')
+  const history = importAcubemyRows(rows)
+  if (!history.solves.length) throw new Error('None of the solves in that file have recorded moves.')
+  const kept = new Map((await repositories.solves.all()).map((solve) => [solve.id, solve]))
+  const before = ((await repositories.settings.get(IMPORTED_KEY))?.value ?? []) as string[]
+  const settled = new Set([
+    ...before.filter((id) => !kept.has(id)),
+    ...[...kept.values()].filter((solve) => solve.source === 'acubemy' && solve.analysisVersion !== IMPORTED_ANALYSIS).map((solve) => solve.id)
+  ])
+  const merged = history.solves.filter((solve) => !settled.has(solve.id)).map((solve) => {
+    const own = kept.get(solve.id)
+    return own ? { ...solve, penalty: own.penalty, sessionId: own.sessionId, comment: own.comment } : solve
+  })
+  await putHistory(merged, history.stages.filter((stage) => !settled.has(stage.solveId)))
+  await repositories.settings.put({ key: IMPORTED_KEY, value: [...new Set([...before, ...history.solves.map((solve) => solve.id)])] })
+  const receipt = { solves: history.solves.length, skipped: history.skipped, importedAt: Date.now() }
+  await repositories.settings.put({ key: IMPORT_KEY, value: receipt })
+  return receipt
+}
+
+export async function importLocalHistory(): Promise<HistoryReceipt | undefined> {
+  if (!['127.0.0.1', 'localhost'].includes(globalThis.location?.hostname) || await readHistoryReceipt()) return undefined
+  const response = await fetch(LOCAL_HISTORY_URL).catch(() => undefined)
+  if (!response?.ok || !response.headers.get('content-type')?.includes('application/json')) return undefined
+  return importHistoryText(await response.text())
+}
+
+export async function deepenImportedSolve(solve: SolveRecord): Promise<StageRecord[] | undefined> {
+  if (solve.analysisVersion !== IMPORTED_ANALYSIS) return undefined
+  const events = solve.moves.map((move, index) => ({ move, timestamp: solve.moveOffsetsMs?.[index] ?? index }))
+  const fresh = await analyseSolve(solve.scramble, events, solve.id)
+  if (!fresh.length) return undefined
+  if (!(await repositories.solves.get(solve.id))) return undefined
+  const previous = await repositories.stages.forSolve(solve.id)
+  const kept = new Set(fresh.map((stage) => stage.id))
+  await Promise.all(previous.filter((stage) => !kept.has(stage.id)).map((stage) => repositories.stages.remove(stage.id)))
+  await putHistory([{ ...solve, analysisVersion: ANALYSIS_VERSION }], fresh)
+  return fresh
+}

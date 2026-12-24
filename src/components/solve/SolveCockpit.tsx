@@ -32,12 +32,13 @@ export type SolveCockpitProps = {
   awaitingSolve?: boolean
   scrambleProgress?: { done: number; total: number; offTrack: boolean; undo: string[] }
   onNewScramble?(): void
+  coach?: ReactNode
 }
 
 export function SolveCockpit({
   solveNumber, scramble, elapsed, connected, tps, turns, fluency,
   splits, solves, averages, sessionName, insights, onOpenInsights, cube, onConnect, onSelectSolve, onReplay, onReplayLive,
-  awaitingSolve, scrambleProgress, onNewScramble
+  awaitingSolve, scrambleProgress, onNewScramble, coach
 }: SolveCockpitProps) {
   const moves = scramble.trim() ? scramble.trim().split(/\s+/) : []
   const offTrack = Boolean(scrambleProgress?.offTrack)
@@ -175,6 +176,8 @@ export function SolveCockpit({
         <p className={css({ mt: '3', color: 'inkVariant', fontSize: 'sm' })}>
           {connected ? 'Turn the cube to start. The timer stops when it is solved.' : 'No cube? Hold Space to start the timer, any key stops it.'}
         </p>
+
+        {coach}
 
         {splits.length > 0 && total > 0 && (
           <section aria-label="CFOP split" className={css({ w: 'full', maxW: '40rem', mt: '12', display: 'flex', flexDirection: 'column', gap: '4' })}>

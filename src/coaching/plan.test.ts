@@ -51,4 +51,11 @@ describe('coaching plan', () => {
     expect(progress).toMatchObject({ reps: 2, clean: 1 })
     expect([...(progress?.cleanCases ?? [])]).toEqual(['pll-aa'])
   })
+
+  it('counts a broken coached rep as broken and leaves habit reps out of trainer drills', () => {
+    const coached = (caseId: string, family: string, clean: boolean) => ({ caseId, family, clean, outcome: 'success', recordedAt: 200 }) as unknown as TrainerAttempt
+    const attempts = [coached('pll-aa', 'algorithm', false), coached('coach:flow-1', 'inspection', false)]
+    expect(drillProgress(drills.find((entry) => entry.id === 'pll-stops')!, attempts, 100)).toMatchObject({ reps: 1, clean: 0 })
+    for (const drill of drills.filter((entry) => entry.family === 'inspection')) expect(drillProgress(drill, attempts, 100)?.reps).toBe(0)
+  })
 })

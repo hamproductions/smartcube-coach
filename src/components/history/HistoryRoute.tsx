@@ -4,6 +4,7 @@ import { CoachingHistory } from './CoachingHistory'
 import { SolveAnalysis } from '../solve/SolveAnalysis'
 import { repositories } from '../../storage/database'
 import { subscribeSolveSaved } from '../../device/recordCapture'
+import { deepenImportedSolve } from '../../coaching/history/importHistory'
 import { navigate, routeHref, useRoute } from '../../app/route'
 import { Icon, IC } from '../ui/Icon'
 import { pageFrameRaw } from '../ui/Page'
@@ -31,6 +32,14 @@ export function HistoryRoute() {
       })
   }, [reload])
 
+  const open = openId ? solves?.find((record) => record.id === openId) : undefined
+  useEffect(() => {
+    if (!open) return
+    let cancelled = false
+    void deepenImportedSolve(open).then((fresh) => { if (fresh && !cancelled) setReload((count) => count + 1) }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [open])
+
   if (!solves) return null
 
   if (storageError) {
@@ -41,8 +50,6 @@ export function HistoryRoute() {
       </div>
     )
   }
-
-  const open = openId ? solves.find((record) => record.id === openId) : undefined
 
   if (openId) {
     return (

@@ -6,6 +6,8 @@ import { sharedCoachSession } from '../../coaching/session/coachSessionSink'
 import { SolveCockpit, type AverageRow, type SolveRow, type StageSplit } from './SolveCockpit'
 import { Cube3D } from './Cube3D'
 import { SolveAnalysis } from './SolveAnalysis'
+import { SolveCoachLine } from '../coach/SolveCoachLine'
+import { deepenImportedSolve } from '../../coaching/history/importHistory'
 import { useCubeConnection, useCubedexCubeTracker } from '../../device/CubeConnection'
 import { bluetoothSource, sessionSource } from '../../device/sources'
 import { replaySessionIntoStorage } from '../../device/replayIntoStorage'
@@ -263,6 +265,12 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
   const pauses = selectedStages.reduce((total, stage) => total + (stage.pauseCount ?? 0), 0)
 
   const detailSolve = solves.find((record) => record.id === detailId)
+  useEffect(() => {
+    if (!detailSolve) return
+    let cancelled = false
+    void deepenImportedSolve(detailSolve).then((fresh) => { if (fresh && !cancelled) setReload((count) => count + 1) }).catch(() => undefined)
+    return () => { cancelled = true }
+  }, [detailSolve])
   const closeDetail = useCallback(() => setDetailId(undefined), [])
 
   return (
@@ -334,6 +342,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
       onOpenInsights={onOpenStatistics}
       solves={solveRows}
       averages={averages}
+      coach={selected && selectedStages.length > 0 && capture.status !== 'solving' ? <SolveCoachLine solve={selected} stages={selectedStages} /> : undefined}
       sessionName="Default Session"
       // Drives a recorded capture through the LIVE path — the same tracker, cube and
       // timer a physical cube feeds — so the scramble tracker and the turning cube are

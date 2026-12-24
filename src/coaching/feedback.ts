@@ -1,0 +1,86 @@
+import type { SolveRecord, StageRecord } from '../domain/models'
+import { caseLabel } from './caseNames'
+import { crossAlignment, readSolve, stopsIn } from './reading'
+import type { Rung, SkillId } from './skills'
+
+export type Verdict = { clean: boolean; stops: number; headline: string; cue: string }
+
+const PAIRS = ['first', 'second', 'third', 'fourth']
+const turns = (count: number) => `${count} turn${count === 1 ? '' : 's'}`
+
+export function gradeCross(rung: Rung, times: number[], shortest?: number): Verdict {
+  const stops = stopsIn(times)
+  const extra = shortest === undefined ? 0 : Math.max(0, times.length - shortest)
+  const tooLong = rung.maxExtraTurns !== undefined && extra > rung.maxExtraTurns
+  const clean = stops.length <= rung.maxStops && !tooLong
+  if (stops.length) {
+    return {
+      clean, stops: stops.length,
+      headline: clean ? 'One stop. That still counts here.' : stops.length === 1 ? `You stopped after ${turns(stops[0].after)}.` : `You stopped ${stops.length} times.`,
+      cue: `Your plan ran out after ${turns(stops[0].after)}. Plan past that point on the next one.`
+    }
+  }
+  if (tooLong) return { clean, stops: 0, headline: 'In one go, but the long way.', cue: `${turns(extra)} more than needed. Look for two edges that one turn solves together.` }
+  return { clean, stops: 0, headline: 'In one go.', cue: shortest !== undefined && extra === 0 ? 'And there is no shorter cross for that scramble.' : 'Same again.' }
+}
+
+export type Milestone = { name: 'cross' | 'pair'; index: number }
+
+export function gradeFlow(rung: Rung, times: number[], reached: Milestone[]): Verdict {
+  const stops = stopsIn(times)
+  const joins = reached.filter((entry) => entry.index < times.length)
+  const between = joins.filter((join) => stops.some((stop) => stop.after === join.index))
+  const clean = between.length <= rung.maxStops
+  if (between.length) {
+    const [first] = between
+    const next = PAIRS[joins.indexOf(first)] ?? 'next'
+    return {
+      clean, stops: between.length,
+      headline: first.name === 'cross' ? 'You stopped after the cross.' : `You stopped before the ${next} pair.`,
+      cue: first.name === 'cross' ? 'Find the first pair during inspection and keep it in mind while you turn the cross.' : 'Slow down the pair before it, and use that time to look for the next one.'
+    }
+  }
+  return {
+    clean, stops: 0, headline: 'No stop between the pairs.',
+    cue: stops.length ? 'You did stop inside a pair. Turn slower and it goes away.' : 'Keep exactly that pace.'
+  }
+}
+
+export function gradeCase(caseId: string, times: number[], seeMs: number, usualSeeMs: number): Verdict {
+  const name = caseLabel(caseId)
+  const stops = stopsIn(times)
+  if (stops.length) return { clean: false, stops: stops.length, headline: `${name} broke after ${turns(stops[0].after)}.`, cue: 'Go slower than feels natural, all the way through.' }
+  if (seeMs > usualSeeMs) return { clean: false, stops: 0, headline: 'In one piece, but you hesitated first.', cue: 'Look at the shape as you do the last setup turn, then start at once.' }
+  return { clean: true, stops: 0, headline: `${name} in one piece.`, cue: 'Same solution next time.' }
+}
+
+export type Trace = { at: number[]; joins: Milestone[] }
+
+export function solveTrace(solve: Pick<SolveRecord, 'moveOffsetsMs' | 'moves'>, stages: StageRecord[]): Trace | undefined {
+  if (!solve.moveOffsetsMs?.length) return undefined
+  const aligned = crossAlignment(solve.moves, stages.find((stage) => stage.name === 'F2L 1'))
+  const f2l = stages.filter((stage) => stage.moveCount > 0 && (stage.name === 'Cross' || stage.name.startsWith('F2L')))
+  return {
+    at: solve.moveOffsetsMs,
+    joins: f2l.map((stage): Milestone => ({ name: stage.name === 'Cross' ? 'cross' : 'pair', index: stage.endEvent + 1 + (stage.name === 'Cross' ? aligned : 0) })).sort((left, right) => left.index - right.index)
+  }
+}
+
+const pairCue = (pair: number | undefined) => {
+  if (!pair) return 'Look for the next pair while you insert.'
+  return pair === 1 ? 'The longest stop was before the first pair. Find that pair in inspection.' : `The longest stop was before the ${PAIRS[pair - 1]} pair. Turn the pair before it slower and look ahead.`
+}
+
+export function gradeSolve(solve: Pick<SolveRecord, 'id' | 'moveOffsetsMs' | 'moves'>, stages: StageRecord[], focus: SkillId): Verdict {
+  const reading = readSolve(solve, stages)
+  if (!reading) return { clean: false, stops: 0, headline: 'Solve saved.', cue: 'There is no move timing on this one to coach from.' }
+  const stops = reading.pairStops.length
+  const broke = [reading.oll, reading.pll].find((entry) => entry && entry.stopsInside > 0 && entry.stage.caseId && !entry.stage.caseId.endsWith('-skip'))
+  const broken = broke ? `${caseLabel(broke.stage.caseId!, broke.stage.caseName)} broke in the middle.` : undefined
+  if (focus === 'cross') {
+    if (reading.crossStops > 0) return { clean: false, stops: reading.crossStops, headline: 'You stopped inside the cross.', cue: 'Take the time before you start. Nobody is counting it.' }
+    return { clean: true, stops: 0, headline: 'Cross in one go.', cue: stops ? pairCue(reading.longestPairStop?.pair) : broken ?? 'Nothing stopped you. Do it again.' }
+  }
+  if (stops <= 1) return { clean: true, stops, headline: stops ? 'Only one stop between pairs.' : 'No stop between pairs.', cue: reading.crossStops ? 'The cross still had a stop in it. Plan it to the end.' : broken ?? 'Do it again.' }
+  return { clean: false, stops, headline: stops === 4 ? 'You stopped before every pair.' : `You stopped before ${stops} of the 4 pairs.`, cue: pairCue(reading.longestPairStop?.pair) }
+}

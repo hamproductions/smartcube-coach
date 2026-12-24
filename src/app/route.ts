@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 
-export type Section = 'solve' | 'train' | 'stats' | 'study' | 'settings'
+export type Section = 'coach' | 'solve' | 'train' | 'stats' | 'study' | 'settings'
 export type Route = { section: Section; detail?: string }
 
-const SECTIONS: Section[] = ['solve', 'train', 'stats', 'study', 'settings']
+const SECTIONS: Section[] = ['coach', 'solve', 'train', 'stats', 'study', 'settings']
 
 export function parseRoute(hash: string): Route {
   const [section, detail] = hash.replace(/^#\/?/, '').split('/')
-  return SECTIONS.includes(section as Section) ? { section: section as Section, detail: detail || undefined } : { section: 'solve' }
+  return SECTIONS.includes(section as Section) ? { section: section as Section, detail: detail || undefined } : { section: 'coach' }
 }
 
 export function routeHref(route: Route) {

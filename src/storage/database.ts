@@ -1,3 +1,4 @@
+import { RecordCache } from './recordCache'
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type {
   AlgorithmRecord,
@@ -136,6 +137,30 @@ const store = <T>(name: StoreName): Repository<T> => ({
   }
 })
 
+const solveCache = new RecordCache<SolveRecord>('solves')
+const stageCache = new RecordCache<StageRecord>('stages')
+
+function cached<T extends { id: string }>(records: Repository<T>, cache: RecordCache<T>): Repository<T> {
+  return {
+    ...records,
+    async put(value: T) {
+      await records.put(value)
+      cache.put([value])
+      return value
+    },
+    all: () => cache.all(records.all),
+    async remove(id: string) {
+      await records.remove(id)
+      cache.remove(id)
+    },
+    async clear() {
+      await records.clear()
+      cache.clear()
+      cache.announce()
+    }
+  }
+}
+
 const rawEvents = {
   ...store<RawCubeEvent>('rawEvents'),
   async forSolve(solveId: string) {
@@ -144,7 +169,7 @@ const rawEvents = {
 }
 
 const stages = {
-  ...store<StageRecord>('stages'),
+  ...cached(store<StageRecord>('stages'), stageCache),
   async forSolve(solveId: string) {
     return (await getDatabase()).getAllFromIndex('stages', 'by-solve', solveId)
   }
@@ -156,7 +181,7 @@ function stampedAttempts<T extends { put(attempt: TrainerAttempt): Promise<unkno
 
 export const repositories = {
   rawEvents,
-  solves: store<SolveRecord>('solves'),
+  solves: cached(store<SolveRecord>('solves'), solveCache),
   stages,
   findings: store<FindingRecord>('findings'),
   attempts: stampedAttempts(store<TrainerAttempt>('attempts')),
@@ -171,7 +196,18 @@ export const repositories = {
   sessions: store<SessionRecord>('sessions')
 }
 
+export async function putHistory(solves: SolveRecord[], stages: StageRecord[]) {
+  const transaction = (await getDatabase()).transaction(['solves', 'stages'], 'readwrite')
+  for (const solve of solves) void transaction.objectStore('solves').put(solve)
+  for (const stage of stages) void transaction.objectStore('stages').put(stage)
+  await transaction.done
+  solveCache.put(solves)
+  stageCache.put(stages)
+}
+
 export async function clearDatabase() {
+  solveCache.clear()
+  stageCache.clear()
   if (databasePromise) (await databasePromise).close()
   databasePromise = undefined
   await deleteDB(databaseName)

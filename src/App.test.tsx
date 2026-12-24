@@ -7,7 +7,15 @@ describe('Smart Cube Coach', () => {
   beforeEach(async () => { window.location.hash = ''; await clearDatabase() })
   afterEach(clearDatabase)
 
+  it('opens on the coach with a session ready before any solve exists', async () => {
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cross into the first pair' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /start, 10 minutes/i })).toBeEnabled()
+  })
+
   it('renders an honest first-run state without seeded solve telemetry', async () => {
+    window.location.hash = '#/solve'
     render(<App />)
 
     expect(await screen.findByText('TPS', {}, { timeout: 10_000 })).toBeInTheDocument()
@@ -19,7 +27,7 @@ describe('Smart Cube Coach', () => {
   it('offers every primary destination exactly once in the primary navigation', async () => {
     render(<App />)
     const nav = await screen.findByRole('navigation', { name: 'Primary' }, { timeout: 10_000 })
-    for (const label of ['Solve', 'Train', 'Stats', 'Study', 'Settings']) {
+    for (const label of ['Coach', 'Solve', 'Train', 'Stats', 'Study', 'Settings']) {
       expect(within(nav).getAllByRole('link', { name: label })).toHaveLength(1)
     }
   })

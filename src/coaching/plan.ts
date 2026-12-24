@@ -139,7 +139,7 @@ export function startOfToday(now = new Date()) {
 export function drillProgress(drill: PlanDrill, attempts: TrainerAttempt[], since: number) {
   const ids = presetCaseIds(drill)
   if (!drill.family) return undefined
-  const today = attempts.filter((attempt) => (attempt.recordedAt ?? 0) >= since && attempt.family === drill.family && (!ids.length || ids.includes(attempt.caseId)))
-  const clean = today.filter((attempt) => attempt.outcome === 'success')
+  const today = attempts.filter((attempt) => (attempt.recordedAt ?? 0) >= since && attempt.family === drill.family && !attempt.caseId.startsWith('coach:') && (!ids.length || ids.includes(attempt.caseId)))
+  const clean = today.filter((attempt) => attempt.clean ?? attempt.outcome === 'success')
   return { reps: today.length, clean: clean.length, cleanCases: new Set(clean.map((attempt) => attempt.caseId)) }
 }

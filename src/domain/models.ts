@@ -4,7 +4,13 @@
  * reach solves that were recorded before them. Bump it when `segmentCfop` records something
  * new. This is the record's version, not the backup envelope's `analysisVersion`.
  */
-export const ANALYSIS_VERSION = '6'
+export const ANALYSIS_VERSION = '7'
+
+/**
+ * Imported history keeps the splits it came with. The analyser takes over a second a solve, so an
+ * imported solve is analysed when it is opened, never in bulk on load.
+ */
+export const IMPORTED_ANALYSIS = 'imported'
 
 export type RawCubeEvent = {
   id: string
@@ -41,7 +47,7 @@ export type SolveRecord = {
   /** Gyro samples while solving: [ms from the first move, x, y, z, w] as the cube reported them. */
   gyro?: number[][]
   gyroReference?: number[]
-  source?: 'simulator' | 'cube' | 'replay' | 'keyboard'
+  source?: 'simulator' | 'cube' | 'replay' | 'keyboard' | 'acubemy'
   stateVerified?: boolean
   verificationDetail?: string
   inspectionMs?: number
@@ -141,6 +147,9 @@ export type TrainerAttempt = {
   expectedAnswer?: string
   answerCorrect?: boolean
   hintEvents: Array<{ at: number; level: string; revealedMoves?: number }>
+  /** Set by a coached session: the rep met the rule being practised, not only the goal state. */
+  clean?: boolean
+  stops?: number
   wrongMoves: number
   divergenceCount: number
   correctionMoveCount: number

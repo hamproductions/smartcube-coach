@@ -34,6 +34,12 @@ export default defineConfig({
           sans: { value: "Geist, system-ui, -apple-system, sans-serif" },
           mono: { value: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" }
         },
+        fontWeights: {
+          normal: { value: '400' },
+          medium: { value: '500' },
+          semibold: { value: '600' },
+          bold: { value: '700' }
+        },
         colors: {
           // Tonal layering, level 0 through 2.
           surface: { value: '#09090b' },

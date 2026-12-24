@@ -4,6 +4,7 @@ import { schemeFor, type StickerColor } from '../ui/LastLayerDiagram'
 import { resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
 import { bluetoothSource } from '../../device/sources'
 import { supportsWebBluetooth } from '../../device/webBluetooth'
+import { HistoryImport } from '../coach/HistoryImport'
 import { repositories } from '../../storage/database'
 import { downloadBackup, downloadCsTimerCsv, exportAllData, exportSessionAsCsTimerCsv } from '../../storage/transfer'
 import { readPreferences, writePreference, type Preferences } from '../../storage/preferences'
@@ -93,6 +94,8 @@ export function SettingsHub() {
           {notice && <p role="status" className={css({ fontSize: 'sm', color: 'green' })}>{notice}</p>}
         </div>
       </Section>
+
+      <HistoryImport />
 
       <Section id="solving" title="Solving">
         <div className={group}>

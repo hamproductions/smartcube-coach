@@ -13,6 +13,7 @@ import { TrainHub } from './components/train/TrainHub'
 import { TrainerPage } from './components/train/TrainerPage'
 import { trainerById } from './components/train/trainers'
 import { PlanPage } from './components/train/plan/PlanPage'
+import { CoachRoute } from './components/coach/CoachRoute'
 import { CoachSessionStrip } from './coaching/session/CoachSessionStrip'
 import { navigate, useRoute } from './app/route'
 import { CubeConnectionIndicator, CubeConnectionProvider } from './device/CubeConnection'
@@ -39,6 +40,7 @@ function Shell() {
     <AppShell active={route.section} status={<CubeConnectionIndicator />}>
       <CoachSessionStrip />
       <ErrorBoundary surface={`${route.section}/${route.detail ?? ''}`} key={`${route.section}/${route.detail ?? ''}`}>
+        {route.section === 'coach' && <CoachRoute detail={route.detail} />}
         {route.section === 'solve' && <SolveRoute onOpenStatistics={() => navigate({ section: 'stats' })} />}
         {route.section === 'stats' && <HistoryRoute />}
         {route.section === 'train' && (trainer ? <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage> : route.detail === 'plan' ? <PlanPage /> : <TrainHub />)}

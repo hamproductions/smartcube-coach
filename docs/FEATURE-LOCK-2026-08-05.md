@@ -71,7 +71,7 @@ it: `git checkout feature-lock-2026-08-05`.
 |---|---|---|
 | Solves older than the analyser are re-analysed on load, keeping their recorded timings | `src/storage/reanalyseSolves.ts` | `reanalyseSolves.test.ts` |
 | A solve with no captured moves is skipped, not emptied | `reanalyseSolves.ts` | `reanalyseSolves.test.ts` |
-| **Any change to what `segmentCfop` produces bumps `ANALYSIS_VERSION` in the same edit** | `src/domain/models.ts` | Currently `'6'` |
+| **Any change to what `segmentCfop` produces bumps `ANALYSIS_VERSION` in the same edit** | `src/domain/models.ts` | Currently `'7'` (an A perm on a white cross was read as a PLL skip) |
 
 ## Known broken, and NOT locked
 

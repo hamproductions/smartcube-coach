@@ -30,8 +30,9 @@ Binding rules for this app's interface. The tokens live in `panda.config.ts` (th
 
 ## Layout grammar
 
-- **Shell** (`src/components/shell/AppShell.tsx`): one 56px top bar with the brand, the five destinations (Solve, Train, Stats, Study, Settings) and the cube connection status. On phones the destinations move to a bottom tab bar. Only `<main>` scrolls. Routes are hash routes (`src/app/route.ts`), so back and links work.
+- **Shell** (`src/components/shell/AppShell.tsx`): one 56px top bar with the brand, the six destinations (Coach, Solve, Train, Stats, Study, Settings) and the cube connection status. On phones the destinations move to a bottom tab bar. Only `<main>` scrolls. Routes are hash routes (`src/app/route.ts`), so back and links work.
 - **Page frame**: centred column up to about 1280px, side padding 16px on phones and 32px from `md`, an `h1` with one line of `inkVariant` description, then the work.
+- **Coach**: one headline, one primary action, then the session as a plain list. During a session the instruction or setup turns fill the stage and the coach's words sit beside it (above it on phones).
 - **Solve**: session times rail, then the stage (scramble, live cube, clock, actions), then the averages rail. On phones the stage comes first.
 - **Train**: the hub groups trainers by solve stage. Every trainer is a page in `TrainerPage` with a back link, and follows the loop in `docs/redesign/trainer-flows.md`: setup, prompt on the cube, answer, verdict, next with Space.
 - **Choices** are chips: `floating` border, pressed state `green` border on `floating` fill with `aria-pressed`.

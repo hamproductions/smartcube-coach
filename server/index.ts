@@ -1,4 +1,5 @@
 import { COACH_SESSIONS_PREFIX, handleCoachSession } from './coachSession'
+import { HISTORY_PATH, handleHistory } from './history'
 import { importReco } from './recoImport'
 
 const port = Number(Bun.env.PORT ?? 3001)
@@ -21,6 +22,10 @@ const server = Bun.serve({
 
     if (coachSessionsEnabled && url.pathname.startsWith(COACH_SESSIONS_PREFIX)) {
       return handleCoachSession(request, bunServer.requestIP(request)?.address)
+    }
+
+    if (coachSessionsEnabled && url.pathname === HISTORY_PATH) {
+      return handleHistory(request, bunServer.requestIP(request)?.address)
     }
 
     if (url.pathname === '/api/reco/import') {

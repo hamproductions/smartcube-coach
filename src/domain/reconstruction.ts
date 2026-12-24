@@ -364,12 +364,12 @@ export async function segmentCfop(
    * Framing was the whole problem here: the stage frame turns the solve cross-down, a second
    * rotation was applied on top of it, and the two stages did not even agree on which side the
    * cross was — so the recogniser kept being pointed at the CROSS layer, finding it solved, and
-   * calling every OLL and PLL a skip. The cross layer is the one whose four edges are home; the
-   * last layer is the other one. Nothing else needs to be known.
+   * calling every OLL and PLL a skip. The cross layer is the one whose edges and corners are all
+   * home (an A perm leaves the last layer's edges home too); the last layer is the other one. Nothing else needs to be known.
    */
   const lastLayerRecognitionInput = (candidate: KPattern) => {
     const upright = reorientToSolvedCenters(candidate) ?? candidate
-    const crossDown = [4, 5, 6, 7].every((index) => pieceMatches(upright, solved, 'EDGES', index))
+    const crossDown = [4, 5, 6, 7].every((index) => pieceMatches(upright, solved, 'EDGES', index) && pieceMatches(upright, solved, 'CORNERS', index))
     return { pattern: upright, lastLayer: (crossDown ? 'U' : 'D') as 'U' | 'D' }
   }
 

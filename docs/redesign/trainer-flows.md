@@ -21,6 +21,23 @@ Every trainer follows the same loop so learning one teaches all of them:
 
 Keyboard: Space or Enter = primary action (start, submit, next). Number keys 1 to 9 pick a choice. Escape = back to the Train hub.
 
+## Coach
+
+`#/coach` is where the app opens. It decides what to practise, so the solver decides nothing. Code: `src/coaching/`, `src/components/coach/`.
+
+1. **Home** shows today's session and one button, "Connect and start". With a cube already connected the first turn starts it. A session left unfinished today is offered first.
+2. **Session** (`#/coach/session`) runs from turns alone: setup turns, "go", verdict, next. No key, no tap, no clock during drills. Four turns of one side skip a rep.
+   - *Habit reps*: twelve mixing turns from wherever the cube is, then the cross, or the cross and one to four pairs. Clean means no stop, judged against the pace being turned.
+   - *Case reps*: the case is set up from the position the last rep ended in, so setups stay short. The first two reps show the case and the solver's own algorithm, later ones do not.
+   - *Real solves*: the normal capture path, one rule to follow, one verdict each.
+3. **Verdict** is one sentence on what happened and one on what to do next, plus a line that is whole when the turning never stopped and breaks where it did. Times are never the message.
+4. **End** says what moved, what still breaks, and what comes next time.
+5. **After any solve** on Solve, the same verdict appears under the clock with a button that opens a five-rep drill for that one thing.
+
+Progress rules: a habit step is passed with 8 clean of the last 10. A case comes back after 1, 3, 7, 14 and 30 days and closes after it holds three times in a row on three separate days. Cases are ranked by the time they cost over the solver's last 1000 solves, compared with the solver's own pace, so long cases are not blamed for being long.
+
+Rule 1 above still holds: the solve timer never starts on its own.
+
 ## Hub
 
 Train opens on a hub grouped by solve stage, because a cuber decides what to work on by stage ("my F2L is slow"), not by trainer mechanics. Each card is one trainer: name, one line on what you do, and whether it needs the smart cube. Stats links a weakness straight to the trainer that works on it.

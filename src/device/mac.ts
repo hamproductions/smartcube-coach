@@ -2,7 +2,7 @@ const macPattern = /^([0-9a-f]{2})[:-]?([0-9a-f]{2})[:-]?([0-9a-f]{2})[:-]?([0-9
 
 export function normalizeCubeMac(input: string): string {
   const match = macPattern.exec(input.trim().toLowerCase().replaceAll(/\s+/g, ''))
-  if (!match) throw new Error('Enter a cube MAC address as six hex bytes, for example CC:A3:00:00:23:C0')
+  if (!match) throw new Error('Enter a cube MAC address as six hex bytes, for example CC:A3:00:00:12:34')
   return match.slice(1).join(':').toUpperCase()
 }
 
