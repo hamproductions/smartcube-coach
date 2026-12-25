@@ -6,6 +6,7 @@ Read this first. It says which document answers which question and which ones ar
 
 | Question | Document |
 |---|---|
+| Where does the work stand right now, and what is open? | `../conductor/CURRENT_TASK.md` |
 | What is this product meant to be? | `product-spec.md` |
 | What actually works right now, and how was it proved? | `feature-status.md` — the honest per-capability record. A row is only "Working" if it was exercised through its real runtime path. |
 | What is still missing versus the reference apps, and in what order is it being built? | `parity-plan.md` — the work queue, with a tier per priority. |

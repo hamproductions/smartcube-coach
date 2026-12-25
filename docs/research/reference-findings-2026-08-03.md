@@ -10,6 +10,7 @@ Source of truth for behaviour copied from working implementations. Nothing in th
 | cs0x7f/cstimer | GPL-3.0 | behaviour/rules only, no pasted source |
 | Dave2ooo/F2LTrainer | none declared | design shape only, no data |
 | Ao1K/Ao1K_site | none checked | design only |
+| trangium/trangium.github.io | MIT | code, with the attribution header |
 | cubedex.app, acubemy.com | closed | observed behaviour from shipped bundle |
 
 ## cstimer (`cs0x7f/cstimer`)
@@ -47,6 +48,20 @@ Source of truth for behaviour copied from working implementations. Nothing in th
 - Per-case store: `{practiceCounts, failedCounts, bestTimes, ao5Times, selectedCaseIds, autoUpdateLearningState}`.
 - F2L catalogue is per slot: `"F2L 13 - Front Right"`, `"… - Back Left"`.
 
+### Traps in Cubedex's algorithm data (`src/domain/cubedex/defaultAlgs.data.json`, found 2026-12-25)
+
+- Two ZBLS algorithms write wide turns as `Rw`. Upstream's `expandNotation` drops the `w`. Ours reads it (`src/domain/cubedex/notation.ts`).
+- `ZBLS-187` repeats `ZBLS-131` and `ZBLS-222` repeats `ZBLS-238`, filed in a group whose pair sits elsewhere. They are left out in `defaultAlgs.ts`.
+- The names in the set for flips and sides of the last six Roux edges do not describe the state you get by undoing the algorithm on a solved cube. Left and right edges end in the bottom layer there, not solved. The algorithms do solve the position the trainer sets up, so the app shows that position and no name.
+- 28 of the 40 COLL names in `src/domain/algorithmCatalogue.ts` belonged to another shape. The names are corrected and tested. The ids keep the old letters, because practice history is stored under them.
+
+## trangium's hand model (`trangium/trangium.github.io`, `algSpeed.js`, read 2026-12-25)
+
+- `test` walks an algorithm with two wrists (0 home, 1 thumb on top, -1 thumb underneath) and eight fingers, each with the time and place it was last used. Every branch of its `switch` decides which finger makes a turn. The outer loop picks the cheapest starting grip and takes a new grip only when no branch fits.
+- Upstream returns the cost only. The port in `src/domain/hands/handModel.ts` keeps every number and branch, and also returns the fingers that changed in each turn.
+- Two corrections in `src/domain/hands/fingerTricks.ts`, from the written T perm at https://cubealgs.com/pll/t-perm/: the first top turn is flicked by the near index finger unless the far one is already in front, and a single top turn always belongs to an index finger.
+- Written finger tricks are scarce: T perm turn by turn, parts of J perm, otherwise general rules. The speedsolving.com threads that go further refuse automated reading.
+
 ## Applied in this app
 
 - `src/domain/scramble.ts` — `nextExpectedMove` state walk; `generateScramble` uses `randomScrambleForEvent('333')`.
@@ -56,3 +71,4 @@ Source of truth for behaviour copied from working implementations. Nothing in th
 - `src/domain/training.ts` — `caseWeights`, weighted-random `chooseTrainingCase`, `caseStats`.
 - `src/domain/f2lCases.ts` — 164 generated cases (4 slots), F2LTrainer shape, Cubedex naming.
 - `src/components/CubePlayback.tsx` — live moves through the twisty model API.
+- `src/domain/hands/` for finger tricks on every case page, from trangium's hand model.

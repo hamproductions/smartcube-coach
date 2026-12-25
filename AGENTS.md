@@ -13,6 +13,8 @@ Build a web smart-cube coaching application for a 20–30 second 3×3 solver aim
 - https://github.com/Dave2ooo/F2LTrainer
 - https://www.solved.no/
 - https://reco.nz/ for public reconstruction-study integration only
+- https://github.com/trangium/trangium.github.io for the hand model behind finger tricks only
+- Public cubing pages and the WCA regulations, as sources for the guides in `src/knowledge/`
 
 Do not enumerate or inspect Ham’s GitHub organization, sibling repositories, or unrelated local workspaces. The list above is exhaustive and closed unless Ham explicitly expands it.
 
@@ -54,6 +56,10 @@ Binding on every agent working in this repo. On 2026-08-03 seventeen abandoned `
 - Check `df -h` before running builds or the full test suite. Do not run heavy work on a full volume.
 - Always cap test parallelism: `bun run test -- --pool=threads --maxWorkers=2`.
 - Before blaming the user's data for a resource problem, enumerate what you started first.
+- Several workers share one test browser: run every browser check as a script through `scripts/one-browser.sh <session> bash <script>`. It waits for its turn and always closes the session. `scripts/drive-cube.js` turns a simulated cube in the page.
+- The real type check is `bun run typecheck`. `tsc -p .` reads an empty root config and passes on anything.
+- `bun run build` rewrites `styled-system/` with hashed class names, so a dev server that is open loses its styles. `bunx panda codegen` brings them back.
+- On an overloaded machine `F2lCubeDrill.test.tsx` and `ReconstructEditor.test.tsx` time out. Run the two files alone before looking for a bug. A pass there and in the deploy run settles it.
 
 ## Reference code may be copied
 
