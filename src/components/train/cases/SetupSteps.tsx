@@ -4,9 +4,14 @@ import { Chip, focusRing, labelText } from './ui'
 
 export type SetupStep = 'set' | 'subset' | 'learning' | 'ready'
 
-export type StepOption = { value: string; label?: string; count?: number }
+export type StepOption = { value: string; label?: string; count?: number; picture?: ReactNode; spoken?: string }
 
 export type StepDefinition = { id: Exclude<SetupStep, 'ready'>; label: string; title: string; value: string; options: StepOption[] }
+
+function Chosen({ option, fallback }: { option: StepOption | undefined; fallback: string }) {
+  const label = option?.label ?? fallback
+  return label ? <span className={css({ fontWeight: 'semibold' })}>{label}</span> : <span>{option?.picture}</span>
+}
 
 export function SetupSteps({ steps, step, onStep, onChoose, children }: {
   steps: StepDefinition[]
@@ -36,7 +41,7 @@ export function SetupSteps({ steps, step, onStep, onChoose, children }: {
             )}
           >
             <span className={labelText}>{entry.label}</span>{' '}
-            <span className={css({ fontWeight: 'semibold' })}>{entry.options.find((option) => option.value === entry.value)?.label ?? entry.value}</span>
+            <Chosen option={entry.options.find((option) => option.value === entry.value)} fallback={entry.value} />
           </button>
         ))}
       </nav>
@@ -45,8 +50,8 @@ export function SetupSteps({ steps, step, onStep, onChoose, children }: {
           <h2 className={css({ fontSize: 'lg', fontWeight: 'semibold' })}>{open.title}</h2>
           <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2' })}>
             {open.options.map((option) => (
-              <Chip key={option.value} active={option.value === open.value} count={option.count} onClick={() => onChoose(open.id, option.value)}>
-                {option.label ?? option.value}
+              <Chip key={option.value} active={option.value === open.value} count={option.count} aria-label={option.spoken} className={option.picture ? css({ flexDirection: 'column', gap: '1', py: '2', px: '3', minW: '96px' }) : undefined} onClick={() => onChoose(open.id, option.value)}>
+                {option.picture}{option.label ?? option.value}
               </Chip>
             ))}
           </div>

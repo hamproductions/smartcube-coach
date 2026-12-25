@@ -143,8 +143,8 @@ export function RecoStudy() {
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '8' })}>
           <header className={css({ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '4', flexWrap: 'wrap' })}>
             <div className={css({ display: 'flex', flexDirection: 'column', gap: '1', minW: '0' })}>
-              <span className={css({ fontSize: 'xs', color: 'inkVariant' })}>{reconstruction.puzzle} · reconstructed by {reconstruction.reconstructor || 'a community contributor'}</span>
-              <h2 className={css({ fontSize: 'xl', fontWeight: 'semibold' })}>{reconstruction.solver} · {reconstruction.result}</h2>
+              <span className={css({ fontSize: 'xs', color: 'inkVariant' })}>{reconstruction.puzzle}, reconstructed by {reconstruction.reconstructor || 'a community contributor'}</span>
+              <h2 className={css({ fontSize: 'xl', fontWeight: 'semibold' })}>{reconstruction.solver}, {reconstruction.result}</h2>
               {reconstruction.subtitle && <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>{reconstruction.subtitle}</p>}
             </div>
             <a href={reconstruction.sourceUrl} rel="noreferrer" target="_blank" className={secondaryButton}>Open original on reco.nz</a>

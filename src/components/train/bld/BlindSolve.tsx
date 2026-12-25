@@ -92,7 +92,7 @@ export function BlindSolve() {
           <>
             <p className={big}>Eyes closed.</p>
             <p className={clock}>{seconds(turnMs)}</p>
-            <p className={say}>The cube says when it is solved. Lost it? Turn any side four times.</p>
+            <p className={say}>The screen turns green when it is solved. To give up, turn any side four times.</p>
           </>
         )}
         {over && (

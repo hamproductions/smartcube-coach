@@ -19,9 +19,9 @@ export function SideKey({ side, size = 24 }: { side: Side; size?: number }) {
 /** What fires this button without touching the screen: a turn when a cube is on, a key otherwise. */
 export function Cue({ hotkey }: { hotkey?: string }) {
   const cube = useCubeOn()
-  if (cube) return <span className={css({ fontSize: 'xs', fontWeight: 'medium', opacity: '0.8' })}>or turn any side</span>
+  if (cube) return <span className={css({ fontSize: 'xs', fontWeight: 'medium' })}>or turn any side</span>
   if (!hotkey) return null
-  return <kbd className={css({ px: '1.5', py: '0.5', borderRadius: '6px', borderWidth: '1px', borderColor: 'currentColor', fontFamily: 'sans', fontSize: '11px', opacity: '0.75', fontWeight: 'medium', display: { base: 'none', md: 'inline' } })}>{hotkey}</kbd>
+  return <kbd className={css({ px: '1.5', py: '0.5', borderRadius: '6px', borderWidth: '1px', borderColor: 'currentColor', fontFamily: 'sans', fontSize: '11px', fontWeight: 'medium', display: { base: 'none', md: 'inline' } })}>{hotkey}</kbd>
 }
 
 export function SkipHint() {

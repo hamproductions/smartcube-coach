@@ -85,16 +85,18 @@ export function StudyLibrary() {
       <Section
         id="saved-studies"
         title="Saved solves"
-        description={all.length ? <span className={mono}>{all.length} saved · {avgMoves === undefined ? DASH : avgMoves.toFixed(1)} moves on average</span> : undefined}
+        description={all.length ? <span className={mono}>{all.length} saved, {avgMoves === undefined ? DASH : avgMoves.toFixed(1)} moves on average</span> : undefined}
         action={all.length > 0 && (
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search solver, source or scramble"
-            aria-label="Search saved solves"
-            className={css(textInputRaw, { w: { base: 'full', md: '20rem' }, bg: 'container' })}
-          />
+          <label className={css({ display: 'flex', flexDirection: 'column', gap: '1', w: { base: 'full', md: '20rem' }, fontSize: 'sm', fontWeight: 'medium' })}>
+            Search saved solves
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Solver, source or scramble"
+              className={css(textInputRaw, { w: 'full', bg: 'container' })}
+            />
+          </label>
         )}
       >
         {studies === undefined ? null : all.length === 0 ? (
@@ -121,7 +123,7 @@ export function StudyLibrary() {
                       <p className={cx(mono, css({ fontSize: 'xs', color: 'inkVariant', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }))}>{study.sourceUrl || study.scramble}</p>
                     </div>
                     <span className={cx(mono, css({ fontSize: 'sm', color: 'inkVariant', textAlign: { md: 'right' }, gridColumn: { base: '2', md: 'auto' } }))}>
-                      {study.result ? `${study.result}s` : DASH}<span className={css({ display: { md: 'none' } })}> · {study.moves.length} moves</span>
+                      {study.result ? `${study.result}s` : DASH}<span className={css({ display: { md: 'none' } })}>, {study.moves.length} moves</span>
                     </span>
                     <span className={cx(mono, css({ display: { base: 'none', md: 'block' }, fontSize: 'sm', textAlign: 'right' }))}>{study.moves.length} moves</span>
                     <div className={css({ display: 'flex', gap: '2', justifyContent: { md: 'flex-end' }, gridColumn: { base: '1 / -1', md: 'auto' } })}>

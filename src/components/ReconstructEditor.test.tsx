@@ -49,7 +49,7 @@ describe('ReconstructEditor', () => {
     const suggestions = screen.getByLabelText('Algorithm suggestions')
     await user.click(within(suggestions).getByRole('button', { name: /Sune/ }))
 
-    expect(screen.getByLabelText('Reconstruction')).toHaveValue("R U R' U R U2 R' // OLL 27 Sune")
+    expect(screen.getByLabelText('Reconstruction')).toHaveValue("R U R' U R U2 R' // Sune")
   })
 
   it('accepts the first completion with Tab', async () => {
@@ -61,7 +61,7 @@ describe('ReconstructEditor', () => {
     await user.type(editor, "R U R'")
     await user.keyboard('{Tab}')
 
-    expect(editor).toHaveValue("R U R' U R U2 R' // OLL 27 Sune")
+    expect(editor).toHaveValue("R U R' U R U2 R' // Sune")
   })
 
   it('renders automatic stage boundaries as editable reconstruction lines', () => {
@@ -118,7 +118,7 @@ describe('ReconstructEditor', () => {
     await user.type(editor, "R U R' U R'")
 
     const alternatives = screen.getByLabelText('Alternative algorithms')
-    expect(alternatives).toHaveTextContent('OLL 27 Sune')
+    expect(alternatives).toHaveTextContent('Sune')
   })
 
   it('inserts the remaining moves of a clicked alternative algorithm', async () => {
@@ -129,9 +129,9 @@ describe('ReconstructEditor', () => {
     await user.click(editor)
     await user.type(editor, "R U R' U R'")
     const alternatives = screen.getByLabelText('Alternative algorithms')
-    await user.click(within(alternatives).getByRole('button', { name: /^OLL 27 Sune/ }))
+    await user.click(within(alternatives).getByRole('button', { name: /^Sune/ }))
 
-    expect(editor).toHaveValue("R U R' U R' U2 R' // OLL 27 Sune")
+    expect(editor).toHaveValue("R U R' U R' U2 R' // Sune")
   })
 
   it('rejects a typed reconstruction that does not solve the scramble and leaves the solve unattached', async () => {

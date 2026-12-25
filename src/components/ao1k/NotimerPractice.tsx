@@ -129,9 +129,9 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
       <Stage label="Solve" tone={done ? 'right' : connected && onCube === 'scrambled' ? 'turn' : 'calm'} cube={<div className={cubeBox}><Cube3D setupAlg={connected ? live : solve.scramble} viewRotation={rotation} /></div>}>
         <span className={css({ fontSize: 'md', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>Solve {solve.sequence + 1}</span>
-        <h2 className={big}>{done ? 'Now check your list.' : 'No clock. Do it right.'}</h2>
+        <h2 className={big}>{done ? 'Now check your list.' : 'Solve it slowly.'}</h2>
         {connected ? <CubeScramble key={solve.id} target={solve.scramble} onState={setOnCube} /> : <p aria-label="Scramble" className={algorithm}>{solve.scramble}</p>}
-        <p className={say}>Solve slowly with no timer. Go through the list before you start and after you finish.</p>
+        <p className={say}>There is no timer. Go through the list before you start and after you finish.</p>
         <div role="group" aria-label="Result" className={css({ display: 'inline-flex', gap: '3px', p: '4px', bg: 'body', borderRadius: 'sticker' })}>
           {(['OK', '+2', 'DNF'] as const).map((option) => (
             <button

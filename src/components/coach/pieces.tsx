@@ -7,7 +7,7 @@ import { RUNGS, RUNG_NEED, RUNG_OF, type SkillProgress } from '../../coaching/sk
 import { bluetoothSource } from '../../device/sources'
 import { useCubeConnection } from '../../device/CubeConnection'
 import { supportsWebBluetooth } from '../../device/webBluetooth'
-import { CasePreview } from '../ui/CasePreview'
+import { CasePicture } from '../ui/CaseTag'
 import { Face } from '../ui/Face'
 
 export const NO_BLUETOOTH = 'This browser cannot talk to a smart cube. Use Chrome or Edge on a computer or Android.'
@@ -44,11 +44,6 @@ export function PracticeWeek({ days }: { days: PracticeDay[] }) {
       ))}
     </ol>
   )
-}
-
-export function CasePicture({ record, size = 72 }: { record: AlgorithmRecord | undefined; size?: number }) {
-  if (!record) return <span style={{ width: size, height: size }} />
-  return <span className={css({ flexShrink: '0', display: 'block' })}><CasePreview setup={record.setup} set={record.set} size={size} /></span>
 }
 
 /** The white face as it fills: the cross, then one corner for each pair. */
@@ -117,7 +112,7 @@ function RecentReps({ recent }: { recent: boolean[] }) {
 export function CaseTile({ entry, record }: { entry: BoardEntry; record: AlgorithmRecord | undefined }) {
   return (
     <li className={cx(tile, css({ display: 'flex', alignItems: 'center', gap: '4', p: '3' }))}>
-      <CasePicture record={record} size={64} />
+      <CasePicture record={record} size={64} silent />
       <span className={css({ display: 'flex', flexDirection: 'column', gap: '0.5', minW: '0', fontSize: 'sm', lineHeight: '1.3' })}>
         <span className={css({ fontWeight: 'semibold' })}>{entry.label}</span>
         <span className={css({ color: entry.state === 'closed' ? 'good' : 'inkVariant' })}>{entry.note}</span>

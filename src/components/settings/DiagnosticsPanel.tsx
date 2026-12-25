@@ -191,7 +191,7 @@ export function DiagnosticsPanel() {
             <Label>Live receive stream</Label>
             <span className={css({ fontFamily: 'mono', fontSize: '2xs', color: cube.handle ? 'good' : 'inkVariant' })}>
               {capture
-                ? `${capture.status} · scramble ${capture.scrambleMoves.length}/${capture.scramble.split(/\s+/).filter(Boolean).length} · solve ${capture.solveMoves.length}`
+                ? `${capture.status}, scramble ${capture.scrambleMoves.length}/${capture.scramble.split(/\s+/).filter(Boolean).length}, solve ${capture.solveMoves.length}`
                 : cube.handle ? 'listening' : 'idle'}
             </span>
           </div>

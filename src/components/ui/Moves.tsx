@@ -9,8 +9,8 @@ const token = css.raw({
 const looks = {
   next: css.raw({ bg: 'face', borderColor: 'body', color: 'onFace', fontWeight: 'bold' }),
   pending: css.raw({}),
-  done: css.raw({ opacity: '0.28' }),
-  'off-track': css.raw({ opacity: '0.28' })
+  done: css.raw({ opacity: '0.5' }),
+  'off-track': css.raw({ opacity: '0.5' })
 }
 
 /** A run of turns. The one to make now is the only sticker in the line. */

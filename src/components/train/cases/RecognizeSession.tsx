@@ -10,13 +10,15 @@ import { seconds, useKeys, useNow, usePuzzle } from './hooks'
 import { SessionStrip, type SessionResult } from './SessionStrip'
 import { Action, focusRing, Key, mono } from './ui'
 import { useAnyTurn, useCubeOn } from '../../../device/cubeRemote'
+import { caseInWords, caseTitle } from '../../../domain/caseTitle'
+import { CaseTag } from '../../ui/CaseTag'
 import { SideKey } from '../../ui/CubeCue'
 import { useChoiceSides } from '../lookahead/Choices'
 import { Stage, algorithm, big, clock, say } from '../Stage'
 
 const CHOICE_SIDES = ['U', 'R', 'F', 'L'] as const
 
-type Round = { record: AlgorithmRecord; round: number; startedAt: number; choices: string[]; answer?: string; endedAt?: number }
+type Round = { record: AlgorithmRecord; round: number; startedAt: number; choices: AlgorithmRecord[]; answer?: AlgorithmRecord; endedAt?: number }
 
 function shuffle<T>(values: T[]) {
   const copy = [...values]
@@ -29,7 +31,7 @@ function shuffle<T>(values: T[]) {
 
 function choicesFor(record: AlgorithmRecord, available: AlgorithmRecord[]) {
   const others = shuffle(available.filter((entry) => entry.id !== record.id && entry.name !== record.name)).slice(0, 3)
-  return shuffle([record.name, ...others.map((entry) => entry.name)])
+  return shuffle([record, ...others])
 }
 
 function useScheme() {
@@ -92,10 +94,10 @@ export function RecognizeSession({ pool, available, attempts, rotation, onRecord
     return () => { cancelled = true }
   }, [round?.record.id, round?.round])
 
-  const answer = (choice: string, input: 'keyboard' | 'smart-cube' = 'keyboard') => {
+  const answer = (choice: AlgorithmRecord, input: 'keyboard' | 'smart-cube' = 'keyboard') => {
     if (!round || round.answer) return
     const endedAt = performance.now()
-    const attempt = { ...recognitionAttempt(round.record, choice, round.startedAt, endedAt), input }
+    const attempt = { ...recognitionAttempt(round.record, choice.name, round.startedAt, endedAt), input }
     setRound({ ...round, answer: choice, endedAt })
     setResults((current) => [...current, { id: attempt.id, success: attempt.outcome === 'success', totalMs: attempt.totalMs }])
     latest.current.onRecord(attempt, updateMastery(round.record, attempt.outcome === 'success', attempt.totalMs)).catch(() => setSaveError('This answer could not be saved. Local storage is unavailable.'))
@@ -112,13 +114,14 @@ export function RecognizeSession({ pool, available, attempts, rotation, onRecord
   })
 
   const choices = useMemo(() => round?.choices ?? [], [round])
+  const choiceIds = useMemo(() => choices.map((choice) => choice.id), [choices])
   const cube = useCubeOn()
-  const keys = useChoiceSides(choices, CHOICE_SIDES, cube && Boolean(round && !round.answer && view), (choice) => answer(choice, 'smart-cube'))
+  const keys = useChoiceSides(choiceIds, CHOICE_SIDES, cube && Boolean(round && !round.answer && view), (id) => answer(choices.find((choice) => choice.id === id)!, 'smart-cube'))
   useAnyTurn(cube && Boolean(round?.answer || viewError), next)
 
   if (!round) return <p className={css({ color: 'inkVariant' })}>No case to recognise. Go back and widen the selection.</p>
 
-  const correct = round.answer === round.record.name
+  const correct = round.answer?.id === round.record.id
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', flex: '1' })}>
       <SessionStrip results={results}>
@@ -138,10 +141,11 @@ export function RecognizeSession({ pool, available, attempts, rotation, onRecord
         {round.answer ? (
           <>
             <p aria-label="Verdict" className={big}>{correct ? 'Correct' : 'Wrong'}</p>
-            <p className={say}>
-              {correct ? `${round.record.name} in ` : `It was ${round.record.name}. You picked ${round.answer}. `}
+            <p className={cx(say, css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: '4', rowGap: '2' }))}>
+              <strong>{correct ? '' : 'It was '}{caseTitle(round.record.name) || 'the case shown'}</strong>
               {correct && <span className={mono}>{seconds((round.endedAt ?? 0) - round.startedAt)}</span>}
             </p>
+            {!correct && <p className={cx(say, css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3' }))}>You picked <CaseTag record={round.answer} size={64} /></p>}
             <p className={algorithm}>{round.record.algorithm}</p>
             <Action primary turn hotkey="Space" onClick={next}>Next case</Action>
           </>
@@ -152,17 +156,17 @@ export function RecognizeSession({ pool, available, attempts, rotation, onRecord
             <div className={css({ display: 'grid', gap: '2.5', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', w: 'full', maxW: '34rem' })}>
               {choices.map((choice, index) => (
                 <button
-                  key={choice}
+                  key={choice.id}
                   type="button"
                   disabled={!view}
                   onClick={() => answer(choice)}
                   className={cx(css({
                     display: 'flex', alignItems: 'center', gap: '3', minH: '64px', px: '4', borderRadius: 'sticker', textAlign: 'left',
                     bg: 'container', borderWidth: '2px', borderColor: 'transparent', color: 'ink', fontSize: 'md', fontWeight: 'semibold', cursor: 'pointer',
-                    _hover: { borderColor: 'ink' }, _disabled: { opacity: '0.4', cursor: 'wait' }
+                    _hover: { borderColor: 'ink' }, _disabled: { opacity: '0.4', cursor: 'not-allowed' }
                   }), focusRing)}
                 >
-                  {keys ? <SideKey side={keys[index]} size={30} /> : <Key>{index + 1}</Key>}{choice}
+                  {keys ? <SideKey side={keys[index]} size={30} /> : <Key>{index + 1}</Key>}{caseInWords(choice)}
                 </button>
               ))}
             </div>

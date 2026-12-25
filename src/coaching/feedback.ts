@@ -60,7 +60,7 @@ export function gradeCase(caseId: string, times: number[], seeMs: number, usualS
   }
   if (aim.goal === 'pace') {
     const turnMs = times.length > 1 ? (times.at(-1)! - times[0]) / (times.length - 1) : 0
-    if (turnMs > aim.turnMs) return { clean: false, stops: 0, headline: 'In one piece, at your old speed.', cue: 'Push it a little. A messy fast one teaches more here than a safe one.' }
+    if (turnMs > aim.turnMs) return { clean: false, stops: 0, headline: 'In one piece, at your old speed.', cue: 'Push the speed a little, even if it gets messy.' }
     return { clean: true, stops: 0, headline: `${sentence(name)}, quicker than usual.`, cue: 'Hold that speed.' }
   }
   if (seeMs > usualSeeMs) return { clean: false, stops: 0, headline: 'In one piece, but you hesitated first.', cue: 'Look at the shape as you do the last setup turn, then start at once.' }
@@ -100,7 +100,7 @@ export function gradeSolve(solve: Pick<SolveRecord, 'id' | 'moveOffsetsMs' | 'mo
   const broke = [reading.oll, reading.pll].find((entry) => entry && entry.stopsInside > 0 && entry.stage.caseId && !entry.stage.caseId.endsWith('-skip'))
   const broken = broke ? `${caseLabel(broke.stage.caseId!, broke.stage.caseName)} broke in the middle.` : undefined
   if (focus === 'cross') {
-    if (reading.crossStops > 0) return { clean: false, stops: reading.crossStops, headline: 'You stopped inside the cross.', cue: 'Take the time before you start. Nobody is counting it.' }
+    if (reading.crossStops > 0) return { clean: false, stops: reading.crossStops, headline: 'You stopped inside the cross.', cue: 'Take longer before you start. Inspection is not timed here.' }
     return { clean: true, stops: 0, headline: 'Cross in one go.', cue: stops ? pairCue(reading.longestPairStop?.pair) : broken ?? 'Nothing stopped you. Do it again.' }
   }
   if (stops <= 1) return { clean: true, stops, headline: stops ? 'Only one stop between pairs.' : 'No stop between pairs.', cue: reading.crossStops ? 'The cross still had a stop in it. Plan it to the end.' : broken ?? 'Do it again.' }

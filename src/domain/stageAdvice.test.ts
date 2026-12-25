@@ -30,7 +30,7 @@ describe('stageAdvice', () => {
       stage({ id: 'b', recognitionMs: 100, executionMs: 1_000 }),
       stage({ id: 'c', recognitionMs: 100, executionMs: 1_200 })
     ]
-    expect(stageAdvice(slow, [slow, ...others])).toMatch(/this is where the solve went/)
+    expect(stageAdvice(slow, [slow, ...others])).toMatch(/This is where the solve went/)
   })
 })
 

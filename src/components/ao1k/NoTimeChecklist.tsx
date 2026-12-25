@@ -19,7 +19,7 @@ export type NoTimeChecklistProps = {
 const plain = (html: string) => html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim()
 
 const small = css({
-  px: '2', minH: '44px', borderRadius: 'control', fontSize: 'xs', color: 'inkVariant', cursor: 'pointer', bg: 'transparent',
+  px: '2', minH: '44px', minW: '44px', borderRadius: 'control', fontSize: 'xs', color: 'inkVariant', cursor: 'pointer', bg: 'transparent',
   _hover: { color: 'ink', bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink' }
 })
 
@@ -51,18 +51,19 @@ export function NoTimeChecklist({ items, location, onChange, makeId }: NoTimeChe
           return (
             <li key={item.id} className={css({ display: 'flex', alignItems: 'center', gap: '2', minH: '12', px: '3', borderRadius: 'control', bg: 'surface' })}>
               {editing?.id === item.id ? (
-                <form onSubmit={(event) => { event.preventDefault(); commit() }} className={css({ flex: '1', display: 'flex', gap: '2' })}>
+                <form onSubmit={(event) => { event.preventDefault(); commit() }} className={css({ flex: '1', display: 'flex', alignItems: 'center', gap: '2' })}>
+                  <label htmlFor={`item-${item.id}`} className={css({ fontSize: 'sm', color: 'inkVariant' })}>Item</label>
                   <input
                     autoFocus
-                    aria-label="Checklist item text"
+                    id={`item-${item.id}`}
                     value={editing.text}
                     onChange={(event) => setEditing({ id: item.id, text: event.target.value })}
                     onBlur={commit}
-                    className={css({ flex: '1', minW: '0', bg: 'surface', color: 'ink', px: '2', minH: '9', borderRadius: 'control', borderWidth: '1px', borderColor: 'outline', fontSize: 'sm' })}
+                    className={css({ flex: '1', minW: '0', bg: 'surface', color: 'ink', px: '2', minH: '44px', borderRadius: 'control', borderWidth: '1px', borderColor: 'outline', fontSize: 'sm' })}
                   />
                 </form>
               ) : (
-                <label className={css({ flex: '1', display: 'flex', alignItems: 'center', gap: '3', cursor: 'pointer', minW: '0' })}>
+                <label className={css({ flex: '1', display: 'flex', alignItems: 'center', gap: '3', cursor: 'pointer', minW: '0', minH: '44px' })}>
                   <input
                     type="checkbox"
                     aria-label={text ? `Toggle ${text}` : 'Toggle checklist item'}

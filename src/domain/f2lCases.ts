@@ -36,7 +36,7 @@ function describeCase(
   const edgeText = edge.position === 'top'
     ? `edge on top ${edge.orientation}`
     : edge.position === 'slot-correct' ? 'edge seated' : 'edge flipped in slot'
-  return `${slotLabel} · ${cornerText}, ${edgeText}`
+  return `${slotLabel}: ${cornerText}, ${edgeText}`
 }
 
 function classifyCorner(pattern: KPattern): { position: F2lCornerPosition; orientation: 'up' | 'front' | 'side' } {

@@ -32,7 +32,7 @@ export function stageAdvice(stage: StageRecord, all: StageRecord[]): string | un
   // Recognition is the pause before the turns start. More than half the stage spent there
   // means the case was found slowly, not executed slowly.
   if (share >= 0.5 && recognition >= 700) {
-    return `Recognition took ${(recognition / 1000).toFixed(2)}s of ${(ms / 1000).toFixed(2)}s — drill spotting this case, not turning it.`
+    return `Recognition took ${(recognition / 1000).toFixed(2)}s of ${(ms / 1000).toFixed(2)}s. Drill spotting this case, not turning it.`
   }
 
   if (stage.optimalMoveCount !== undefined && stage.moveCount - stage.optimalMoveCount >= 4) {
@@ -42,19 +42,19 @@ export function stageAdvice(stage: StageRecord, all: StageRecord[]): string | un
     // turns (`U R2 F R2 F2 U' F` for a pair), and the search is free to take apart pairs that
     // were already solved, so following it would undo the solver's own work. The algorithm to
     // use comes from the case catalogue, on its own line, when the case is recognised.
-    return `${stage.moveCount} moves against an optimal ${stage.optimalMoveCount} — ${extra} wasted turns.`
+    return `${stage.moveCount} moves against an optimal ${stage.optimalMoveCount}: ${extra} wasted turns.`
   }
 
   const others = all.filter((record) => record.id !== stage.id).map(total).filter((value) => value > 0)
   if (others.length >= 2) {
     const mean = others.reduce((sum, value) => sum + value, 0) / others.length
     if (ms > mean * 1.6) {
-      return `${(ms / 1000).toFixed(2)}s against ${(mean / 1000).toFixed(2)}s for your other stages here — this is where the solve went.`
+      return `${(ms / 1000).toFixed(2)}s against ${(mean / 1000).toFixed(2)}s for your other stages here. This is where the solve went.`
     }
   }
 
   if (stage.pauseCount !== undefined && stage.pauseCount >= 2) {
-    return `${stage.pauseCount} pauses mid-stage — you are turning, stopping to look, then turning again.`
+    return `${stage.pauseCount} pauses mid-stage: you are turning, stopping to look, then turning again.`
   }
 
   return undefined

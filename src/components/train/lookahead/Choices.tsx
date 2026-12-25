@@ -98,7 +98,7 @@ const choiceStyle = css.raw({
   transition: 'border-color 0.12s ease, background-color 0.12s ease',
   _hover: { borderColor: 'ink' },
   _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' },
-  _disabled: { cursor: 'default', _hover: { borderColor: 'transparent' } }
+  _disabled: { cursor: 'not-allowed', _hover: { borderColor: 'transparent' } }
 })
 
 const markStyle = {

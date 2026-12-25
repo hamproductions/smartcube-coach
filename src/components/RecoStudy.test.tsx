@@ -45,7 +45,7 @@ describe('RecoStudy', () => {
     await user.type(screen.getByRole('textbox', { name: 'reco.nz solve URL' }), imported.sourceUrl)
     await user.click(screen.getByRole('button', { name: 'Import reconstruction' }))
 
-    expect(await screen.findByRole('heading', { name: 'Yiheng Wang · 3.45' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Yiheng Wang, 3.45' })).toBeInTheDocument()
     expect(fetcher).toHaveBeenCalledWith(`/api/reco/import?url=${encodeURIComponent(imported.sourceUrl)}`)
     expect(screen.getByRole('link', { name: 'Open original on reco.nz' })).toHaveAttribute('href', imported.sourceUrl)
     expect(screen.getByRole('button', { name: 'Study cross' })).toBeInTheDocument()

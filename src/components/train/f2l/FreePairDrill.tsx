@@ -131,7 +131,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
           cube={<CubeStage setupAlg={setupAlg} caption={answered && shown >= 0 ? `Playing ${prompt.options[shown]}, then ${prompt.finishes[shown]}` : 'White cross on the bottom, front right pair to finish'} />}
         >
             <header className={css({ display: 'grid', gap: '1.5' })}>
-              <h2 className={labelClass}>{prompt.caseName}</h2>
+              <h2 className={labelClass}>Front right pair</h2>
               <p className={css({ fontSize: { base: 'lg', md: '32px' }, lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.02em' })}>Solve front right so the {slotName(prompt)} pair is free.</p>
             </header>
 
@@ -173,7 +173,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
                     disabled={answered}
                     onClick={(event: MouseEvent) => pick(index, event.detail === 0 ? 'keyboard' : 'pointer')}
                     className={css(
-                      { display: 'flex', alignItems: 'center', gap: '3', minH: '12', px: '3', py: '1.5', textAlign: 'left', borderRadius: 'control', borderWidth: '2px', borderColor: 'transparent', bg: 'container', color: 'ink', cursor: 'pointer', transition: 'border-color 0.12s ease', _hover: { borderColor: 'ink' }, _disabled: { cursor: 'default', _hover: { borderColor: 'transparent' } }, ...focusRing },
+                      { display: 'flex', alignItems: 'center', gap: '3', minH: '12', px: '3', py: '1.5', textAlign: 'left', borderRadius: 'control', borderWidth: '2px', borderColor: 'transparent', bg: 'container', color: 'ink', cursor: 'pointer', transition: 'border-color 0.12s ease', _hover: { borderColor: 'ink' }, _disabled: { cursor: 'not-allowed', _hover: { borderColor: 'transparent' } }, ...focusRing },
                       answered && !chosen && !works && { opacity: '0.45' },
                       works && { borderColor: 'body', _disabled: { _hover: { borderColor: 'body' } } },
                       chosen && works && { bg: 'face', color: 'onFace', borderColor: 'body' },

@@ -1,3 +1,4 @@
+import { caseTitle } from '../../../domain/caseTitle'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import { caseStats } from '../../../domain/training'
 import {
@@ -38,12 +39,5 @@ export const SLOT_LABEL: Record<string, string> = { FR: 'Front right', FL: 'Fron
 
 export const slotOf = (record: AlgorithmRecord) => (record.orientations[0] ?? '').toUpperCase()
 
-export function shortCaseName(record: AlgorithmRecord) {
-  const numbered = /^F2L (\d+)\b/.exec(record.name)
-  return numbered ? numbered[1] : record.name
-}
-
-export function displayCaseName(record: AlgorithmRecord) {
-  const numbered = /^F2L (\d+) - (.+)$/.exec(record.name)
-  return numbered ? `F2L ${numbered[1]}, ${numbered[2].toLowerCase()}` : record.name
-}
+/** What to call the case being drilled. The cube on screen shows which one it is. */
+export const displayCaseName = (record: AlgorithmRecord) => caseTitle(record.name) || 'This case'

@@ -33,7 +33,7 @@ export function Chip({ active, count, children, className, ...props }: ButtonHTM
       {...props}
     >
       {children}
-      {count !== undefined && <>{' '}<span className={cx(mono, css({ fontSize: 'xs', opacity: '0.7' }))}>{count}</span></>}
+      {count !== undefined && <>{' '}<span className={css({ fontSize: 'xs', opacity: '0.75' })}>{count} {count === 1 ? 'case' : 'cases'}</span></>}
     </button>
   )
 }
@@ -41,12 +41,12 @@ export function Chip({ active, count, children, className, ...props }: ButtonHTM
 /** A keyboard key, shown only while the keyboard is what drives the trainer. */
 export function Key({ children }: { children: ReactNode }) {
   if (useCubeOn()) return null
-  return <kbd className={css({ px: '1.5', py: '0.5', borderRadius: '6px', borderWidth: '1px', borderColor: 'currentColor', fontFamily: 'sans', fontSize: '11px', opacity: '0.75', fontWeight: 'medium', display: { base: 'none', md: 'inline' } })}>{children}</kbd>
+  return <kbd className={css({ px: '1.5', py: '0.5', borderRadius: '6px', borderWidth: '1px', borderColor: 'currentColor', fontFamily: 'sans', fontSize: '11px', fontWeight: 'medium', display: { base: 'none', md: 'inline' } })}>{children}</kbd>
 }
 
 /** `turn` marks the action a turn of any side also fires. */
 export function Action({ primary, compact, hotkey, turn, children, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { primary?: boolean; compact?: boolean; hotkey?: string; turn?: boolean }) {
-  const look = primary ? css(primaryRaw, { gap: '3', minH: '56px', px: '6', fontSize: 'md', whiteSpace: 'nowrap' }) : css(secondaryRaw, { gap: '3', px: compact ? '3' : '5', whiteSpace: 'nowrap' })
+  const look = primary ? css(primaryRaw, { gap: '3', minH: '56px', px: '6', fontSize: 'md', whiteSpace: 'nowrap' }) : css(secondaryRaw, { gap: '3', minW: '44px', px: compact ? '3' : '5', whiteSpace: 'nowrap' })
   return (
     <button type="button" className={cx(look, focusRing, className)} {...props}>
       {children}

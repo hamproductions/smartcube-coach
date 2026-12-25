@@ -6,6 +6,7 @@ import { mono, primaryButton, secondaryButton } from './ui/Page'
 export function PwaStatus() {
   const [online, setOnline] = useState(navigator.onLine)
   const [persisted, setPersisted] = useState<boolean>()
+  const [refused, setRefused] = useState(false)
   const [usage, setUsage] = useState('')
   const [update, setUpdate] = useState(false)
   const [shellError, setShellError] = useState('')
@@ -35,7 +36,7 @@ export function PwaStatus() {
   }, [])
 
   const persist = async () => {
-    await navigator.storage.persist?.()
+    setRefused(!await navigator.storage?.persist?.())
     await refreshStorage()
   }
 
@@ -46,8 +47,9 @@ export function PwaStatus() {
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '1', minW: '0' })}>
           <span className={css({ fontWeight: 'medium' })}>{online ? 'Everything is stored on this device' : 'Offline. Everything keeps working from this device'}</span>
           <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>
-            {usage && <><span className={mono}>{usage}</span> used · </>}{persisted ? 'durable, the browser will not clear it' : 'best effort, the browser may clear it when space runs low'}
+            {usage && <><span className={mono}>{usage}</span> used. </>}{persisted ? 'The browser will not clear it.' : 'The browser may clear it when space runs low.'}
           </span>
+          {refused && !persisted && <span role="status" className={css({ fontSize: 'sm', color: 'amber' })}>The browser said no for now. Browsers usually allow it once the app is installed or used often. Until then, use Export all data now and then.</span>}
           {shellError && <span className={css({ fontSize: 'sm', color: 'error' })}>{shellError}</span>}
         </div>
       </div>

@@ -79,9 +79,11 @@ const buildAttempt = (caseId: string, totalMs: number, startedAt: number): Train
 })
 
 const caseOnScreen = async () => {
-  const heading = await screen.findByRole('heading', { level: 2 })
-  const record = (await repositories.algorithms.all()).find((item) => item.set === 'F2L' && displayCaseName(item) === heading.textContent)
-  if (!record) throw new Error(`No record for ${heading.textContent}`)
+  const shown = [...(await screen.findByLabelText('Setup moves')).children].map((move) => move.textContent).join(' ')
+  const record = (await repositories.algorithms.all()).find((item) => item.set === 'F2L' && faceMoves(item.setup).join(' ') === shown)
+  if (!record) throw new Error(`No record is set up with ${shown}`)
+  expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(displayCaseName(record))
+  expect(screen.getByRole('img', { name: 'The case to set up' })).toBeInTheDocument()
   return record
 }
 
@@ -176,8 +178,7 @@ describe('F2L on the cube', () => {
     expect(screen.getByText(/Next setup/)).toBeInTheDocument()
 
     await user.keyboard(' ')
-    const second = await caseOnScreen()
-    expect(second.name).not.toBe('')
+    expect(await screen.findByRole('img', { name: 'The case to set up' })).toBeInTheDocument()
     expect(screen.getByText(/Set up the case/)).toBeInTheDocument()
   }, 90_000)
 

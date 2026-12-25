@@ -2,6 +2,27 @@
 
 Binding rules for this app's interface. Tokens live in `panda.config.ts`, the six page colours in `src/app/look.ts`. The interface is made of the cube's own parts: black plastic that holds coloured stickers. It replaced the near-black look with one green accent on 2026-12-25.
 
+## Reading
+
+Reading this as: practice app for one speedcuber holding a cube at arm's length, in a stickerless cube-plastic language, dial ENERGY 3 / RHYTHM 2 / MOTION 2.
+
+- **ENERGY 3.** The page has to be readable past a moving cube, so colour fills areas and headings are heavy.
+- **RHYTHM 2.** Every page opens with one full colour band, then differs by what it holds: a replay and a lead card on Coach, a clock on Solve, uneven cards on Train, charts on Stats. All trainers share one stage on purpose, so a solver learns the layout once.
+- **MOTION 2.** Two motions only: a flood when the state changes, and one replay of the solver's own solve that plays once and rests on the stop. Nothing loops and nothing fades in on scroll.
+
+One thing leads each screen: the start button on Coach, the clock on Solve, the cube in a trainer, the averages on Stats.
+
+## Why it looks like this
+
+| Decision | Reason |
+|---|---|
+| Six hues | They are the cube's own six, one per page. A page shows its own hue plus the state colours and, on Stats, the chart lines. All six meet only on the cube, in pictograms and in the rail |
+| Nine-sticker signs in the rail | A cuber reads a face pattern faster than a generic icon, and they come from the same part as the trainer signs |
+| Rubik | Drawn for a cube project, and its heavy weights stay legible from a metre away |
+| 18, 13 and 10px corners | Three levels: a card, a sticker, a control. Taken from how a stickerless cube's pieces are rounded. No pills |
+| Cards only where things are separate | One card is one thing to do or one solve. Text and settings sit on the page |
+| No shadows, glass, glow or background pattern | Black gaps already separate things, as on the cube |
+
 ## Rules
 
 1. **Six pages, six faces.** Coach yellow, Solve green, Train orange, Stats blue, Study red, Settings white. The page colour (`face`, text on it `onFace`) fills the page band, the active key in the rail, the active choice in a group, the next turn to make and the one main button.
@@ -11,7 +32,8 @@ Binding rules for this app's interface. Tokens live in `panda.config.ts`, the si
 5. **One typeface: Rubik**, drawn for Chrome Cube Lab so each letter sits in one cubelet. Weights 400 to 800. Numbers use the same face with tabular figures; turns line up by spacing, not by a monospace font.
 6. **Hands stay on the cube.** With a cube connected, anything done during practice has a turn that does it. See "The cube as a remote" in `docs/redesign/trainer-flows.md`. A button that a turn also fires says so (`Cue`).
 7. **Every colour, radius and space comes from a token.** Panda `css()` only. Text on a flood uses the light tokens: put `light` on the flooded element, and `onFlood` on green or orange.
-8. **Never call a screen done without looking at it** at 1440x900, 1280x680, 820x1180 and 390x844, in light and dark.
+8. **A case is a picture.** Lists, filters, tips and plans show it. Numbers next to a set or stage are always counts or seconds and say so.
+9. **Never call a screen done without looking at it** at 1440x900, 1280x680, 820x1180 and 390x844, in light and dark.
 
 ## Tokens
 
@@ -41,15 +63,18 @@ The look is light unless the solver picks dark (rail, or the moon on phones). It
 | `Stage`, `big`, `clock`, `say` | `src/components/train/Stage.tsx` | Every trainer happens in one stage: cube on the left, words on the right |
 | `Moves`, `WayBack` | `src/components/ui/Moves.tsx` | The only way a run of turns is drawn |
 | `Cue`, `SideKey`, `SkipHint` | `src/components/ui/CubeCue.tsx` | What a turn does |
+| `CaseTag`, `CasePicture` | `src/components/ui/CaseTag.tsx` | The only way a case is named: its picture, plus its name when cubers have one. Never a number |
 | `Face` | `src/components/ui/Face.tsx` | Nine stickers as a pictogram. Each trainer has one in `trainers.ts` |
 | `tray`, `tile`, `TurnTrace` | `src/components/coach/` | The trace is white while turning, a thin orange line where it stopped |
 
-`Cube3D` renders every full-size cube. Each one holds a WebGL context, so grids use `CasePreview` and `LastLayerDiagram`.
+`Cube3D` renders every full-size cube. Each one holds a WebGL context, so case pictures are SVG (`LastLayerDiagram`, `SlotDiagram`), yellow on top and green in front like the cube in the hand. Only the Roux edge sets still use a rendered cube.
 
 ## Copy
 
 Active voice, sentence case, the same verb through a flow. No uppercase labels, no em dashes, no middle dots between facts. A control says what happens. Empty states say why and the one action that fills them. Errors say what happened and what to do.
 
+The coach says "you do this" only when at least 12 of the solver's recent solves were read and more than half show it (`habitWhy` in `src/coaching/compose.ts`). Without that it gives the instruction alone. No number appears without the solves it was counted from.
+
 ## Quality floor
 
-No horizontal scroll at 390px, targets 44px or more, a visible 3px focus ring, `prefers-reduced-motion` respected (the solve replay on Coach stands still at the stop), zero console errors.
+No horizontal scroll at 390px, targets 44px or more, chips that scroll instead of shrinking, a visible 3px focus ring (inside the tile on the rail, 6px in on the lit one), a visible label on every field, `prefers-reduced-motion` respected (the solve replay on Coach stands still at the stop), zero console errors. A button that has nothing left to do is `aria-disabled`, so it keeps the keyboard's place. During a coach session the phone's page bar gives its room to the cube.

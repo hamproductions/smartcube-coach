@@ -60,5 +60,5 @@ export function describeHandle(handle: CubeInputHandle) {
     .filter(([, value]) => typeof value === 'boolean')
     .map(([key, value]) => `${key}=${value ? 'yes' : 'no'}`)
     .join(' ')
-  return `${handle.name || 'unnamed'} · ${handle.protocol} · ${handle.provenance}${capabilities ? ` · ${capabilities}` : ''}`
+  return `${handle.name || 'unnamed'}, ${handle.protocol}, ${handle.provenance}${capabilities ? `, ${capabilities}` : ''}`
 }

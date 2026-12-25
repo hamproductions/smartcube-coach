@@ -1,3 +1,4 @@
+import { stageTitle } from './caseTitle'
 import type { StageRecord } from './models'
 
 import type { Finding, FindingMetric } from './analyzeSolve'
@@ -311,17 +312,18 @@ function moveEfficiency(stages: StageRecord[]): Insight | undefined {
   const top = ranked[0]
   if (!top || top.extraPerSolve < 2) return undefined
   const worst = [...top.rows].sort((left, right) => waste(right) - waste(left))[0]
+  const spoken = stageTitle(worst.name).replace(/^\w+(?= pair$)/, (word) => word.toLowerCase())
   const advice = FAMILY_ADVICE[top.family]
   const savingMs = top.extraPerSolve * msPerTurn
   return {
     id: 'move-efficiency',
     stage: worst.name,
     headline: `Your ${top.family === 'F2L' ? 'F2L pairs take' : `${top.family} takes`} ${top.extraPerSolve.toFixed(0)} more turns a solve than needed`,
-    evidence: `At your turn speed that is about ${ms(savingMs)}s a solve. Worst: ${worst.name} in ${worst.moveCount} turns where ${worst.optimalMoveCount} would do.`,
+    evidence: `At your turn speed that is about ${ms(savingMs)}s a solve. Worst: your ${spoken} in ${worst.moveCount} turns where ${worst.optimalMoveCount} would do.`,
     savingMs,
     action: advice.turns,
     trainer: advice.turnsTrainer,
-    example: { solveId: worst.solveId, label: `${worst.name}: ${worst.moveCount} turns, shortest ${worst.optimalMoveCount}` }
+    example: { solveId: worst.solveId, label: `${stageTitle(worst.name)}: ${worst.moveCount} turns, shortest ${worst.optimalMoveCount}` }
   }
 }
 

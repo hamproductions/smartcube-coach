@@ -65,7 +65,7 @@ export const StepForm = forwardRef<HTMLInputElement | HTMLDivElement, Props>(fun
       className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}
     >
       <div className={css({ display: 'grid', gap: '1' })}>
-        <h2 className={css({ fontSize: 'lg', fontWeight: 'semibold' })}>{step.label}</h2>
+        <h2 className={css({ fontSize: 'lg', fontWeight: 'bold' })}>{step.kind === 'yes-no' ? step.label : <label htmlFor="memo-answer">{step.label}</label>}</h2>
         <p id={`bld-hint-${step.id}`} className={css({ fontSize: 'sm', color: 'inkVariant' })}>{HINT[step.id]}</p>
       </div>
 
@@ -73,7 +73,7 @@ export const StepForm = forwardRef<HTMLInputElement | HTMLDivElement, Props>(fun
         <>
           <input
             ref={ref as Ref<HTMLInputElement>}
-            aria-label={step.label}
+            id="memo-answer"
             aria-describedby={`bld-hint-${step.id}`}
             value={draft}
             onChange={(event) => onDraft(event.target.value)}
@@ -87,7 +87,7 @@ export const StepForm = forwardRef<HTMLInputElement | HTMLDivElement, Props>(fun
             className={fieldClass}
           />
           <p aria-live="polite" className={css({ fontSize: 'sm', color: 'inkVariant', minH: '5' })}>
-            {pairs.length ? <><span className={css({ fontFamily: 'mono', color: 'ink', letterSpacing: '0.06em' })}>{pairs.join(' ')}</span> · <span className={css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums' })}>{pairs.length}</span> pair{pairs.length === 1 ? '' : 's'}</> : 'Submit it empty if there are no targets.'}
+            {pairs.length ? <><span className={css({ fontFamily: 'mono', color: 'ink', letterSpacing: '0.06em' })}>{pairs.join(' ')}</span>, <span className={css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums' })}>{pairs.length}</span> pair{pairs.length === 1 ? '' : 's'}</> : 'Submit it empty if there are no targets.'}
           </p>
         </>
       )}
@@ -106,7 +106,7 @@ export const StepForm = forwardRef<HTMLInputElement | HTMLDivElement, Props>(fun
         <>
           <input
             ref={ref as Ref<HTMLInputElement>}
-            aria-label={step.label}
+            id="memo-answer"
             aria-describedby={`bld-hint-${step.id}`}
             value={draft}
             onChange={(event) => { onDraft(event.target.value.replaceAll(/\D/g, '').slice(0, 2)); setError('') }}

@@ -27,10 +27,19 @@ describe('PwaStatus', () => {
     expect(screen.getByText(/1.0 \/ 10 MB/)).toBeInTheDocument()
   })
 
+  it('says so when the browser refuses', async () => {
+    persisted.mockResolvedValue(false)
+    persist.mockResolvedValue(false)
+    const user = userEvent.setup()
+    render(<PwaStatus />)
+    await user.click(await screen.findByRole('button', { name: 'Protect local data' }))
+    expect(await screen.findByRole('status')).toHaveTextContent('The browser said no for now.')
+  })
+
   it('does not render a redundant protection action for durable storage', async () => {
     persisted.mockResolvedValue(true)
     render(<PwaStatus />)
-    await waitFor(() => expect(screen.getByText(/durable/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/will not clear it/)).toBeInTheDocument())
     expect(screen.queryByRole('button', { name: 'Protect local data' })).not.toBeInTheDocument()
   })
 })

@@ -5,7 +5,8 @@ import { solutionFor } from '../../coaching/run/caseRecords'
 import type { AlgorithmRecord } from '../../domain/models'
 import { usePuzzle } from '../train/cases/hooks'
 import { secondaryButton } from '../ui/Page'
-import { CasePicture, caseTitle } from './pieces'
+import { CasePicture } from '../ui/CaseTag'
+import { caseTitle } from './pieces'
 
 const HINT_AFTER_MS = 5000
 
@@ -23,7 +24,7 @@ export function CaseWork({ block, rep, record, data, waiting }: { block: Extract
   if (!learning && asked !== rep) {
     return (
       <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '4', minH: '112px', fontSize: { base: 'md', md: 'lg' }, fontWeight: 'medium' })}>
-        One of yours. Spot it yourself. Stuck? Wait, and it shows.
+        Spot this one yourself. It shows after five seconds.
         <button type="button" className={secondaryButton} onClick={() => setAsked(rep)}>Show it</button>
       </div>
     )

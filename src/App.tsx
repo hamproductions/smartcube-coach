@@ -38,7 +38,7 @@ function Shell() {
   const trainer = route.section === 'train' ? trainerById(route.detail) : undefined
 
   return (
-    <AppShell active={route.section}>
+    <AppShell active={route.section} focused={route.section === 'coach' && Boolean(route.detail)}>
       <CoachSessionStrip />
       <ErrorBoundary surface={`${route.section}/${route.detail ?? ''}`} key={`${route.section}/${route.detail ?? ''}`}>
         {route.section === 'coach' && <CoachRoute detail={route.detail} />}

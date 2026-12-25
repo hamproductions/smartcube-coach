@@ -6,7 +6,7 @@ export const labelClass = css({ fontSize: 'xs', color: 'inkVariant' })
 
 export const monoClass = css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums' })
 
-export const kbdClass = css({ fontFamily: 'mono', fontSize: 'xs', opacity: '0.7', display: { base: 'none', md: 'inline' } })
+export const kbdClass = css({ fontFamily: 'mono', fontSize: 'xs', fontWeight: 'medium', display: { base: 'none', md: 'inline' } })
 
 export const fieldStyle = {
   w: 'full', fontFamily: 'mono', fontSize: 'xl', letterSpacing: '0.08em', textTransform: 'uppercase', px: '4', minH: '14',

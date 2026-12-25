@@ -82,7 +82,7 @@ describe('adapter availability', () => {
     const adapter = checks.find((entry) => entry.id === 'adapter')!
 
     expect(adapter.status).toBe('fail')
-    expect(adapter.detail).toContain('switch Bluetooth on')
+    expect(adapter.detail).toContain('Switch Bluetooth on')
     expect(selfTestVerdict(checks)).toBe('fail')
   })
 
@@ -112,7 +112,7 @@ describe('pasteable diagnostics', () => {
       origin: 'http://127.0.0.1:5173'
     })
 
-    expect(text).toContain('QY-QYSC-S-A0E6 · QiYi · MAC CC:A3:00:00:A0:E6')
+    expect(text).toContain('QY-QYSC-S-A0E6, QiYi, MAC CC:A3:00:00:A0:E6')
     expect(text).toContain('facelets=yes gyro=no')
     expect(text).toContain('65 total, 30 moves, 33 facelets')
     expect(text).toContain('Unable to determine QiYi cube MAC address')

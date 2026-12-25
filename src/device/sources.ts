@@ -38,10 +38,10 @@ export function bluetoothSource(options: { manualMac?: string; anyDevice?: boole
 export function sessionSource(record: DeviceSessionRecord, options: { delayMs?: number } = {}): CubeInputSource {
   return {
     id: 'session',
-    label: `Recorded session · ${record.device.name || 'device'}`,
+    label: `Recorded session, ${record.device.name || 'device'}`,
     async start(onEvent, onStatus) {
       let stopped = false
-      onStatus(`Replaying ${record.device.name || 'recorded device'} · ${record.events.length} packets`)
+      onStatus(`Replaying ${record.device.name || 'recorded device'}, ${record.events.length} packets`)
       const first = record.events.find((entry) => typeof (entry.event as { timestamp?: number }).timestamp === 'number')
       const offset = first ? Date.now() - (first.event as { timestamp: number }).timestamp : 0
       const done = (async () => {
@@ -53,7 +53,7 @@ export function sessionSource(record: DeviceSessionRecord, options: { delayMs?: 
           await onEvent(shifted as CubeEvent)
           if (options.delayMs) await new Promise((resolve) => { setTimeout(resolve, options.delayMs) })
         }
-        onStatus(`Replayed ${record.device.name || 'recorded device'} · ${record.events.length} packets`)
+        onStatus(`Replayed ${record.device.name || 'recorded device'}, ${record.events.length} packets`)
       })()
       return {
         name: record.device.name,

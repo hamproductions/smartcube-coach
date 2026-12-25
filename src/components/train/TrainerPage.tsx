@@ -6,7 +6,7 @@ import { Face } from '../ui/Face'
 import { TRAINERS, TRAINER_STAGES, type TrainerInfo } from './trainers'
 
 const railLink = css({
-  display: 'flex', alignItems: 'center', gap: '3', minH: '44px', px: '2.5', borderRadius: 'control',
+  display: 'flex', alignItems: 'center', gap: '3', minH: '44px', minW: '44px', flexShrink: '0', px: '2.5', borderRadius: 'control',
   fontSize: 'sm', fontWeight: 'medium', color: 'ink', textDecoration: 'none', whiteSpace: 'nowrap',
   _hover: { bg: 'floating' },
   _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' },

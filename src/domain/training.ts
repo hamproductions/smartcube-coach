@@ -154,7 +154,7 @@ export function updateMastery(record: AlgorithmRecord, success: boolean, elapsed
 }
 
 export function progressiveHint(record: AlgorithmRecord, level: number) {
-  if (level <= 0) return `${record.set} · no hints revealed`
+  if (level <= 0) return `${record.set}, no hints revealed`
   if (level === 1) return `Setup: ${record.setup}`
   if (level === 2) return `First trigger: ${record.algorithm.split(/\s+/).slice(0, 4).join(' ')}`
   return record.algorithm

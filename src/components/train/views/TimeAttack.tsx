@@ -13,7 +13,8 @@ import { timeAttackAttempt } from '../cases/attempts'
 import { seconds, useCaseLibrary, useHoldRotation, useKeys, useNow, usePuzzle, useRemembered } from '../cases/hooks'
 import { SessionStrip } from '../cases/SessionStrip'
 import { useCaseAttempt, type AttemptState } from '../cases/useCaseAttempt'
-import { CasePreview } from '../../ui/CasePreview'
+import { caseInWords, caseTitle } from '../../../domain/caseTitle'
+import { CaseTag } from '../../ui/CaseTag'
 import { Action, Chip, Notice, card, focusRing, labelText, mono } from '../cases/ui'
 import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
 import { SkipHint } from '../../ui/CubeCue'
@@ -177,16 +178,14 @@ export function TimeAttackTrainer() {
         <ol aria-label="Queue" className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
           {ordered.map((record, index) => (
             <li key={record.id} className={cx(card, css({ display: 'flex', alignItems: 'center', gap: '3', p: '2', pr: '3', flexWrap: 'wrap' }))}>
-              <span className={cx(mono, css({ w: '6', textAlign: 'right', color: 'inkVariant', fontSize: 'sm' }))}>{index + 1}</span>
-              <CasePreview setup={record.setup} set={record.set} size={56} />
-              <span className={css({ flex: '1', minW: '120px', fontWeight: 'semibold', fontSize: 'sm' })}>{record.name}</span>
+              <CaseTag record={record} size={64} className={css({ flex: '1', minW: '150px', pl: '1', gap: '4', fontWeight: 'semibold', fontSize: 'md' })} />
               <label className={css({ display: 'flex', alignItems: 'center', gap: '2' })}>
                 <span className={labelText}>Target s</span>
                 <input
                   type="number"
                   min="0.1"
                   step="0.1"
-                  aria-label={`Target time for ${record.name}`}
+                  aria-label={`Target time for ${caseInWords(record)}`}
                   defaultValue={Number((targetFor(record) / 1000).toFixed(2))}
                   onChange={(event) => {
                     const value = Number(event.target.value)
@@ -195,8 +194,8 @@ export function TimeAttackTrainer() {
                   className={cx(mono, css({ w: '88px', minH: '44px', px: '2', borderRadius: 'control', bg: 'surface', color: 'ink', borderWidth: '2px', borderColor: 'outline', fontSize: 'sm' }), focusRing)}
                 />
               </label>
-              <Action aria-label={`Move ${record.name} earlier`} disabled={index === 0} onClick={() => move(record.id, -1)} compact>↑</Action>
-              <Action aria-label={`Move ${record.name} later`} disabled={index === ordered.length - 1} onClick={() => move(record.id, 1)} compact>↓</Action>
+              <Action aria-label={`Move ${caseInWords(record)} earlier`} disabled={index === 0} onClick={() => move(record.id, -1)} compact>↑</Action>
+              <Action aria-label={`Move ${caseInWords(record)} later`} disabled={index === ordered.length - 1} onClick={() => move(record.id, 1)} compact>↓</Action>
             </li>
           ))}
         </ol>
@@ -247,7 +246,7 @@ function RunScreen({ state, puzzle, position, total, targetMs, results, rotation
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
       <SessionStrip results={results.map((result) => ({ id: result.id, success: result.success && result.totalMs <= result.targetMs, totalMs: result.totalMs }))}>
-        <span className={cx(mono, css({ fontSize: 'sm', fontWeight: 'semibold' }))}>Case {position} / {total}</span>
+        <span className={cx(mono, css({ fontSize: 'sm', fontWeight: 'semibold' }))}>{position} of {total}</span>
         <Action compact onClick={onStop}>Stop run</Action>
       </SessionStrip>
       <div aria-hidden className={css({ display: 'flex', gap: '3px', p: '4px', bg: 'body', borderRadius: 'control' })}>
@@ -259,7 +258,7 @@ function RunScreen({ state, puzzle, position, total, targetMs, results, rotation
       {error && <p role="alert" className={css({ color: 'error', fontSize: 'sm' })}>{error}</p>}
       <Stage label="Case" tone={state.phase === 'setup' ? 'calm' : over ? 'wrong' : 'turn'} cube={<CaseStage record={state.record} puzzle={puzzle} rotation={rotation} moves={state.moves} />}>
         <div className={css({ display: 'grid', gap: '1' })}>
-          <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{state.record.name}</h2>
+          <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{caseTitle(state.record.name) || `${state.record.set} case`}</h2>
           <p className={algorithm}>{state.record.algorithm}</p>
         </div>
         {state.phase === 'setup' ? <SetupPrompt state={state} puzzle={puzzle} onSkipSetup={onSkipSetup} onRestartSetup={onRestartSetup} /> : (
@@ -308,7 +307,7 @@ function Summary({ results, misses, onRunMisses, onAgain, onEdit, onNew }: {
               const outcome = !result.success ? 'Gave up' : result.totalMs <= result.targetMs ? 'Met' : 'Over'
               return (
                 <tr key={result.id} className={css({ borderBottomWidth: '1px', borderColor: 'floating', _last: { borderBottomWidth: '0' } })}>
-                  <td className={css({ px: '3', py: '2', fontFamily: 'sans', whiteSpace: 'nowrap' })}>{result.record.name}</td>
+                  <td className={css({ px: '3', py: '2', fontFamily: 'sans', whiteSpace: 'nowrap' })}><CaseTag record={result.record} /></td>
                   <td className={css({ px: '3', py: '2', textAlign: 'right' })}>{result.success ? seconds(result.totalMs) : DASH}</td>
                   <td className={css({ px: '3', py: '2', textAlign: 'right' })}>{seconds(result.targetMs)}</td>
                   <td className={css({ px: '3', py: '2', textAlign: 'right', fontFamily: 'sans', color: outcome === 'Met' ? 'good' : 'error' })}>{outcome}</td>
@@ -321,7 +320,9 @@ function Summary({ results, misses, onRunMisses, onAgain, onEdit, onNew }: {
       {misses.length > 0 && (
         <section aria-labelledby="misses" className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
           <h2 id="misses" className={css({ fontSize: 'md', fontWeight: 'semibold' })}>Misses for the next run</h2>
-          <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>{misses.map((record) => record.name).join(', ')}</p>
+          <ul className={css({ listStyle: 'none', m: '0', p: '0', display: 'flex', flexWrap: 'wrap', gap: '4', fontSize: 'sm', fontWeight: 'semibold' })}>
+            {misses.map((record) => <li key={record.id}><CaseTag record={record} size={56} /></li>)}
+          </ul>
         </section>
       )}
       <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2' })}>

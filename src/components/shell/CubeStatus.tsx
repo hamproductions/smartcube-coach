@@ -13,7 +13,7 @@ const key = css({
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '1.5',
   minH: '44px', px: '1.5', borderRadius: 'control', bg: 'key', color: 'onBody', fontSize: '12px', fontWeight: 'medium', lineHeight: '1.15',
   whiteSpace: 'nowrap', cursor: 'pointer', transition: 'background 120ms, transform 90ms',
-  _hover: { bg: '#3a3e46' }, _active: { transform: 'scale(0.96)' }, _disabled: { opacity: '0.5', cursor: 'default' },
+  _hover: { bg: '#3a3e46' }, _active: { transform: 'scale(0.96)' }, _disabled: { opacity: '0.5', cursor: 'not-allowed' },
   _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' }
 })
 const connectKey = css({ bg: 'cube.u', color: 'body', fontWeight: 'bold', _hover: { bg: '#e6e8ec' } })

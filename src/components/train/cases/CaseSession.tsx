@@ -12,6 +12,8 @@ import { caseRunning } from './ReviewTable'
 import { SessionStrip, type SessionResult } from './SessionStrip'
 import { useCaseAttempt, type AttemptState } from './useCaseAttempt'
 import { Action, Stat, card, mono } from './ui'
+import { caseTitle } from '../../../domain/caseTitle'
+import { CaseTag } from '../../ui/CaseTag'
 import { SkipHint } from '../../ui/CubeCue'
 import { Moves } from '../../ui/Moves'
 import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
@@ -135,7 +137,7 @@ function Running({ state, puzzle, named, onRecognize, onFinish, onHint, onSkipSe
   const goal = GOAL_LABEL[goalFor(record)]
   return (
     <>
-      <h2 className={css({ fontSize: 'xl', lineHeight: '1.1', fontWeight: 'bold' })}>{named ? record.name : `${record.set} case`}</h2>
+      <h2 className={css({ fontSize: 'xl', lineHeight: '1.1', fontWeight: 'bold' })}>{(named && caseTitle(record.name)) || `${record.set} case`}</h2>
       <p aria-label="Timer" className={clock}>{seconds(elapsed)}</p>
       {recognitionMs !== undefined && <p className={css({ fontSize: 'md', fontVariantNumeric: 'tabular-nums' })}>Recognition {seconds(recognitionMs)}</p>}
       {state.hintLevel > 0 && <p aria-label="Hint" className={cx(card, algorithm, css({ px: '4', py: '3' }))}>{progressiveHint(record, state.hintLevel)}</p>}
@@ -166,7 +168,7 @@ function Verdict({ state, attempts, mode, onNext }: { state: AttemptState; attem
     <>
       <p aria-label="Verdict" className={big}>{state.success ? 'Solved' : 'Missed'}</p>
       <div className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
-        <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{record.name}</h2>
+        <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{caseTitle(record.name) || `${record.set} case`}</h2>
         <p className={algorithm}>{record.algorithm}</p>
       </div>
       <Action primary turn hotkey="Space" onClick={onNext}>Next case</Action>
@@ -212,9 +214,9 @@ function LastResult({ state }: { state: AttemptState }) {
   const recognitionMs = state.recognizedAt === undefined ? undefined : state.recognizedAt - state.startedAt
   const executionMs = state.recognizedAt === undefined || state.endedAt === undefined ? undefined : state.endedAt - state.recognizedAt
   return (
-    <p className={cx('light', css({ px: '4', py: '3', w: 'full', borderRadius: 'control', display: 'flex', flexWrap: 'wrap', columnGap: '4', rowGap: '1', alignItems: 'baseline', fontSize: 'sm', color: 'body', bg: state.success ? 'go' : 'stop' }))}>
+    <p className={cx('light', css({ px: '4', py: '3', w: 'full', borderRadius: 'control', display: 'flex', flexWrap: 'wrap', columnGap: '4', rowGap: '1', alignItems: 'center', fontSize: 'sm', color: 'body', bg: state.success ? 'go' : 'stop' }))}>
       <strong className={css({ fontSize: 'md', fontWeight: 'bold' })}>{state.success ? 'Solved' : 'Missed'}</strong>
-      <span className={css({ fontWeight: 'semibold' })}>{state.record.name}</span>
+      <CaseTag record={state.record} size={36} className={css({ fontWeight: 'semibold' })} />
       <span className={css({ wordSpacing: '0.15em' })}>{state.record.algorithm}</span>
       <span className={cx(mono, css({ ml: 'auto' }))}>{seconds(recognitionMs)} look, {seconds(executionMs)} turn</span>
     </p>

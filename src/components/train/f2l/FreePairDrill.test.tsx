@@ -18,7 +18,7 @@ describe('Free pair trainer', () => {
 
     const prompt = generateFreePairPrompt('free-pair-001')
     if (!prompt) throw new Error('free-pair-001 produced no position')
-    expect(screen.getByRole('heading', { name: prompt.caseName })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Front right pair' })).toBeInTheDocument()
     const index = prompt.finishes.findIndex((finish) => finish !== null)
     await user.click(screen.getByRole('button', { name: `Option ${index + 1}, ${prompt.options[index]}` }))
 
@@ -55,7 +55,6 @@ describe('Free pair trainer', () => {
     expect(await screen.findByRole('button', { name: /Next position/ })).toHaveFocus()
     expect(screen.getByRole('button', { name: `Option 1, ${first.options[0]}` })).toBeDisabled()
     await user.keyboard(' ')
-    expect(screen.getByRole('heading', { name: second.caseName })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: `Option 1, ${second.options[0]}` })).toBeEnabled()
     expect(within(screen.getByRole('list', { name: 'Last attempts' })).getAllByRole('listitem')).toHaveLength(1)
 

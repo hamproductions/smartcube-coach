@@ -3,6 +3,7 @@ import { caseLabel, listed, sentence } from './caseNames'
 import { isSlow, readPace, type PaceBook } from './form'
 import { leakQueue, leakReason, slowToSee, type Leak } from './leaks'
 import { CLOSED_LEVEL, caseProgress, dayOf, type CaseProgress } from './mastery'
+import { readSolve } from './reading'
 import { readRoad, type Lever } from './road'
 import { skillProgress, type Rung, type SkillId, type SkillProgress } from './skills'
 
@@ -22,14 +23,28 @@ export type CoachData = { solves: SolveRecord[]; stages: StageRecord[]; attempts
 
 const SECONDS = { skill: 35, cases: 15, look: 15, solves: 60 }
 const SPOT_REPS = 5
+const NOTHING = { solves: [], stages: [] }
 const SIZES = {
   short: { focus: 5, other: 0, cases: 2, perCase: 3, look: 5, solves: 4 },
   full: { focus: 8, other: 5, cases: 3, perCase: 3, look: 8, solves: 5 }
 }
 
-const WHY: Record<SkillId, string> = {
-  cross: 'You start turning before the cross is fully planned, then hesitate in the middle.',
-  flow: 'You solve a pair, stop, look for the next one, then go. Most of your solves have at least two of those stops.'
+const HABIT: Record<SkillId, { shown: string; plain: string }> = {
+  cross: { shown: 'Your crosses often stop in the middle, because the plan ran out.', plain: 'Plan the whole cross first, then turn it without stopping.' },
+  flow: { shown: 'In most of your solves you stop at least twice to look for the next pair.', plain: 'Find the next pair while your hands finish the one before it.' }
+}
+
+const HABIT_SAMPLE = 100
+const HABIT_ENOUGH = 12
+
+/** Says "you do this" only when the solver's own recent solves show it. */
+export function habitWhy(skill: SkillId, { solves, stages }: Pick<CoachData, 'solves' | 'stages'>) {
+  const recent = [...solves].filter((solve) => solve.penalty !== 'dnf' && solve.moveOffsetsMs?.length).sort((left, right) => right.endedAt - left.endedAt).slice(0, HABIT_SAMPLE)
+  const own = new Map(recent.map((solve) => [solve.id, [] as StageRecord[]]))
+  for (const stage of stages) own.get(stage.solveId)?.push(stage)
+  const readings = recent.flatMap((solve) => readSolve(solve, own.get(solve.id)!) ?? [])
+  const showing = readings.filter((reading) => (skill === 'cross' ? reading.crossStops > 0 : reading.pairStops.length > 1)).length
+  return readings.length >= HABIT_ENOUGH && showing * 2 > readings.length ? HABIT[skill].shown : HABIT[skill].plain
 }
 
 const SOLVE_RULE: Record<SkillId, string> = {
@@ -78,25 +93,27 @@ function caseSequence(caseIds: string[], perCase: number) {
   return [...first, ...rest]
 }
 
-function skillBlock(progress: SkillProgress, reps: number): Block {
+function skillBlock(progress: SkillProgress, reps: number, data: Pick<CoachData, 'solves' | 'stages'>): Block {
   const { rung } = progress
-  return { id: rung.id, kind: 'skill', rung, reps, title: rung.title, why: WHY[progress.skill], rule: rung.rule }
+  return { id: rung.id, kind: 'skill', rung, reps, title: rung.title, why: habitWhy(progress.skill, data), rule: rung.rule }
 }
 
 function caseWhy(picked: PickedCase[]) {
   const label = (entry: PickedCase) => caseLabel(entry.caseId, entry.leak?.name)
   const back = picked.filter((entry) => entry.back).map(label)
   const reasons = new Map<Leak['kind'], string[]>()
+  const starters = picked.filter((entry) => !entry.back && !entry.leak?.measured).map(label)
   for (const entry of picked) {
-    if (entry.back) continue
+    if (entry.back || !entry.leak?.measured) continue
     const reason = entry.leak?.kind ?? 'stops'
     reasons.set(reason, [...(reasons.get(reason) ?? []), label(entry)])
   }
   return [
     back.length ? `${sentence(listed(back))} ${new Set(back).size > 1 ? 'are' : 'is'} back to see if it stuck.` : '',
+    starters.length ? `${sentence(listed(starters))}: ${new Set(starters).size > 1 ? 'two' : 'one'} to start with. More of your own solves will show which ones cost you time.` : '',
     ...[...reasons].map(([reason, names]) => {
       const text = leakReason[reason](new Set(names).size > 1 ? 'them' : 'it')
-      return reasons.size === 1 && !back.length ? `${sentence(text)}.` : `${sentence(listed(names))}: ${text}.`
+      return reasons.size === 1 && !back.length && !starters.length ? `${sentence(text)}.` : `${sentence(listed(names))}: ${text}.`
     })
   ].filter(Boolean).join(' ')
 }
@@ -140,7 +157,7 @@ function lookBlock(leaks: Leak[], attempts: TrainerAttempt[], count: number, now
   const mixed = caseIds.map((id, index) => ({ id, at: ((index + 1) * 7919 + day * 104729) % 9973 })).sort((left, right) => left.at - right.at).map((entry) => entry.id)
   return {
     id: 'look', kind: 'look', caseIds: mixed, reps: mixed.length, title: 'Spot it and go',
-    why: 'These take you longest to recognise. Nobody tells you which one is coming.',
+    why: leaks.some((leak) => leak.seeCostMs > 0) ? 'These take you longest to recognise. You are not told which one is coming.' : 'You are not told which one is coming.',
     rule: 'See it, then start. Do not turn the top layer to check.'
   }
 }
@@ -154,20 +171,20 @@ const spot = (block: Block, focus: SkillId): SessionPlan => ({ size: 'spot', foc
 export function composeSpot(data: Pick<CoachData, 'attempts'> & Partial<CoachData>, target: SpotTarget): SessionPlan {
   const flow = skillProgress('flow', data.attempts)
   if ('lever' in target) return leverSpot({ solves: [], stages: [], ...data }, target.lever)
-  if ('skill' in target) return spot({ ...skillBlock(skillProgress(target.skill, data.attempts), SPOT_REPS), why: 'Straight from your last solve.' }, target.skill)
+  if ('skill' in target) return spot({ ...skillBlock(skillProgress(target.skill, data.attempts), SPOT_REPS, NOTHING), why: 'Straight from your last solve.' }, target.skill)
   return spot(caseBlock([{ caseId: target.caseId, back: false }], SPOT_REPS, { [target.caseId]: target.goal ?? 'whole' }, 'It broke in your last solve.'), flow.skill)
 }
 
 function leverSpot(data: CoachData, lever: Lever): SessionPlan {
   const cross = skillProgress('cross', data.attempts)
   const flow = skillProgress('flow', data.attempts)
-  if (lever === 'pauses') return spot(skillBlock(flow.finished ? cross : flow, SPOT_REPS), flow.skill)
+  if (lever === 'pauses') return spot(skillBlock(flow.finished ? cross : flow, SPOT_REPS, data), flow.skill)
   const leaks = leakQueue(data.solves, data.stages)
   const kind = LEVER_KIND[lever]
   const wanted = leaks.filter((leak) => leak.kind === kind)
   const progress = new Map([...caseProgress(data.attempts)].filter(([caseId]) => wanted.some((leak) => leak.caseId === caseId)))
   const picked = pickCases(wanted, progress, 2, Date.now())
-  if (!picked.length) return spot(skillBlock(cross, SPOT_REPS), cross.skill)
+  if (!picked.length) return spot(skillBlock(cross, SPOT_REPS, data), cross.skill)
   const goal: CaseGoal = lever === 'turns' ? 'short' : 'pace'
   return spot(caseBlock(picked, picked.length > 1 ? 3 : SPOT_REPS, Object.fromEntries(picked.map((entry) => [entry.caseId, goal]))), flow.skill)
 }
@@ -185,10 +202,10 @@ export function composeSession(data: CoachData, size: Exclude<SessionSize, 'spot
   const pace = readPace(data.solves, data.stages)
   const picked = pickCases(leaks, progress, shape.cases, now, lever)
   const goals = Object.fromEntries(picked.map((entry) => [entry.caseId, goalFor(entry, progress, pace)]))
-  const blocks: Block[] = [skillBlock(main, shape.focus)]
-  if (shape.other) blocks.push(skillBlock(other, shape.other))
+  const blocks: Block[] = [skillBlock(main, shape.focus, data)]
+  if (shape.other) blocks.push(skillBlock(other, shape.other, data))
   if (picked.length) blocks.push(caseBlock(picked, shape.perCase, goals))
   blocks.push(lookBlock(leaks, data.attempts, shape.look, now))
-  blocks.push({ id: 'solves', kind: 'solves', reps: shape.solves, focus, title: `${shape.solves} real solves`, why: 'This is where the drills have to show up.', rule: SOLVE_RULE[focus] })
+  blocks.push({ id: 'solves', kind: 'solves', reps: shape.solves, focus, title: `${shape.solves} real solves`, why: 'To see whether the drills hold up when you solve for real.', rule: SOLVE_RULE[focus] })
   return { size, focus, blocks, minutes: minutesOf(blocks), headline: main.rung.title, lever }
 }

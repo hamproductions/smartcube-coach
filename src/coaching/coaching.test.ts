@@ -4,7 +4,7 @@ import { puzzles } from 'cubing/puzzles'
 import { casePattern, patternMeetsGoal } from '../components/train/cases/caseState'
 import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { caseLabel, listed } from './caseNames'
-import { composeSession, composeSpot, pickFocus } from './compose'
+import { composeSession, composeSpot, habitWhy, pickFocus } from './compose'
 import { gradeCase, gradeSolve } from './feedback'
 import { importAcubemyRows, parseAcubemyExport, type AcubemyRow } from './history/acubemy'
 import { countTurns } from '../domain/turnCount'
@@ -31,7 +31,7 @@ const reps = (caseId: string, marks: string, at: number) => [...marks].map((mark
 
 const phases = ['cross', 'f2l_pair1', 'f2l_pair2', 'f2l_pair3', 'f2l_pair4', 'oll', 'pll'] as const
 
-function row(id: number, options: { gapBefore?: number; gapMs?: number; pll?: string; oll?: number; session?: string; slowPll?: number } = {}): AcubemyRow {
+function row(id: number, options: { gapBefore?: number | number[]; gapMs?: number; pll?: string; oll?: number; session?: string; slowPll?: number } = {}): AcubemyRow {
   const step = 200
   const stamps: number[] = []
   const value: Record<string, unknown> = {}
@@ -39,7 +39,7 @@ function row(id: number, options: { gapBefore?: number; gapMs?: number; pll?: st
   for (const [index, phase] of phases.entries()) {
     const start = at
     for (let turn = 0; turn < 4; turn += 1) {
-      if (index || turn) at += turn === 0 && options.gapBefore === index ? options.gapMs ?? 900 : phase === 'pll' && turn === 2 ? options.slowPll ?? step : step
+      if (index || turn) at += turn === 0 && [options.gapBefore].flat().includes(index) ? options.gapMs ?? 900 : phase === 'pll' && turn === 2 ? options.slowPll ?? step : step
       stamps.push(at)
     }
     value[`${phase}_time`] = at - start
@@ -174,6 +174,16 @@ describe('what the coach picks', () => {
     const today = reps('coach:flow-4', '111111', NOW)
     const text = sessionChanges(passed, [...passed, ...today], today.map((entry) => ({ caseId: entry.caseId, clean: true, blockId: 'x', at: NOW }) as never))[0].text
     expect(text).toBe('All of F2L without a stop: 6 of 6 clean.')
+  })
+
+  it('says what the solver does only when their own solves show it', () => {
+    const history = (count: number, gapBefore: number[]) => importAcubemyRows(Array.from({ length: count }, (_, index) => row(index + 1, { gapBefore })))
+    const shown = 'In most of your solves you stop at least twice to look for the next pair.'
+    expect(habitWhy('flow', { solves: [], stages: [] })).not.toMatch(/your (solves|crosses)|you stop/i)
+    expect(habitWhy('cross', { solves: [], stages: [] })).not.toMatch(/your (solves|crosses)|you stop/i)
+    expect(habitWhy('flow', history(20, [2, 3]))).toBe(shown)
+    expect(habitWhy('flow', history(8, [2, 3]))).not.toBe(shown)
+    expect(habitWhy('flow', history(20, [2]))).not.toBe(shown)
   })
 
   it('alternates the focus and opens with the pause between pairs', () => {

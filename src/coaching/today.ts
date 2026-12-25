@@ -48,10 +48,10 @@ export const casesWaiting = (data: CoachData) => {
   return leakQueue(data.solves, data.stages).filter((leak) => !known.has(leak.caseId))
 }
 
-export function openingLine(data: Pick<CoachData, 'attempts'>, done: boolean, now = Date.now()) {
+export function openingLine(data: Pick<CoachData, 'attempts'> & Partial<Pick<CoachData, 'solves' | 'stages'>>, done: boolean, now = Date.now()) {
   if (done) return 'Done for today. One more round is a bonus.'
   const since = daysSincePractice(data.attempts, now)
-  if (since === undefined) return 'Start with the pause between pairs. It is in nearly every solve you do.'
+  if (since === undefined) return data.solves?.length ? 'Start with the stops between pairs.' : 'Your first session.'
   if (since === 0) return 'You have warmed up. Now the session.'
   if (since === 1) return 'You practised yesterday. Today carries on from there.'
   return since > 6 ? 'It has been a while. Take the short one, nothing was lost.' : 'Pick up where you stopped.'

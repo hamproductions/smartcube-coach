@@ -122,7 +122,7 @@ export function SolveCockpit({
 
         <div className={css({ textAlign: 'center' })}>
           <div aria-label="Timer" className={css({ fontSize: { base: '84px', md: 'clamp(110px, 13vw, 190px)' }, fontWeight: 'heavy', lineHeight: '0.95', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' })}>
-            {whole}{fraction !== undefined && <span className={css({ opacity: '0.45' })}>.{fraction}</span>}
+            {whole}{fraction !== undefined && <span className={css({ opacity: '0.6' })}>.{fraction}</span>}
           </div>
           {!yourTurn && (tps || turns !== undefined || fluency) && (
             <p className={css({ mt: '2', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: '5', fontSize: 'md', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums' })}>
@@ -137,7 +137,7 @@ export function SolveCockpit({
         {yourTurn && connected && onNewScramble && (
           <div className={css({ mt: '6', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3' })}>
             <button type="button" onClick={onNewScramble} className={bandSecondary}>New scramble</button>
-            <p className={css({ fontSize: 'sm' })}>Lost it? Turn one side round twice to drop this solve.</p>
+            <p className={css({ fontSize: 'sm' })}>To drop this solve, turn one side round twice.</p>
           </div>
         )}
         {!yourTurn && (
@@ -147,7 +147,7 @@ export function SolveCockpit({
               {onNewScramble && <button type="button" onClick={onNewScramble} className={secondaryButton}>New scramble</button>}
             </div>
             <p className={css({ mt: '3', color: 'inkVariant', fontSize: 'sm', textAlign: 'center' })}>
-              {connected ? 'Turn the cube to start. The timer stops when it is solved.' : 'No cube? Hold Space to start the timer, any key stops it.'}
+              {connected ? 'Turn the cube to start. The timer stops when it is solved.' : 'Without a cube, hold Space to start the timer. Any key stops it.'}
             </p>
           </>
         )}
@@ -216,8 +216,8 @@ export function SolveCockpit({
         {trend && (
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
             <div className={css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between' })}>
-              <span className={css({ fontSize: 'sm', fontWeight: 'medium' })}>Trend</span>
-              <select aria-label="Trend window" value={trendWindow} onChange={(event) => setTrendWindow(Number(event.target.value))} className={css({ minH: '44px', bg: 'surface', borderRadius: 'control', color: 'ink', fontSize: 'sm', px: '2' })}>
+              <label htmlFor="trend-window" className={css({ fontSize: 'sm', fontWeight: 'medium' })}>Trend</label>
+              <select id="trend-window" aria-label="Trend window" value={trendWindow} onChange={(event) => setTrendWindow(Number(event.target.value))} className={css({ minH: '44px', bg: 'surface', borderRadius: 'control', color: 'ink', fontSize: 'sm', px: '2' })}>
                 <option value={5}>last 5</option>
                 <option value={12}>last 12</option>
                 <option value={50}>last 50</option>

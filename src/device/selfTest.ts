@@ -38,7 +38,7 @@ export function runConnectionSelfTest(input: SelfTestInput): ConnectionCheck[] {
       ? 'Web Bluetooth is available'
       : input.secureContext
         ? 'This browser has no Web Bluetooth. Use Chrome, Edge or another Chromium browser on desktop or Android.'
-        : 'Web Bluetooth is hidden because this page is not a secure origin — see the next check.'
+        : 'Web Bluetooth is hidden because this page is not a secure origin. See the next check.'
   })
 
   checks.push({
@@ -59,7 +59,7 @@ export function runConnectionSelfTest(input: SelfTestInput): ConnectionCheck[] {
         ? 'Adapter availability not checked yet'
         : input.adapterAvailable
           ? 'The browser reports a usable Bluetooth adapter'
-          : 'The browser sees no usable adapter — switch Bluetooth on in system settings, then run this again'
+          : 'The browser sees no usable adapter. Switch Bluetooth on in system settings, then run this again'
     })
   }
 
@@ -89,7 +89,7 @@ export function runConnectionSelfTest(input: SelfTestInput): ConnectionCheck[] {
       label: 'Sticker state',
       status: mismatch ? 'fail' : 'pass',
       detail: mismatch
-        ? 'Stickers disagreed with the move stream — resync with the cube solved'
+        ? 'Stickers disagreed with the move stream. Resync with the cube solved'
         : `${facelets.length} snapshots agreed with every turn`
     })
     checks.push({
@@ -121,7 +121,7 @@ export function runConnectionSelfTest(input: SelfTestInput): ConnectionCheck[] {
     id: 'gyro',
     label: 'Gyroscope',
     status: !input.capabilities?.gyro ? 'unsupported' : input.events.some((event) => event.type === 'GYRO') ? 'pass' : 'pending',
-    detail: !input.capabilities?.gyro ? 'This cube has no gyroscope — analysis never depends on it' : 'Orientation packets received'
+    detail: !input.capabilities?.gyro ? 'This cube has no gyroscope. Analysis never depends on it' : 'Orientation packets received'
   })
 
   return checks
@@ -149,12 +149,12 @@ export function diagnosticsText(input: {
     'Smart Cube Coach diagnostics',
     `origin: ${input.origin ?? 'unknown'}${input.simulated ? ' (recorded device, not hardware)' : ''}`,
     input.device
-      ? `device: ${input.device.name.trim() || 'unnamed'} · ${input.device.protocol} · MAC ${input.device.mac || 'not reported'}`
+      ? `device: ${input.device.name.trim() || 'unnamed'}, ${input.device.protocol}, MAC ${input.device.mac || 'not reported'}`
       : 'device: none connected',
     `capabilities: ${input.capabilities ? Object.entries(input.capabilities).filter(([, value]) => typeof value === 'boolean').map(([key, value]) => `${key}=${value ? 'yes' : 'no'}`).join(' ') || 'none reported' : 'unknown'}`,
     input.packets ? `packets: ${input.packets.total} total, ${input.packets.moves} moves, ${input.packets.facelets} facelets` : 'packets: none recorded',
     `verdict: ${selfTestVerdict(input.checks)}`,
-    ...input.checks.map((check) => `  ${check.status.toUpperCase().padEnd(11)} ${check.label} — ${check.detail}`)
+    ...input.checks.map((check) => `  ${check.status.toUpperCase().padEnd(11)} ${check.label}: ${check.detail}`)
   ]
   if (input.diagnostics?.length) lines.push('errors:', ...input.diagnostics.map((entry) => `  ${entry}`))
   return lines.join('\n')

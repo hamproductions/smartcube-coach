@@ -155,7 +155,7 @@ function CoachWords({ block, state }: { block: Block | undefined; state: RunStat
               {how.map((line) => <li key={line} className={css({ display: 'flex', gap: '3', _before: { content: '""', flexShrink: '0', w: '3', h: '3', mt: '0.35em', borderRadius: '4px', bg: 'body' } })}>{line}</li>)}
             </ul>
           )}
-          <p className={css({ display: { base: 'none', lg: 'block' }, fontSize: 'sm' })}>{block.kind === 'solves' ? 'These count as normal solves too. Turn one side round twice to drop one.' : 'Turn any side four times to skip one.'}</p>
+          <p className={css({ display: { base: 'none', lg: 'block' }, fontSize: 'sm' })}>{block.kind === 'solves' ? 'These count as normal solves too. To drop one, turn one side round twice.' : 'Turn any side four times to skip one.'}</p>
         </div>
       )}
     </aside>
@@ -165,7 +165,7 @@ function CoachWords({ block, state }: { block: Block | undefined; state: RunStat
 function Work({ block, state, data, ready }: { block: Block | undefined; state: RunState; data: CoachData; ready: boolean }) {
   if (!block || !ready) return <p role="status" className={css({ fontSize: 'lg', fontWeight: 'medium' })}>Setting up.</p>
   if (block.kind === 'solves') return <LiveSolve />
-  const go = block.kind === 'cases' ? 'Go.' : block.kind === 'look' ? 'Go!' : block.rung.pairs ? 'Find your first pair. Then go.' : 'Plan the whole cross. Then go.'
+  const go = block.kind === 'cases' ? 'Go.' : block.kind === 'look' ? 'Go.' : block.rung.pairs ? 'Find your first pair. Then go.' : 'Plan the whole cross. Then go.'
   const during = block.kind !== 'skill' ? 'All the way through.' : block.rung.pairs ? 'Keep it moving.' : 'Do not stop.'
   return (
     <div className={work}>

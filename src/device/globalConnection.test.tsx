@@ -86,13 +86,13 @@ describe('global cube connection survives navigation', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Connect' }))
-    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube · fake'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube, fake'))
 
     rerender(<Harness route="b" source={source} routeEvents={routeEvents} globalEvents={globalEvents} />)
-    expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube · fake')
+    expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube, fake')
 
     rerender(<Harness route="a" source={source} routeEvents={routeEvents} globalEvents={globalEvents} />)
-    expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube · fake')
+    expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube, fake')
   })
 
   it('does not lose events emitted while a different route is mounted', async () => {
@@ -117,7 +117,7 @@ describe('global cube connection survives navigation', () => {
 
     expect(globalEvents.filter((event) => event.type === 'MOVE')).toHaveLength(1)
     expect(globalEvents.filter((event) => event.type === 'BATTERY')).toHaveLength(1)
-    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube · fake'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube, fake'))
   })
 
   it('reflects a real device disconnect immediately even with no route mounted to react to it', async () => {
@@ -131,7 +131,7 @@ describe('global cube connection survives navigation', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Connect' }))
-    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube · fake'))
+    await waitFor(() => expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube, fake'))
 
     rerender(<Harness route="none" source={source} routeEvents={routeEvents} globalEvents={globalEvents} />)
 
@@ -159,7 +159,7 @@ describe('global cube connection survives navigation', () => {
     await new Promise((resolve) => setTimeout(resolve, 20))
 
     expect(state.stops).toBe(stopsBeforeNav)
-    expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube · fake')
+    expect(screen.getByTestId('status').textContent).toBe('Fake cube:Fake cube, fake')
   })
 
   it('lets each route subscribe and unsubscribe independently without affecting other listeners', async () => {

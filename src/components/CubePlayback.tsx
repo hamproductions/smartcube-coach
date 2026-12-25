@@ -116,7 +116,7 @@ function CubePlaybackView({ title, scramble, moves, stages, setupAlg, moveTimest
             type="button"
             aria-current={index === moveIndex ? 'step' : undefined}
             className={css({
-              minW: '2.25rem', minH: '2.25rem', px: '1.5', borderRadius: '8px', cursor: 'pointer', fontSize: 'md', fontWeight: 'medium',
+              minW: { base: '44px', md: '36px' }, minH: { base: '44px', md: '36px' }, px: '1.5', borderRadius: '8px', cursor: 'pointer', fontSize: 'md', fontWeight: 'medium',
               color: index === moveIndex ? 'onFace' : index < moveIndex ? 'inkVariant' : 'ink', bg: index === moveIndex ? 'face' : 'transparent',
               _hover: { bg: 'floating' },
               _focusVisible: { outline: '3px solid', outlineColor: 'ink' }

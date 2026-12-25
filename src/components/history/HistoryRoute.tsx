@@ -40,7 +40,14 @@ export function HistoryRoute() {
     return () => { cancelled = true }
   }, [open])
 
-  if (!solves) return null
+  if (!solves) {
+    return (
+      <div className={css({ flex: '1', display: 'grid', placeItems: 'center', bg: 'face', color: 'onFace' })}>
+        <h1 className={css({ srOnly: true })}>Stats</h1>
+        <p role="status" className={css({ fontSize: 'xl', fontWeight: 'bold' })}>Reading your solves.</p>
+      </div>
+    )
+  }
 
   if (storageError) {
     return (

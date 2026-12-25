@@ -1,19 +1,17 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import { navigate, routeHref } from '../../../app/route'
 import { clearPlanHandoff, setPlanHandoff } from '../../../coaching/handoff'
 import { PLAN, drillProgress, presetCaseIds, startOfToday, type PlanDrill } from '../../../coaching/plan'
 import type { TrainerAttempt } from '../../../domain/models'
 import { repositories } from '../../../storage/database'
+import { caseRecords } from '../../../coaching/run/caseRecords'
+import { caseTitle, hasOwnName } from '../../../domain/caseTitle'
+import { CasePicture } from '../../ui/CaseTag'
 import { Face } from '../../ui/Face'
 import { PageHeader, Section, card, mono, pageFrame, secondaryButton } from '../../ui/Page'
 import { writeChoice, writeIdList } from '../f2l/remember'
 import { trainerById } from '../trainers'
-
-const caseLabel = (id: string) => {
-  const name = id.replace(/^(pll|oll|f2l-stuck-edge)-/, '')
-  return id.startsWith('pll-') ? name.charAt(0).toUpperCase() + name.slice(1) : String(Number(name))
-}
 
 async function launch(drill: PlanDrill) {
   const preset = drill.preset
@@ -39,7 +37,8 @@ function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: Tra
   const [starting, setStarting] = useState(false)
   const trainer = trainerById(drill.trainer)
   const progress = drillProgress(drill, attempts, since)
-  const ids = presetCaseIds(drill)
+  const shown = drill.shows ?? presetCaseIds(drill).map((id) => ({ id, note: undefined }))
+  const records = useMemo(() => caseRecords(shown.map(({ id }) => id), []), [drill.id])
   const start = () => {
     setStarting(true)
     void launch(drill).catch(() => navigate({ section: 'train', detail: drill.trainer }))
@@ -54,13 +53,16 @@ function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: Tra
         {drill.steps.map((step) => <li key={step}>{step}</li>)}
       </ol>
       {drill.counts && <p className={css({ fontSize: 'sm', lineHeight: '1.5', fontWeight: 'semibold' })}>{drill.counts}</p>}
-      {ids.length > 0 && ids.length <= 12 && (
-        <ul aria-label="Cases in this drill" className={css({ display: 'flex', flexWrap: 'wrap', gap: '1.5', listStyle: 'none', p: '0', m: '0' })}>
-          {ids.map((id) => {
+      {shown.length > 0 && (
+        <ul aria-label="Cases in this drill" className={css({ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: '3', listStyle: 'none', p: '0', m: '0' }, drill.shows && { gridTemplateColumns: { base: '1fr', sm: 'repeat(2, minmax(0, 1fr))' } })}>
+          {shown.map(({ id, note }) => {
             const clean = progress?.cleanCases.has(id) ?? false
+            const record = records.get(id)
+            const title = note ?? (record && hasOwnName(record.name) ? caseTitle(record.name) : '')
             return (
-              <li key={id} title={clean ? 'Solved clean today' : 'Not done today'} className={cx(mono, css({ minW: '9', px: '2', py: '1', textAlign: 'center', fontSize: 'sm', borderRadius: 'control', fontWeight: 'semibold', bg: clean ? 'go' : 'surface', color: clean ? 'body' : 'inkVariant' }))}>
-                {caseLabel(id)}
+              <li key={id} className={css({ display: 'flex', flexDirection: note ? 'row' : 'column', alignItems: 'center', gap: note ? '3' : '1.5', p: '2', borderRadius: 'control', textAlign: note ? 'left' : 'center', fontSize: 'xs', lineHeight: '1.3', fontWeight: 'semibold', bg: clean ? 'go' : 'surface', color: clean ? 'body' : 'ink' })}>
+                <CasePicture record={record} size={72} silent={Boolean(title) && !note} />
+                {(title || clean) && <span>{title}{clean && <span className={css({ srOnly: true })}>, solved clean today</span>}</span>}
               </li>
             )
           })}
@@ -84,13 +86,15 @@ function BackLink() {
 
 export function PlanPage() {
   const [attempts, setAttempts] = useState<TrainerAttempt[]>([])
+  const [measured, setMeasured] = useState<boolean>()
   const since = startOfToday()
   useEffect(() => {
+    void repositories.solves.all().then((solves) => setMeasured(solves.length > 0)).catch(() => setMeasured(false))
     void repositories.attempts.all().then(setAttempts).catch(() => undefined)
   }, [])
   return (
     <div className={pageFrame}>
-      <PageHeader title="Your plan" description="Built from your last 1000 solves. Each drill opens its trainer already set to your weak cases, and the cube counts the reps." back={<BackLink />} />
+      <PageHeader title="Your plan" description={`${measured === undefined ? '' : measured ? 'Written from your 1000 solves up to 20 November 2026. ' : "Written from one solver's 1000 solves, not yours. Coach picks from your own once you have some. "}Each drill opens its trainer already set, and the cube counts the reps.`} back={<BackLink />} />
       {PLAN.map((group) => (
         <Section key={group.id} id={`plan-${group.id}`} title={group.title} description={group.problem}>
           <div className={css({ display: 'grid', gap: '3', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>

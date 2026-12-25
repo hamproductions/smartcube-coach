@@ -58,7 +58,7 @@ export async function chooseSetup(user: UserEvent, set: RegExp) {
   await user.click(await screen.findByRole('button', { name: set }, { timeout: 20_000 }))
   const subset = screen.queryByRole('button', { name: /^All subsets/ })
   if (subset) await user.click(subset)
-  await user.click(await screen.findByRole('button', { name: /^All cases/ }))
+  await user.click(await screen.findByRole('button', { name: /^All \d/ }))
   await waitFor(() => expect(screen.getByRole('button', { name: /^Start session/ })).toBeEnabled(), { timeout: 20_000 })
 }
 

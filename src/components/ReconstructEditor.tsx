@@ -13,6 +13,8 @@ import { Section, card, fieldLabel, mono, primaryButton, secondaryButton, textIn
 import { createId } from '../domain/ids'
 import AlgSuggester from '../domain/algSuggester'
 import AlgSpeedEstimator from '../domain/ergonomics'
+import { caseTitle, stageTitle } from '../domain/caseTitle'
+import { CaseTag } from './ui/CaseTag'
 
 const initialScramble = ''
 const initialReconstruction = ''
@@ -29,6 +31,13 @@ function moveChar(move: string) {
 }
 function moveHash(moves: string[]) {
   return moves.map(moveChar).join('')
+}
+
+const algById = new Map(defaultAlgorithms.map((record) => [record.id, record]))
+
+function SuggestedCase({ id }: { id: string }) {
+  const record = algById.get(id)
+  return record ? <CaseTag record={record} /> : null
 }
 
 const algByName = new Map(defaultAlgorithms.map((record) => [record.name, record]))
@@ -105,7 +114,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
 
   const completeActiveLine = (remaining: string, name: string) => {
     const lines = text.split('\n')
-    lines[lines.length - 1] = `${activePrefix} ${remaining} // ${name}`.trim()
+    lines[lines.length - 1] = `${activePrefix} ${remaining} // ${caseTitle(name)}`.trim()
     setText(lines.join('\n'))
   }
 
@@ -145,7 +154,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
       setScramble(result.solve.scramble)
       setText(automaticLines(result.solve.moves, result.stages))
       setAttached(true)
-      const stageNames = result.stages.map((stage) => stage.caseName ? `${stage.name} (${stage.caseName})` : stage.name).join(', ')
+      const stageNames = result.stages.map((stage) => caseTitle(stage.caseName) ? `${stageTitle(stage.name)} (${caseTitle(stage.caseName)})` : stageTitle(stage.name)).join(', ')
       setAttachStatus('')
       setMessage(`Attached. Verified against the scramble, and now analysed: ${stageNames}. Stage move counts and route comparisons are genuine; recognition and execution timing stay unavailable because no per-move timing was captured for a typed reconstruction.`)
     } finally {
@@ -218,7 +227,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
           <div aria-label="Algorithm suggestions" className={css({ display: 'flex', flexWrap: 'wrap', gap: '2', _empty: { display: 'none' } })}>
             {suggestions.map((suggestion) => (
               <button type="button" key={suggestion.id} className={chip} onClick={() => completeActiveLine(suggestion.remaining, suggestion.name)}>
-                <span className={chipName}>{suggestion.name}</span><span className={css({ color: 'inkVariant' })}>{suggestion.remaining}</span>
+                <span className={chipName}><SuggestedCase id={suggestion.id} /></span><span className={css({ color: 'inkVariant' })}>{suggestion.remaining}</span>
               </button>
             ))}
           </div>
@@ -228,7 +237,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
               <div aria-label="Alternative algorithms" className={css({ display: 'flex', flexWrap: 'wrap', gap: '2' })}>
                 {algAlternatives.map((alternative) => (
                   <button type="button" key={alternative.id} className={chip} onClick={() => completeActiveLine(alternative.algorithm.split(/\s+/).slice(activeMoves.length).join(' '), alternative.name)}>
-                    <span className={chipName}>{alternative.name}</span><span className={css({ color: 'inkVariant' })}>{alternative.algorithm}</span>
+                    <span className={chipName}><SuggestedCase id={alternative.id} /></span><span className={css({ color: 'inkVariant' })}>{alternative.algorithm}</span>
                   </button>
                 ))}
               </div>

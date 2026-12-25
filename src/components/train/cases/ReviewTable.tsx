@@ -1,6 +1,7 @@
 import { css, cx } from 'styled-system/css'
 import { DASH } from '../../ui/Page'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
+import { CaseTag } from '../../ui/CaseTag'
 import { seconds } from './hooks'
 import { card, mono } from './ui'
 
@@ -52,7 +53,7 @@ export function ReviewTable({ records, attempts }: { records: AlgorithmRecord[];
             <tbody>
               {rows.map(({ record, stat }) => (
                 <tr key={record.id} className={css({ borderBottomWidth: '1px', borderColor: 'floating', _last: { borderBottomWidth: '0' } })}>
-                  <td className={css({ px: '3', py: '2', fontFamily: 'sans', whiteSpace: 'nowrap' })}>{record.name}</td>
+                  <td className={css({ px: '3', py: '2', fontFamily: 'sans', whiteSpace: 'nowrap' })}><CaseTag record={record} /></td>
                   <td className={cell}>{stat.tries}</td>
                   <td className={cx(cell, css({ color: (stat.successRate ?? 0) < 0.8 ? 'error' : 'ink' }))}>{Math.round((stat.successRate ?? 0) * 100)}%</td>
                   <td className={cell}>{seconds(stat.recentMs) || DASH}</td>

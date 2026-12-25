@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { shownStickers, type ArtStyle } from '../../domain/caseArt'
 
 // Why this exists rather than another twisty-player.
 //
@@ -19,7 +20,7 @@ export type StickerColor = 'white' | 'yellow' | 'red' | 'orange' | 'green' | 'bl
 export type ColorScheme = Record<'U' | 'R' | 'F' | 'D' | 'L' | 'B', StickerColor>
 
 export const defaultScheme: ColorScheme = {
-  U: 'yellow', R: 'red', F: 'green', D: 'white', L: 'orange', B: 'blue'
+  U: 'yellow', R: 'orange', F: 'green', D: 'white', L: 'red', B: 'blue'
 }
 
 // A cube's colours are fixed relative to each other; only which one you hold on top varies.
@@ -61,12 +62,10 @@ export const HEX: Record<StickerColor, string> = {
   orange: '#ff7a1f', green: '#12b65a', blue: '#0b5bd3'
 }
 
-const UNORIENTED = '#40444d'
+export const DIM = '#40444d'
 
 /** Facelet string order is Kociemba's: U R F D L B, nine per face, row major. */
 const FACE_OFFSET = { U: 0, R: 9, F: 18, D: 27, L: 36, B: 45 } as const
-
-export type LastLayerMode = 'orientation' | 'permutation'
 
 /** The facelet index each drawn cell reads, for the diagram's own geometry test. */
 export const diagramFaceletIndex = {
@@ -77,7 +76,7 @@ export const diagramFaceletIndex = {
   right: (position: number) => FACE_OFFSET.R + (2 - position)
 }
 
-async function faceletsAfter(setup: string) {
+export async function faceletsAfter(setup: string) {
   const [{ Alg }, { patternToFacelets, solvedPattern }, { fixOrientation }] = await Promise.all([
     import('cubing/alg'),
     import('../../domain/cubedex/cubeUtils'),
@@ -91,34 +90,30 @@ async function faceletsAfter(setup: string) {
   return patternToFacelets(fixOrientation(pattern))
 }
 
-export function LastLayerDiagram({
-  setup,
-  mode,
-  size = 96,
-  scheme = defaultScheme
-}: {
-  setup: string
-  mode: LastLayerMode
-  size?: number
-  scheme?: ColorScheme
-}) {
-  const [facelets, setFacelets] = useState<string>()
+/** The colours a case picture paints, with the stickers that say nothing dimmed. */
+export function useStickers(setup: string, style: ArtStyle, scheme: ColorScheme) {
+  const [stickers, setStickers] = useState<string[]>()
 
   useEffect(() => {
     let cancelled = false
-    void faceletsAfter(setup).then((value) => { if (!cancelled) setFacelets(value) }).catch(() => undefined)
+    void faceletsAfter(setup).then((facelets) => { if (!cancelled) setStickers(shownStickers(facelets, style)) }).catch(() => undefined)
     return () => { cancelled = true }
-  }, [setup])
+  }, [setup, style])
 
-  const colourOf = (faceletIndex: number) => {
-    if (!facelets) return UNORIENTED
-    const letter = facelets[faceletIndex] as keyof ColorScheme | undefined
-    if (!letter || !(letter in scheme)) return UNORIENTED
-    // An orientation diagram only answers "is this facelet part of the top face?", which is
-    // exactly what OLL recognition is. A permutation diagram keeps the real colours.
-    if (mode === 'orientation') return letter === 'U' ? HEX[scheme.U] : UNORIENTED
-    return HEX[scheme[letter]]
+  return (faceletIndex: number) => {
+    const letter = stickers?.[faceletIndex] as keyof ColorScheme | undefined
+    return letter && letter in scheme ? HEX[scheme[letter]] : DIM
   }
+}
+
+export function LastLayerDiagram({ setup, style, size = 96, scheme = defaultScheme, label = 'Case' }: {
+  setup: string
+  style: ArtStyle
+  size?: number
+  scheme?: ColorScheme
+  label?: string
+}) {
+  const colourOf = useStickers(setup, style, scheme)
 
   // Geometry: a 3x3 U face with a row of tabs on each side, as on every OLL/PLL sheet.
   const unit = size / 5.2
@@ -155,7 +150,7 @@ export function LastLayerDiagram({
   }
 
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={`Last layer case ${setup}`}>
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} style={{ display: 'block' }}>
       {squares}
     </svg>
   )

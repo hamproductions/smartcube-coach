@@ -1,3 +1,4 @@
+import { caseTitle } from '../../../domain/caseTitle'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { puzzles } from 'cubing/puzzles'
@@ -19,12 +20,12 @@ describe('Algorithm cases trainer', () => {
     const { unmount } = renderWithCube(<CasesTrainer />)
 
     expect(await screen.findByRole('heading', { name: 'Choose a set' }, { timeout: 20_000 })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^PLL \d+$/ }))
+    await user.click(screen.getByRole('button', { name: /^PLL \d+ cases$/ }))
     expect(screen.getByRole('heading', { name: 'Choose a subset' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Choose a set' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^All subsets 21$/ }))
+    await user.click(screen.getByRole('button', { name: /^All subsets 21 cases$/ }))
     expect(screen.getByRole('heading', { name: 'Choose which cases to drill' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^All cases 21$/ }))
+    await user.click(screen.getByRole('button', { name: /^All 21 cases$/ }))
     expect(screen.getByRole('button', { name: /^Start session, 21 cases/ })).toBeEnabled()
     unmount()
 
@@ -36,7 +37,7 @@ describe('Algorithm cases trainer', () => {
   it('times recognition and execution with Space and records a solved and a missed attempt', async () => {
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    await chooseSetup(user, /^OLL \d+$/)
+    await chooseSetup(user, /^OLL \d+ cases$/)
 
     await user.keyboard(' ')
     expect(await screen.findByRole('heading', { name: 'OLL case' })).toBeInTheDocument()
@@ -66,12 +67,12 @@ describe('Algorithm cases trainer', () => {
   it('shows the algorithm up front in Learn mode', async () => {
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    await chooseSetup(user, /^PLL \d+$/)
+    await chooseSetup(user, /^PLL \d+ cases$/)
     await user.click(screen.getByRole('button', { name: 'Learn' }))
     await user.click(screen.getByRole('button', { name: /^Start session/ }))
 
     const name = (await screen.findByRole('heading', { level: 2 })).textContent ?? ''
-    const record = (await repositories.algorithms.all()).find((entry) => entry.name === name)
+    const record = (await repositories.algorithms.all()).find((entry) => caseTitle(entry.name) === name)
     expect(record).toBeDefined()
     expect(screen.getByLabelText('Hint')).toHaveTextContent(record!.algorithm)
   }, 60_000)
@@ -79,7 +80,7 @@ describe('Algorithm cases trainer', () => {
   it('lists per-case statistics in Review mode', async () => {
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    await chooseSetup(user, /^OLL \d+$/)
+    await chooseSetup(user, /^OLL \d+ cases$/)
     await user.click(screen.getByRole('button', { name: 'Review' }))
     expect(screen.getByRole('heading', { name: 'Case statistics' })).toBeInTheDocument()
     expect(screen.getByText(/^No attempts yet\./)).toBeInTheDocument()
@@ -88,25 +89,25 @@ describe('Algorithm cases trainer', () => {
   it('practises exactly the cases picked in the grid', async () => {
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    await chooseSetup(user, /^OLL \d+$/)
+    await chooseSetup(user, /^OLL \d+ cases$/)
     await user.click(screen.getByRole('button', { name: 'Pick cases' }))
 
     expect(screen.getByRole('button', { name: /^Practice selected/ })).toBeDisabled()
     expect(screen.getByText('Select the OLL cases to practise.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^OLL 1 Runway,/ }))
-    await user.click(screen.getByRole('button', { name: /^OLL 2 Zamboni,/ }))
+    await user.click(screen.getByRole('button', { name: /^Runway,/ }))
+    await user.click(screen.getByRole('button', { name: /^Zamboni,/ }))
     await user.click(screen.getByRole('button', { name: /^Practice selected \(2\)/ }))
 
     await user.keyboard(' ')
     await user.keyboard(' ')
     await screen.findByLabelText('Verdict')
-    expect(['OLL 1 Runway', 'OLL 2 Zamboni']).toContain(screen.getByRole('heading', { level: 2 }).textContent)
+    expect(['Runway', 'Zamboni']).toContain(screen.getByRole('heading', { level: 2 }).textContent)
   }, 60_000)
 
   it('asks for the case from two sides only and records the choice', async () => {
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    await chooseSetup(user, /^OLL \d+$/)
+    await chooseSetup(user, /^OLL \d+ cases$/)
     await user.click(screen.getByRole('button', { name: 'Recognise' }))
     await user.click(screen.getByRole('button', { name: /^Start session/ }))
 
@@ -133,10 +134,10 @@ describe('Algorithm cases trainer', () => {
     const user = userEvent.setup()
     const cube = fakeCube()
     renderWithCube(<CasesTrainer />, cube.source)
-    await chooseSetup(user, /^OLL \d+$/)
+    await chooseSetup(user, /^OLL \d+ cases$/)
     await screen.findByText(/Injected cube connected/)
     await user.click(screen.getByRole('button', { name: 'Pick cases' }))
-    await user.click(screen.getByRole('button', { name: /^OLL 27 Sune,/ }))
+    await user.click(screen.getByRole('button', { name: /^Sune,/ }))
     await user.click(screen.getByRole('button', { name: /^Practice selected \(1\)/ }))
 
     expect(await screen.findByRole('heading', { name: 'Set it up from where your cube is' })).toBeInTheDocument()
@@ -161,7 +162,7 @@ describe('Algorithm cases trainer', () => {
   it('sets the learning state of every shown case in one action', async () => {
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    await chooseSetup(user, /^PLL \d+$/)
+    await chooseSetup(user, /^PLL \d+ cases$/)
     await user.click(screen.getByRole('button', { name: 'Manage cases' }))
     await user.click(screen.getByRole('button', { name: 'Mark all learning' }))
 
@@ -176,7 +177,7 @@ describe('Algorithm cases trainer', () => {
   it('adds a personal case only with every field, normalising curly quotes through the move preview', async () => {
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    await chooseSetup(user, /^PLL \d+$/)
+    await chooseSetup(user, /^PLL \d+ cases$/)
     await user.click(screen.getByRole('button', { name: 'Manage cases' }))
 
     await user.type(screen.getByRole('textbox', { name: 'New case name' }), 'My bracket insert')
@@ -201,36 +202,36 @@ describe('Algorithm cases trainer', () => {
   it('offers the sub-catalogues and the ported cubedex sets with their real counts', async () => {
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    expect(await screen.findByRole('button', { name: /^OCLL 7$/ }, { timeout: 20_000 })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^2-Look PLL 6$/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^2-Look OLL 10$/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^COLL 40$/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^CMLL 42$/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^WVLS 27$/ })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^OCLL 7 cases$/ }, { timeout: 20_000 })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^2-Look PLL 6 cases$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^2-Look OLL 10 cases$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^COLL 40 cases$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^CMLL 42 cases$/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^WVLS 27 cases$/ })).toBeInTheDocument()
 
     const twoLook = (await repositories.algorithms.all()).filter((record) => twoLookOllCases([record]).length > 0).map((record) => record.id).sort()
     expect(twoLook).toEqual(['eoll-dot', 'eoll-l', 'eoll-line', 'oll-21', 'oll-22', 'oll-23', 'oll-24', 'oll-25', 'oll-26', 'oll-27'])
 
-    await user.click(screen.getByRole('button', { name: /^WVLS 27$/ }))
+    await user.click(screen.getByRole('button', { name: /^WVLS 27 cases$/ }))
     await waitFor(async () => expect((await repositories.algorithms.all()).filter((record) => record.id.startsWith('cubedex-wvls-'))).toHaveLength(27), { timeout: 20_000 })
-    await user.click(await screen.findByRole('button', { name: /^0 Oriented 8$/ }, { timeout: 20_000 }))
-    await user.click(screen.getByRole('button', { name: /^All cases 8$/ }))
+    await user.click(await screen.findByRole('button', { name: /^0 Oriented 8 cases$/ }, { timeout: 20_000 }))
+    await user.click(screen.getByRole('button', { name: /^All 8 cases$/ }))
     await user.click(screen.getByRole('button', { name: 'Pick cases' }))
     await waitFor(() => expect(tiles()).toHaveLength(8))
-    expect(screen.getByRole('button', { name: /^WV 20,/ })).toBeInTheDocument()
+    for (const tile of tiles()) expect(tile).toHaveAccessibleName(/^[A-Z][ A-Za-z2']+, new$/)
   }, 60_000)
 
   it('narrows the case grid by subset and learning state', async () => {
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    await user.click(await screen.findByRole('button', { name: /^PLL \d+$/ }, { timeout: 20_000 }))
-    await user.click(screen.getByRole('button', { name: /^Edge Perm 4$/ }))
-    await user.click(screen.getByRole('button', { name: /^Learned 0$/ }))
+    await user.click(await screen.findByRole('button', { name: /^PLL \d+ cases$/ }, { timeout: 20_000 }))
+    await user.click(screen.getByRole('button', { name: /^Edge Perm 4 cases$/ }))
+    await user.click(screen.getByRole('button', { name: /^Learned 0 cases$/ }))
     expect(screen.getByText(/^No learned cases in PLL Edge Perm\./)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Start session/ })).toBeDisabled()
 
     await user.click(screen.getByRole('button', { name: /^Cases Learned/ }))
-    await user.click(screen.getByRole('button', { name: /^All cases 4$/ }))
+    await user.click(screen.getByRole('button', { name: /^All 4 cases$/ }))
     await user.click(screen.getByRole('button', { name: 'Pick cases' }))
     await waitFor(() => expect(tiles()).toHaveLength(4))
   }, 60_000)
@@ -241,15 +242,15 @@ describe('Algorithm cases trainer', () => {
     await Promise.all([1_000, 2_000].map((totalMs, index) => repositories.attempts.put(seededAttempt('oll-02', totalMs, now + index))))
     const user = userEvent.setup()
     renderWithCube(<CasesTrainer />)
-    await chooseSetup(user, /^OLL \d+$/)
+    await chooseSetup(user, /^OLL \d+ cases$/)
     await user.click(screen.getByRole('button', { name: 'Pick cases' }))
 
-    const solved = screen.getByRole('button', { name: /^OLL 1 Runway,/ })
+    const solved = screen.getByRole('button', { name: /^Runway,/ })
     expect(within(solved).getByText('3.00')).toBeInTheDocument()
-    const partial = screen.getByRole('button', { name: /^OLL 2 Zamboni,/ })
+    const partial = screen.getByRole('button', { name: /^Zamboni,/ })
     expect(within(partial).getByText('–')).toBeInTheDocument()
     expect(within(partial).getByText('2')).toBeInTheDocument()
-    const fresh = screen.getByRole('button', { name: /^OLL 3 Anti-Mounted Fish,/ })
+    const fresh = screen.getByRole('button', { name: /^Anti-Mounted Fish,/ })
     expect(within(fresh).queryByText(/ao5/)).not.toBeInTheDocument()
   }, 60_000)
 })

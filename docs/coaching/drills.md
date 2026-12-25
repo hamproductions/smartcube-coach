@@ -38,12 +38,12 @@ What to open, what to set, what to do, and when a rep counts. Evidence is in `ac
 ### In the app: Train → F2L → F2L on the cube
 Pick these four cases, all four slots, order "Slow first". The trainer sets the case up on your cube and shows a reference solution after each attempt.
 
-| Case in the grid | What is wrong now | What to drill |
+| Case, in the front right slot | What is wrong now | What to drill |
 |---|---|---|
-| F2L 36 | You know a short solution but often pick a long one or rotate | One solution per slot, no rotation. Your own short one (`F' U' F U' R U R'` for front-right) is fine; so is the trainer's. Pick and never switch. |
-| F2L 35 | Rotating, long versions | The trainer's solution. Front-right: `U' R U R' U F' U' F`. |
-| F2L 24 | Using an 11 to 12 move solution | The trainer's 9-move solution replaces yours. Front-right: `U F' L' U L F R U R'`. |
-| F2L 8 | Solution is fine, you take too long to see it | Recognition only: glance, go. Keep your solution (`L' U2 L U2 L' U L` on the left, mirror on the right). |
+| ![F2L case, front right](pictures/f2l-no-rotation-a.svg) | You know a short solution but often pick a long one or rotate | One solution per slot, no rotation. Your own short one (`F' U' F U' R U R'` for front-right) is fine; so is the trainer's. Pick and never switch. |
+| ![F2L case, front right](pictures/f2l-no-rotation-b.svg) | Rotating, long versions | The trainer's solution. Front-right: `U' R U R' U F' U' F`. |
+| ![F2L case, front right](pictures/f2l-shorter.svg) | Using an 11 to 12 move solution | The trainer's 9-move solution replaces yours. Front-right: `U F' L' U L F R U R'`. |
+| ![F2L case, front right](pictures/f2l-look-once.svg) | Solution is fine, you take too long to see it | Recognition only: glance, go. Keep your solution (`L' U2 L U2 L' U L` on the left, mirror on the right). |
 
 A rep counts when you start turning without a stop and use the same solution as last time.
 
@@ -61,7 +61,7 @@ Drill by hand: from a cube with cross and the other pairs solved, do the setup, 
 | `b' R b U L U' L' U` | `U' L U L' U' b' R' b` |
 | `b' R b U B L' B' L U'` | `U L' B L B' U' b' R' b` |
 
-These six are in the F2L trainer as Stuck edge 1 to 6.
+These six are in the F2L trainer too.
 
 ### Rotations
 In every drill above and in Turn pacer solves: at most one cube rotation per F2L. Back-left slot is the one you rotate for most; solve it from where you sit.
@@ -75,11 +75,11 @@ In every drill above and in Turn pacer solves: at most one cube rotation per F2L
 - **V perm:** you use two different algorithms. Pick one, delete the other from your hands.
 
 ### OLL: Train → Last layer → Algorithm cases, set OLL, pick from the grid
-The grid shows the picture next to each number. Shape family in brackets.
+The grid shows each case by its picture. Shape family in brackets.
 
-- **Slow to recognise** (Recognize mode, from all four angles, so you never turn the top twice before starting): 47 (small L), 11 and 12 (small lightning), 52 and 56 (line), 41 and 42 (awkward), 13 and 16 (knight), 3 and 4 (dot).
-- **Done in two steps, needs one real algorithm** (Learn mode, then Drill): 20 (dot, all four edges flipped), 9 (fish), 13 (knight).
-- **Slow hands** (Drill, then Time attack): 20, 9, 1, 12, 22, 18.
+- **Slow to recognise** (Recognize mode, from all four angles, so you never turn the top twice before starting): Anti-Breakneck (small L), Downstairs and Upstairs (small lightning), Rice Cooker and Streetlights (line), Awkward Fish and Anti-Awkward Fish (awkward), Gun and Anti-Squeegee (knight), Mounted Fish and Anti-Mounted Fish (dot).
+- **Done in two steps, needs one real algorithm** (Learn mode, then Drill): Checkers (dot, all four edges flipped), Kite (fish), Gun (knight).
+- **Slow hands** (Drill, then Time attack): Checkers, Kite, Runway, Upstairs, Anti-Double Sune, Crown.
 
 ### Last turn
 Before the PLL finishes, know which way the top layer has to go. No stop before the final turn.

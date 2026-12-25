@@ -12,10 +12,10 @@ describe('reconnect policy', () => {
     }
 
     expect(statuses).toEqual([
-      'Cube dropped · reconnecting (1/3)',
-      'Cube dropped · reconnecting (2/3)',
-      'Cube dropped · reconnecting (3/3)',
-      'Cube keeps dropping · reconnect manually'
+      'Cube dropped, reconnecting (1/3)',
+      'Cube dropped, reconnecting (2/3)',
+      'Cube dropped, reconnecting (3/3)',
+      'Cube keeps dropping. Press Connect cube'
     ])
     expect(reconnectDecision(drops, true).retry).toBe(false)
   })

@@ -12,7 +12,7 @@ function describeSolve(solve: SolveSummary) {
     stages.set(name, (stages.get(name) ?? 0) + (stage.recognitionMs ?? 0) + (stage.executionMs ?? 0))
   }
   const labels = [...stages].map(([name, ms]) => `${name} ${seconds(ms)}`)
-  return `${seconds(solve.totalMs)} s · ${solve.moves} moves · ${solve.tps ?? '–'} tps · pauses ${seconds(solve.pausesOverHalfSecondMs)} s · ${labels.join(' · ')}`
+  return `${seconds(solve.totalMs)} s, ${solve.moves} moves, ${solve.tps ?? '–'} tps, pauses ${seconds(solve.pausesOverHalfSecondMs)} s, ${labels.join(', ')}`
 }
 
 export function CoachSessionStrip() {
@@ -32,7 +32,7 @@ export function CoachSessionStrip() {
       <strong className={css({ color: failing ? 'error' : 'good', fontWeight: 'semibold' })}>
         {failing ? `Not saved: ${status.lastError}` : unsaved > 0 ? 'Saving…' : 'Saved to disk'}
       </strong>
-      <span>{status.savedSolves} solves · {status.eventsSaved}/{status.eventsTotal} packets · {unsaved} pending</span>
+      <span>{status.savedSolves} solves, {status.eventsSaved}/{status.eventsTotal} packets, {unsaved} pending</span>
       <span className={css({ fontFamily: 'mono' })}>data/coaching-sessions/{status.sessionId}</span>
       {failing && (
         <button

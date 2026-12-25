@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { artStyleFor, isSlotStyle, slotFrom, type ArtStyle } from '../../domain/caseArt'
 import { LastLayerDiagram, defaultScheme, schemeFor } from './LastLayerDiagram'
+import { SlotDiagram } from './SlotDiagram'
 import { defaultPreferences, readPreferences } from '../../storage/preferences'
 
 // Copied from the reference implementations rather than invented.
@@ -39,18 +41,15 @@ declare global {
 const CAMERA_LATITUDE = 25
 const CAMERA_LONGITUDE = 30
 
-export function isLastLayerSet(set: string) {
-  return /ll$/i.test(set.replace(/[^a-zA-Z0-9]/g, ''))
-}
-
-/** Named cubing.js stickerings, used for last-layer sets the way cubedex does. */
+/** Named cubing.js stickerings, for the sets that are still rendered. */
 export function stickeringFor(set: string): string {
   const normalised = set.replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
   const known = ['OLL', 'PLL', 'COLL', 'CMLL', 'ZBLL', 'OCLL', 'EPLL', 'CPLL', 'ELL', 'F2L', 'CLS', 'ELS', 'VLS', 'LS']
   return known.find((entry) => entry === normalised) ?? known.find((entry) => normalised.includes(entry)) ?? 'full'
 }
 
-export function CasePreview({ setup, set, size = 96 }: { setup: string; set: string; size?: number }) {
+export function CasePreview({ setup, set, slot, style: wanted, size = 96, label }: { setup: string; set: string; slot?: string; style?: ArtStyle; size?: number; label?: string }) {
+  const style = wanted ?? artStyleFor(set)
   // The hold the solver actually uses. Yellow on top is the usual one, but a solver who
   // holds white on top must see their own colours or the diagram is a different case.
   const [scheme, setScheme] = useState(() => schemeFor(defaultPreferences.diagramTopColor, defaultPreferences.diagramFrontColor) ?? defaultScheme)
@@ -61,7 +60,6 @@ export function CasePreview({ setup, set, size = 96 }: { setup: string; set: str
   }, [])
   const player = useRef<HTMLElement | null>(null)
   const host = useRef<HTMLDivElement | null>(null)
-  const lastLayer = isLastLayerSet(set)
 
   // Visibility gating, as cubedex does in CaseCardPreview.tsx: a 167-card grid must not
   // mount 167 players. Only cards near the viewport get one; the rest stay empty boxes.
@@ -106,14 +104,12 @@ export function CasePreview({ setup, set, size = 96 }: { setup: string; set: str
     })
   }, [visible])
 
-  // Last-layer sets are drawn, not rendered: cubing.js has no colour-scheme API, so its
-  // 2D-LL view always shows a white top. See LastLayerDiagram for the full reasoning.
-  if (lastLayer) {
-    return (
-      <div ref={host} style={{ width: size, height: size }}>
-        <LastLayerDiagram setup={setup} mode={/pll/i.test(set) ? 'permutation' : 'orientation'} size={size} scheme={scheme} />
-      </div>
-    )
+  // Drawn, not rendered: cubing.js has no colour-scheme API, so its cubes always have a
+  // white top. See LastLayerDiagram for the full reasoning.
+  if (style) {
+    return isSlotStyle(style)
+      ? <SlotDiagram setup={setup} style={style} slot={slotFrom(slot)} size={size} scheme={scheme} label={label} />
+      : <LastLayerDiagram setup={setup} style={style} size={size} scheme={scheme} label={label} />
   }
 
   return (
@@ -127,7 +123,7 @@ export function CasePreview({ setup, set, size = 96 }: { setup: string; set: str
       camera-longitude={CAMERA_LONGITUDE}
       camera-distance="4.7"
       experimental-stickering={stickeringFor(set)}
-      visualization={lastLayer ? 'experimental-2D-LL' : '3D'}
+      visualization="3D"
       control-panel="none"
       experimental-drag-input="none"
       background="none"

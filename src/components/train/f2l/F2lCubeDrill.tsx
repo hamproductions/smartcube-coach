@@ -8,6 +8,7 @@ import { supportsWebBluetooth } from '../../../device/webBluetooth'
 import { Button } from '../../ui/Button'
 import { BluetoothIcon } from '../../ui/Icon'
 import { Cue, SkipHint } from '../../ui/CubeCue'
+import { CasePicture } from '../../ui/CaseTag'
 import { Moves } from '../../ui/Moves'
 import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
 import { Stage, algorithm, big, clock, row, say, type StageTone } from '../Stage'
@@ -196,6 +197,7 @@ export function F2lCubeDrill({ source }: { source?: CubeInputSource }) {
         <Verdict drill={drill} />
         <div className={css({ display: 'grid', gap: '2' })}>
           <span className={css({ fontSize: 'md', fontWeight: 'semibold' })}>Next setup. Start turning.</span>
+          <CasePicture record={drill.record} size={96} label="The next case to set up" />
           <Moves label="Setup moves" moves={drill.setup} done={drill.progress} align="flex-start" size={{ base: '22px', md: '30px' }} />
         </div>
       </>
@@ -204,6 +206,7 @@ export function F2lCubeDrill({ source }: { source?: CubeInputSource }) {
         <div className={css({ display: 'grid', gap: '1' })}>
           <span className={css({ fontSize: 'md', color: 'inkVariant' })}>Set up the case <span className={numberClass}>{drill.progress}/{drill.setup.length}</span></span>
           <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{drill.record ? displayCaseName(drill.record) : ''}</h2>
+          <CasePicture record={drill.record} size={128} label="The case to set up" />
         </div>
         <Moves label="Setup moves" moves={drill.setup} done={drill.progress} offTrack={Boolean(drill.offTrack)} align="flex-start" size={{ base: '28px', md: '44px' }} />
         {drill.offTrack ? (

@@ -1,7 +1,8 @@
 import { css } from 'styled-system/css'
 import type { AlgorithmRecord } from '../../../domain/models'
 import { Cube3D } from '../../solve/Cube3D'
-import { CasePreview, isLastLayerSet } from '../../ui/CasePreview'
+import { artStyleFor, isSlotStyle } from '../../../domain/caseArt'
+import { CasePreview } from '../../ui/CasePreview'
 import type { KPuzzle } from 'cubing/kpuzzle'
 import { caseDisplay } from './caseState'
 import { useWide } from './hooks'
@@ -11,7 +12,8 @@ export function CaseStage({ record, puzzle, rotation, moves, replay, hideDiagram
   const display = caseDisplay(puzzle, record)
   const setupAlg = [rotation, ...display.setup, ...(replay ? display.replay : moves)].filter(Boolean).join(' ')
   const wide = useWide()
-  const showDiagram = !hideDiagram && isLastLayerSet(record.set)
+  const style = artStyleFor(record.set)
+  const showDiagram = !hideDiagram && style !== undefined && !isSlotStyle(style)
   return (
     <div className={css({ display: 'flex', flexDirection: { base: 'row', lg: 'column' }, alignItems: 'center', justifyContent: 'center', gap: '4' })}>
       <div aria-label="Case on the cube" role="img" className={cubeBox}><Cube3D setupAlg={setupAlg} /></div>

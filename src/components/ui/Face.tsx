@@ -11,3 +11,12 @@ export function Face({ stickers, size = 72 }: { stickers: string; size?: number 
     </svg>
   )
 }
+
+/** Nine stickers as a small sign, drawn in the colour of the text around it. */
+export function Glyph({ lit, size = 26 }: { lit: string; size?: number }) {
+  return (
+    <svg viewBox="0 0 26 26" width={size} height={size} aria-hidden className={css({ flexShrink: '0', display: 'block' })}>
+      {[...lit].map((key, index) => <rect key={index} x={(index % 3) * 9} y={Math.floor(index / 3) * 9} width="8" height="8" rx="2" fill="currentColor" opacity={key === '.' ? 0.22 : 1} />)}
+    </svg>
+  )
+}

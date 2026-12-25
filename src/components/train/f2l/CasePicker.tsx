@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import type { AlgorithmRecord } from '../../../domain/models'
+import { caseInWords } from '../../../domain/caseTitle'
 import { Button } from '../../ui/Button'
+import { CasePicture } from '../../ui/CaseTag'
 import { focusRing, numberClass } from './parts'
-import { SLOT_LABEL, SLOT_ORDER, shortCaseName, slotOf } from './queue'
+import { SLOT_LABEL, SLOT_ORDER, slotOf } from './queue'
 
 function groupsOf(records: AlgorithmRecord[]) {
   const slots = [...SLOT_ORDER, ...new Set(records.map(slotOf).filter((slot) => !(SLOT_ORDER as readonly string[]).includes(slot)))]
@@ -75,27 +77,24 @@ export function CasePicker({ records, selection, onClose }: { records: Algorithm
                   <h3 className={css({ fontSize: 'sm', fontWeight: 'semibold' })}>{group.label} <span className={cx(numberClass, css({ color: 'inkVariant', fontWeight: 'normal' }))}>{count}/{ids.length}</span></h3>
                   <Button size="sm" variant="ghost" onClick={() => setMany(ids, !all)}>{all ? `Clear ${group.label.toLowerCase()}` : `All ${group.label.toLowerCase()}`}</Button>
                 </div>
-                <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '1.5' })}>
+                <div className={css({ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(84px, 1fr))', gap: '1.5' })}>
                   {group.records.map((record) => {
                     const on = picked.has(record.id)
-                    const short = shortCaseName(record)
                     return (
                       <button
                         key={record.id}
                         type="button"
                         aria-pressed={on}
-                        aria-label={record.name}
-                        title={`${record.name}: ${record.algorithm}`}
+                        aria-label={caseInWords(record)}
+                        title={record.algorithm}
                         onClick={() => setMany([record.id], !on)}
-                        className={cx(
-                          /^\d+$/.test(short) && numberClass,
-                          css(
-                            { minW: '44px', minH: '44px', px: '2', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', bg: 'surface', color: 'inkVariant', fontSize: 'sm', cursor: 'pointer', _hover: { borderColor: 'outline' }, ...focusRing },
-                            on && { bg: 'go', borderColor: 'body', color: 'body', fontWeight: 'bold' }
-                          )
+                        className={css(
+                          { position: 'relative', display: 'grid', placeItems: 'center', p: '1.5', borderRadius: 'sticker', borderWidth: '3px', borderColor: 'transparent', bg: 'surface', cursor: 'pointer', _hover: { borderColor: 'outline' }, ...focusRing },
+                          on && { borderColor: 'ink' }
                         )}
                       >
-                        {short}
+                        <CasePicture record={record} size={72} silent />
+                        {on && <span aria-hidden className={css({ position: 'absolute', top: '1', right: '1', w: '5', h: '5', display: 'grid', placeItems: 'center', borderRadius: '6px', bg: 'go', color: 'body', borderWidth: '2px', borderColor: 'body', fontSize: '2xs', fontWeight: 'bold', lineHeight: '1' })}>✓</span>}
                       </button>
                     )
                   })}

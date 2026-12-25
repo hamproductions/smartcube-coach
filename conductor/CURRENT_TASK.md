@@ -40,6 +40,24 @@ UIZZE's free search returned app icons only, no screens, for four queries on the
 - First independent review of `e0c387f`: 13 defects, all confirmed and fixed (orientation answers on an unsolved cube, skip triggered by the last setup turn, end-screen wording against the verdicts, no way out of a running solve, look limit read from the oldest solves, top turn after a case called wrong, hidden solution in the short-way drill, same two short-way cases every time, checklist going back, time attack skip, turns below the fold on phones, half turns counted twice in the cross trainers, pacer not stopping). Each has a test or was re-run in the browser.
 - Second review of the fixes: all 13 confirmed fixed, 5 new ones found and fixed (orientation replay drawn from a solved cube, stale round after a disconnect, a setup skip saved as an attempt, end-screen wording for mixed speed and short-way reps, pacer counting an old turn). The two-round limit is reached: these five were checked by tests and in the browser, not by a third reviewer.
 
+## Anti-slop pass on the finished redesign
+Mode `during`, from the global preference. The redesign shipped once without this gate; this pass ran it afterwards and fixed what failed:
+- The coach described habits it had not measured. `habitWhy` now needs the solver's own solves, with a test.
+- Stock line icons in the rail, replaced by nine-sticker signs.
+- The solve replay on Coach looped forever. It plays once and has a pause button.
+- Dim text under 4.5:1 in done turns, the clock's fraction and key hints. Focus ring lost on the lit rail tile.
+- Targets under 44px, three fields without a visible label, no skip link, no loading state on a solve's page, dead step buttons at either end of a replay.
+- Trainer chips overlapping below desktop width, caused and fixed within this pass.
+- Protect local data said nothing when the browser refused. The plan claimed to be built from solves that a new browser does not have.
+- Em dashes in device-check and stage-advice text, slogans in coach copy.
+
+- Cases were labelled by catalogue number. Every case is now a picture, on every screen, filter and plan. The pictures had to be redrawn first: all COLL, ZBLL and OLLCP cases of one shape looked the same, and F2L was drawn with white on top.
+- Hidden screen-reader text stretched the document, so a phone could scroll the app off its page bar.
+- If a script failed to arrive the page stayed blank. `index.html` now says so and offers to load again.
+- `tsc -p .` reads an empty root config. Use `bun run typecheck`.
+
+Checked: contrast, names, targets, labels, headings and overflow on 21 routes, light and dark, 1440 and 390; overflow also at 820, 720 (200% zoom) and 320; every control on every route clicked in a headless browser, first run with no solves included.
+
 ## Not proven
 - Nothing here has run on a physical cube.
 - Whether it lowers averages: needs weeks of use.

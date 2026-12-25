@@ -117,8 +117,8 @@ export function TurnPacer() {
           <strong className={css({ position: 'relative', color: running ? 'cube.d' : 'onBody', fontSize: { base: '80px', md: '136px' }, fontWeight: 'heavy', lineHeight: '1', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' })}>{(bpm / 60).toFixed(1)}</strong>
         </div>
       )}>
-        <h2 className={big}>{running ? 'One turn per beat.' : 'Never miss the beat.'}</h2>
-        <p className={say}>{cube ? (running ? 'Stop turning and the beat stops too.' : 'Start turning and the beat starts with you. Too fast to keep up? Take a slower one.') : 'Set it just under your current rate and land every turn on a beat.'}</p>
+        <h2 className={big}>{running ? 'One turn per beat.' : 'Land every turn on the beat.'}</h2>
+        <p className={say}>{cube ? (running ? 'Stop turning and the beat stops too.' : 'Start turning and the beat starts with you. If you cannot keep up, pick a slower rate.') : 'Set it just under the rate you turn at now.'}</p>
         <p className={css({ fontSize: 'sm', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>{(60_000 / interval).toFixed(0)} beats per minute, {Math.round(interval)} ms apart</p>
         <div className={row}>
           <Button variant="solid" onClick={toggle}>{running ? 'Stop pacer' : <>Start pacer <Cue hotkey="Space" /></>}</Button>

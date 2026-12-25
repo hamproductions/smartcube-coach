@@ -40,7 +40,7 @@ export function Settings({ config, open, onToggle, onApply }: { config: BldConfi
       >
         <span className={css({ display: 'inline-flex', transition: 'transform 0.15s ease', transform: open ? 'rotate(-90deg)' : 'rotate(180deg)' })}><Icon d={IC.back} size={14} /></span>
         Settings
-        <span className={css({ fontFamily: 'mono', fontSize: 'xs', color: 'outline' })}>buffer {config.buffer} · {config.letterScheme.slice(0, 6)}…</span>
+        <span className={css({ fontFamily: 'mono', fontSize: 'xs', color: 'outline' })}>buffer {config.buffer}, {config.letterScheme.slice(0, 6)}…</span>
       </button>
       {open && (
         <form

@@ -18,12 +18,13 @@ import { useHoldRotation } from '../train/cases/hooks'
 import { Cube3D } from '../solve/Cube3D'
 import { Band, Section, bandPrimaryRaw, bandSecondaryRaw, pageFrame } from '../ui/Page'
 import { HistoryImport } from './HistoryImport'
-import { BlockTile, CasePicture, CaseTile, Ladder, NO_BLUETOOTH, PracticeWeek, tile, tray, useConnectCube } from './pieces'
+import { CasePicture } from '../ui/CaseTag'
+import { BlockTile, CaseTile, Ladder, NO_BLUETOOTH, PracticeWeek, tile, tray, useConnectCube } from './pieces'
 import { Road } from './Road'
 import { SolveDemo } from './SolveDemo'
 import { useLiveCube } from './useLiveCube'
 
-const bigPrimary = css(bandPrimaryRaw, { minH: '64px', px: '8', fontSize: 'lg' })
+const bigPrimary = css(bandPrimaryRaw, { minH: '64px', px: '8', fontSize: 'lg', textWrap: 'balance' })
 const bigSecondary = css(bandSecondaryRaw, { minH: '64px', px: '6' })
 const WAITING_SHOWN = 8
 
@@ -150,7 +151,7 @@ export function CoachHome() {
         </Section>
       )}
 
-      <Section id="coach-steps" title="Two habits" description="One step at a time. The cube decides when you move up.">
+      <Section id="coach-steps" title="Two habits" description="One step at a time.">
         <div className={css({ display: 'grid', gap: '4', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>
           <Ladder title="No stops between pairs" progress={skillProgress('flow', data.attempts)} />
           <Ladder title="Cross in one go" progress={skillProgress('cross', data.attempts)} />
@@ -166,11 +167,11 @@ export function CoachHome() {
       )}
 
       {waiting.length > 0 && (
-        <Section id="coach-waiting" title="Coming up" description={history === 'ready' ? 'The cases that cost you the most in your own solves, worst first.' : 'From the last review of your solves.'}>
+        <Section id="coach-waiting" title="Coming up" description={history === 'ready' ? 'The cases that cost you the most in your own solves, worst first.' : 'A starting set. Import your solves and the coach picks from your own.'}>
           <ul className={cx(tray, css({ gridTemplateColumns: { base: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))', xl: 'repeat(8, minmax(0, 1fr))' } }))}>
             {waiting.map((leak) => (
               <li key={leak.caseId} className={cx(tile, css({ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '3', p: '3', py: '4', fontSize: 'sm', lineHeight: '1.25', fontWeight: 'medium' }))}>
-                <CasePicture record={records.get(leak.caseId)} size={76} />
+                <CasePicture record={records.get(leak.caseId)} size={76} silent />
                 {sentence(caseLabel(leak.caseId, leak.name))}
               </li>
             ))}
@@ -181,7 +182,7 @@ export function CoachHome() {
       {history === 'missing' && <HistoryImport onImported={() => { setHistory('ready'); void refresh() }} />}
 
       <p className={css({ fontSize: 'md' })}>
-        Want one drill on its own? <a href={routeHref({ section: 'train', detail: 'plan' })} className={css({ fontWeight: 'semibold', textDecoration: 'underline', textUnderlineOffset: '4px' })}>Pick from the drill list</a>
+        For one drill on its own, <a href={routeHref({ section: 'train', detail: 'plan' })} className={css({ fontWeight: 'semibold', textDecoration: 'underline', textUnderlineOffset: '4px' })}>pick from the drill list</a>.
       </p>
     </div>
   )

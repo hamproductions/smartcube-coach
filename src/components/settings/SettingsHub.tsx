@@ -165,7 +165,7 @@ export function SettingsHub() {
         <div className={group}>
           <PwaStatus />
           <p className={cx(mono, css({ fontSize: 'sm', color: 'inkVariant', pt: '4', borderTopWidth: '1px', borderColor: 'floating' }))}>
-            {counts ? `${counts.solves} solves · ${counts.stages} stages · ${counts.studies} saved studies` : DASH}
+            {counts ? `${counts.solves} solves, ${counts.stages} stages, ${counts.studies} saved studies` : DASH}
           </p>
           <div className={css({ display: 'flex', gap: '2', flexWrap: 'wrap' })}>
             <button

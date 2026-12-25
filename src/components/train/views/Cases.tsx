@@ -8,13 +8,16 @@ import { useCubeConnection } from '../../../device/CubeConnection'
 import { useAnyTurn } from '../../../device/cubeRemote'
 import { bluetoothSource } from '../../../device/sources'
 import { CASE_SETS, LEARNING_FILTERS, filterSetSubset, isCubedexExtraSet, learningCounts, matchesSet, narrowCases, recordSetFor, subsetsForSet, type CaseSet } from '../cases/catalogue'
+import type { ArtStyle } from '../../../domain/caseArt'
+import { subsetTitle } from '../../../domain/caseTitle'
+import { CasePreview } from '../../ui/CasePreview'
 import { CaseGrid } from '../cases/CaseGrid'
 import { CaseSession, type SessionMode } from '../cases/CaseSession'
 import { useCaseLibrary, useHoldRotation, useKeys, usePuzzle, useRemembered } from '../cases/hooks'
 import { ManageCases } from '../cases/ManageCases'
 import { RecognizeSession } from '../cases/RecognizeSession'
 import { ReviewTable } from '../cases/ReviewTable'
-import { SetupSteps, type SetupStep, type StepDefinition } from '../cases/SetupSteps'
+import { SetupSteps, type SetupStep, type StepDefinition, type StepOption } from '../cases/SetupSteps'
 import { Action, Chip, Notice, card } from '../cases/ui'
 
 type Mode = SessionMode | 'Recognize'
@@ -31,6 +34,22 @@ const MODES: Array<{ value: Mode; label: string; line: string }> = [
 ]
 
 const DEFAULTS: Saved = { set: 'OLL', subset: 'All', learning: 'All', mode: 'Drill', chosen: false }
+
+/** ZBLL groups share their corners, OLLCP groups their OLL, so one case drawn that way stands for the group. */
+const GROUP_STYLE: Partial<Record<CaseSet, ArtStyle>> = { ZBLL: 'corners', OLLCP: 'orientation', COLL: 'orientation', CMLL: 'orientation', ZBLS: 'pair' }
+
+function subsetOption(set: CaseSet, value: string, records: AlgorithmRecord[]): StepOption {
+  if (value === 'All') return { value, label: 'All subsets', count: records.length }
+  const style = GROUP_STYLE[set]
+  const label = subsetTitle(value)
+  const [first] = records
+  if (!style || !first) return { value, label: label || set, count: records.length }
+  return {
+    value, label, count: records.length,
+    spoken: label ? undefined : `${set} group of ${first.algorithm}, ${records.length} cases`,
+    picture: <CasePreview setup={first.setup} set={first.set} slot={first.orientations[0]} style={style} size={72} label={label || `${set} group`} />
+  }
+}
 
 export function CasesTrainer() {
   const [saved, remember, savedReady] = useRemembered<Saved>('trainer-cases', DEFAULTS)
@@ -70,8 +89,8 @@ export function CasesTrainer() {
 
   const steps: StepDefinition[] = [
     { id: 'set', label: 'Set', title: 'Choose a set', value: set, options: CASE_SETS.map((value) => ({ value, count: setCounts(value) })) },
-    ...(subsets.length > 1 ? [{ id: 'subset' as const, label: 'Subset', title: 'Choose a subset', value: subset, options: ['All', ...subsets].map((value) => ({ value, label: value === 'All' ? 'All subsets' : value, count: filterSetSubset(set, inSet, value).length })) }] : []),
-    { id: 'learning', label: 'Cases', title: 'Choose which cases to drill', value: learning, options: LEARNING_FILTERS.map((value) => ({ value, label: value === 'All' ? 'All cases' : value === 'Unlearned' ? 'New' : value, count: counts[value] })) }
+    ...(subsets.length > 1 ? [{ id: 'subset' as const, label: 'Subset', title: 'Choose a subset', value: subset, options: ['All', ...subsets].map((value) => subsetOption(set, value, filterSetSubset(set, inSet, value))) }] : []),
+    { id: 'learning', label: 'Cases', title: 'Choose which cases to drill', value: learning, options: LEARNING_FILTERS.map((value) => ({ value, label: value === 'All' ? 'All' : value === 'Unlearned' ? 'New' : value, count: counts[value] })) }
   ]
 
   const choose = (id: StepDefinition['id'], value: string) => {
@@ -138,7 +157,7 @@ export function CasesTrainer() {
   const summary = (
     <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2', alignItems: 'center' })}>
       <Action onClick={() => setScreen('setup')}>Back to setup</Action>
-      <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{set}, {subset === 'All' ? 'all subsets' : subset}, {cases.length} cases</span>
+      <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{set}, {subset === 'All' ? 'all subsets' : subsetTitle(subset) || 'one group'}, {cases.length} cases</span>
     </div>
   )
 
@@ -200,7 +219,7 @@ export function CasesTrainer() {
           {building ? (
             <Notice>Building the {set} cases. This takes a few seconds the first time.</Notice>
           ) : cases.length === 0 ? (
-            <Notice>No {learning === 'All' ? '' : `${learning.toLowerCase()} `}cases in {set}{subset === 'All' ? '' : ` ${subset}`}. Pick another learning state above.</Notice>
+            <Notice>No {learning === 'All' ? '' : `${learning.toLowerCase()} `}cases in {set}{subset === 'All' ? '' : ` ${subsetTitle(subset) || 'in this group'}`}. Pick another learning state above.</Notice>
           ) : null}
           <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '3', alignItems: 'center' })}>
             <Action primary turn hotkey="Space" disabled={!pool.length} onClick={start}>{cases.length ? `Start session, ${cases.length} cases` : 'Start session'}</Action>

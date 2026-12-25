@@ -24,7 +24,7 @@ type Round = { scramble: string; startedAt?: number }
 const padButton = css({
   minH: '44px', minW: '0', borderRadius: '9px', bg: 'key',
   fontSize: 'md', fontWeight: 'semibold', color: 'onBody', cursor: 'pointer', _hover: { bg: '#3a3e46' },
-  _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '1px' }, _disabled: { opacity: '0.4', cursor: 'default' }
+  _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '1px' }, _disabled: { opacity: '0.4', cursor: 'not-allowed' }
 })
 
 export function CrossPlanTrainer() {

@@ -6,7 +6,8 @@ import { DASH } from '../../ui/Page'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import { classifyCaseAttributes, matchesCaseAttributes, type CaseAttributeSlot, type CaseAttributes } from '../../../domain/caseAttributes'
 import { caseAverages, caseStats, learningState } from '../../../domain/training'
-import { CasePreview } from '../../ui/CasePreview'
+import { caseInWords, caseTitle } from '../../../domain/caseTitle'
+import { CasePicture } from '../../ui/CaseTag'
 import { searchCases } from './catalogue'
 import { seconds } from './hooks'
 import { Action, Chip, focusRing, labelText, mono } from './ui'
@@ -61,15 +62,16 @@ export function CaseGrid({ records, attempts, selected, onToggle, onSelect, puzz
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}>
       <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2', alignItems: 'center' })}>
+        <label htmlFor="case-search" className={css({ fontSize: 'sm', fontWeight: 'medium' })}>Search cases</label>
         <input
+          id="case-search"
           type="search"
-          aria-label="Search cases"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={`Search ${shaped.length} cases by name or moves`}
+          placeholder={`${shaped.length} cases, by name or moves`}
           className={cx(css({
             flex: '1 1 240px', minW: '0', minH: '44px', px: '4', borderRadius: 'control', bg: 'container',
-            color: 'ink', borderWidth: '1px', borderColor: 'floating', fontSize: 'sm', _placeholder: { color: 'inkVariant' }
+            color: 'ink', borderWidth: '2px', borderColor: 'outline', fontSize: 'sm', _placeholder: { color: 'inkVariant' }
           }), focusRing)}
         />
         {shapes && <Chip active={shapeOpen} count={shapeCount || undefined} onClick={() => setShapeOpen((open) => !open)}>Shape</Chip>}
@@ -114,7 +116,7 @@ function CaseTile({ record, attempts, selected, onToggle }: { record: AlgorithmR
     <button
       type="button"
       data-case-card=""
-      aria-label={`${record.name}, ${STATE_LABEL[state].toLowerCase()}${stat.practiceCount ? `, ${stat.practiceCount} ${stat.practiceCount === 1 ? 'try' : 'tries'}` : ''}`}
+      aria-label={`${caseInWords(record)}, ${STATE_LABEL[state].toLowerCase()}${stat.practiceCount ? `, ${stat.practiceCount} ${stat.practiceCount === 1 ? 'try' : 'tries'}` : ''}`}
       aria-pressed={selected}
       onClick={onToggle}
       className={cx(css({
@@ -129,10 +131,10 @@ function CaseTile({ record, attempts, selected, onToggle }: { record: AlgorithmR
         borderWidth: '1px', borderColor: selected ? 'body' : 'outline', bg: selected ? 'go' : 'surface', color: 'body', fontSize: 'xs', fontWeight: 'bold'
       })}>{selected ? '✓' : ''}</span>
       <span className={css({ display: 'grid', placeItems: 'center', h: '96px' })}>
-        <CasePreview setup={record.setup} set={record.set} size={88} />
+        <CasePicture record={record} size={96} silent />
       </span>
       <span className={css({ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '2', minW: '0' })}>
-        <span className={css({ fontSize: 'sm', fontWeight: 'semibold', color: 'ink', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })}>{record.name}</span>
+        <span className={css({ fontSize: 'sm', fontWeight: 'semibold', color: 'ink', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })}>{caseTitle(record.name)}</span>
         <span className={css({ fontSize: '2xs', flexShrink: '0', color: state === 'finished' ? 'good' : state === 'learning' ? 'amber' : 'inkVariant' })}>{STATE_LABEL[state]}</span>
       </span>
       {stat.practiceCount > 0 && (

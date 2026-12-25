@@ -1,6 +1,7 @@
 import { ollCases } from '../domain/algorithmCatalogue'
+import { caseTitle } from '../domain/caseTitle'
 
-const ollNames = new Map(ollCases.map((entry) => [entry.id, entry.name.replace(/^OLL \d+ /, '')]))
+const ollNames = new Map(ollCases.map((entry) => [entry.id, caseTitle(entry.name)]))
 const SLOTS = { fr: 'front right', fl: 'front left', br: 'back right', bl: 'back left' } as const
 
 export function caseLabel(caseId: string, name = '') {
@@ -11,7 +12,7 @@ export function caseLabel(caseId: string, name = '') {
   if (caseId.startsWith('f2l-stuck-edge-')) return 'edge stuck in the back'
   const f2l = caseId.match(/^f2l-(fr|fl|br|bl)-\d+$/)
   if (f2l) return `${SLOTS[f2l[1] as keyof typeof SLOTS]} pair`
-  return name || caseId
+  return caseTitle(name) || 'this case'
 }
 
 export const sentence = (text: string) => `${text[0]?.toUpperCase() ?? ''}${text.slice(1)}`

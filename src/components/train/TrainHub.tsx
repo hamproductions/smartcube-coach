@@ -33,7 +33,7 @@ export function TrainHub() {
         <section aria-labelledby="plan-heading" className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}>
           <h2 id="plan-heading" className={sectionTitle}>Your plan</h2>
           <div className={cx(card, css({ flex: '1', p: { base: '5', md: '6' }, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'space-between', gap: '5' }))}>
-            <p className={css({ fontSize: 'md', lineHeight: '1.5' })}>{PLAN.map((group) => group.title).join(', ')}. Every drill opens its trainer set to your weak cases.</p>
+            <p className={css({ fontSize: 'md', lineHeight: '1.5' })}>{PLAN.map((group) => group.title).join(', ')}. Every drill opens its trainer already set.</p>
             <a href={routeHref({ section: 'train', detail: 'plan' })} className={focus ? secondaryButton : primaryButton}>Open your plan</a>
           </div>
         </section>

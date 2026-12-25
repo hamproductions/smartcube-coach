@@ -14,6 +14,8 @@ export type PlanDrill = {
   steps: string[]
   counts?: string
   preset?: PlanPreset
+  /** Cases to picture with a line each, when the drill covers more slots than are worth drawing. */
+  shows?: Array<{ id: string; note: string }>
   family?: TrainerFamily
 }
 
@@ -80,7 +82,13 @@ export const PLAN: PlanGroup[] = [
       },
       {
         id: 'f2l-standard', title: 'Four standard cases', trainer: 'f2l-cube', preset: { kind: 'f2l', ids: f2l(36, 35, 24, 8) }, family: 'algorithm',
-        problem: 'F2L 36 and 35: you rotate or pick a long version. F2L 24: your solution is too long. F2L 8: you see it too slowly.',
+        problem: 'Three you solve the long way or with a rotation. One you see too slowly.',
+        shows: [
+          { id: 'f2l-fr-36', note: 'No rotation. One short solution, always.' },
+          { id: 'f2l-fr-35', note: 'No rotation. One short solution, always.' },
+          { id: 'f2l-fr-24', note: "Swap yours for the trainer's shorter one." },
+          { id: 'f2l-fr-8', note: 'Your solution is fine. Look once, then go.' }
+        ],
         steps: ['One solution per slot. Pick it and never switch.', 'No cube rotation. Back-left is where you rotate most: solve it from where you sit.']
       }
     ]
@@ -117,7 +125,7 @@ export const PLAN: PlanGroup[] = [
       {
         id: 'oll-two-step', title: 'OLL done in two steps', trainer: 'cases', family: 'algorithm',
         preset: { kind: 'cases', set: 'OLL', mode: 'Learn', ids: oll(20, 9, 13) },
-        problem: 'OLL 20, 9 and 13 are solved in two steps.',
+        problem: 'You solve these three in two steps.',
         steps: ['Learn one real algorithm for each.']
       },
       {

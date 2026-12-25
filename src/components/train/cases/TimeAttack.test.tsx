@@ -13,10 +13,10 @@ describe('Time attack trainer', () => {
     const user = userEvent.setup()
     renderWithCube(<TimeAttackTrainer />)
 
-    await user.click(await screen.findByRole('button', { name: /^Aa Perm,/ }, { timeout: 20_000 }))
+    await user.click(await screen.findByRole('button', { name: /^Aa perm,/ }, { timeout: 20_000 }))
     await user.click(screen.getByRole('button', { name: /^Set targets/ }))
 
-    const target = screen.getByRole('spinbutton', { name: 'Target time for Aa Perm' })
+    const target = screen.getByRole('spinbutton', { name: 'Target time for Aa perm' })
     const stored = (await repositories.algorithms.all()).find((record) => record.name === 'Aa Perm')!
     expect(target).toHaveValue(Number((stored.targetMs / 1000).toFixed(2)))
     await user.clear(target)
@@ -24,8 +24,8 @@ describe('Time attack trainer', () => {
     await waitFor(async () => expect((await repositories.settings.get('trainer-time-attack'))?.value).toMatchObject({ targets: { [stored.id]: 4500 } }))
 
     await user.click(screen.getByRole('button', { name: /^Start run/ }))
-    expect(screen.getByText('Case 1 / 1')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Aa Perm' })).toBeInTheDocument()
+    expect(screen.getByText('1 of 1')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Aa perm' })).toBeInTheDocument()
     await user.keyboard(' ')
 
     expect(await screen.findByText('Every target met.')).toBeInTheDocument()
@@ -40,17 +40,17 @@ describe('Time attack trainer', () => {
     const user = userEvent.setup()
     renderWithCube(<TimeAttackTrainer />)
 
-    await user.click(await screen.findByRole('button', { name: /^T Perm,/ }, { timeout: 20_000 }))
-    await user.click(screen.getByRole('button', { name: /^Y Perm,/ }))
+    await user.click(await screen.findByRole('button', { name: /^T perm,/ }, { timeout: 20_000 }))
+    await user.click(screen.getByRole('button', { name: /^Y perm,/ }))
     await user.click(screen.getByRole('button', { name: /^Set targets/ }))
-    await user.click(screen.getByRole('button', { name: 'Move Y Perm earlier' }))
+    await user.click(screen.getByRole('button', { name: 'Move Y perm earlier' }))
     const queue = screen.getByRole('list', { name: 'Queue' })
-    expect(within(queue).getAllByRole('listitem').map((item) => item.textContent?.match(/[A-Z] Perm/)?.[0])).toEqual(['Y Perm', 'T Perm'])
+    expect(within(queue).getAllByRole('listitem').map((item) => item.textContent?.match(/[A-Z] perm/)?.[0])).toEqual(['Y perm', 'T perm'])
 
     await user.keyboard(' ')
-    expect(screen.getByRole('heading', { name: 'Y Perm' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Y perm' })).toBeInTheDocument()
     await user.keyboard('2')
-    expect(await screen.findByRole('heading', { name: 'T Perm' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'T perm' })).toBeInTheDocument()
     await user.keyboard(' ')
 
     expect(await screen.findByRole('heading', { name: 'Misses for the next run' })).toBeInTheDocument()
