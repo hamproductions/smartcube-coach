@@ -33,10 +33,10 @@ const row = css({ display: 'flex', alignItems: 'center', justifyContent: 'space-
 const smallButton = css({
   minH: '44px', px: '3', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', bg: 'transparent', color: 'ink',
   fontSize: 'sm', cursor: 'pointer', _hover: { bg: 'floating' },
-  _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' },
+  _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' },
   _disabled: { opacity: '0.45', cursor: 'not-allowed', _hover: { bg: 'transparent' } }
 })
-const checkbox = css({ w: '5', h: '5', accentColor: 'green', cursor: 'pointer', _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' } })
+const checkbox = css({ w: '5', h: '5', accentColor: 'ink', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } })
 
 export type Ao1kSettingsPanelProps = {
   store?: SettingsStore
@@ -84,7 +84,7 @@ export function Ao1kSettingsPanel({ store }: Ao1kSettingsPanelProps) {
           step={0.1}
           value={settings.hintFaceletsElevation}
           onChange={(event) => setHintFaceletsElevation(Number.parseFloat(event.target.value))}
-          className={css({ w: 'full', minH: '44px', accentColor: 'green', cursor: 'pointer' })}
+          className={css({ w: 'full', minH: '44px', accentColor: 'ink', cursor: 'pointer' })}
         />
       </div>
 
@@ -106,7 +106,7 @@ export function Ao1kSettingsPanel({ store }: Ao1kSettingsPanelProps) {
               onChange={(event) => setCubeColors({ [key]: event.target.value })}
               className={css({
                 w: '44px', h: '44px', p: '0', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', bg: 'transparent', cursor: 'pointer',
-                _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' }
+                _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' }
               })}
             />
             <span>{label}</span>
@@ -127,7 +127,7 @@ export function Ao1kSettingsPanel({ store }: Ao1kSettingsPanelProps) {
             placeholder="#FFFFFF"
             className={css({
               minH: '44px', px: '3', borderRadius: 'control', bg: 'surface', color: 'ink', borderWidth: '1px', borderColor: 'floating', fontFamily: 'mono', fontSize: 'sm',
-              _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '1px' }
+              _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '1px' }
             })}
           />
         </label>

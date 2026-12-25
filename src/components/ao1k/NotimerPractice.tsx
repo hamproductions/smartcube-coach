@@ -15,7 +15,11 @@ import {
 } from '../../domain/ao1k/notimerChecklist'
 import { NoTimeChecklist } from './NoTimeChecklist'
 import { useOptionalCubeConnection } from '../../device/CubeConnection'
-import { CubeScramble } from '../train/CubeScramble'
+import { CubeScramble, type CubeScrambleState } from '../train/CubeScramble'
+import { Stage, algorithm, big, cubeBox, row, say } from '../train/Stage'
+import { useAnyTurn } from '../../device/cubeRemote'
+import { Cue } from '../ui/CubeCue'
+import { useLiveCube } from '../coach/useLiveCube'
 
 export type NotimerPracticeProps = {
   store: NotimerChecklistStore
@@ -41,6 +45,8 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
   const [isLoaded, setIsLoaded] = useState(false)
   const [rotation, setRotation] = useState(viewRotationForHold(defaultPreferences.diagramTopColor, defaultPreferences.diagramFrontColor))
   const connected = Boolean(useOptionalCubeConnection()?.handle)
+  const [onCube, setOnCube] = useState<CubeScrambleState>('scrambling')
+  const live = useLiveCube(connected)
 
   useEffect(() => {
     void readPreferences().then((prefs) => setRotation(viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor))).catch(() => undefined)
@@ -80,7 +86,9 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
     setSolve(nextSolve)
     setModifier(nextSolve.solveModifier)
     setChecklist(items)
+    setOnCube('scrambling')
   }, [solve, store])
+  useAnyTurn(connected && onCube === 'solved', () => void goToNext())
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -114,35 +122,34 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
 
   if (!isLoaded || !solve) return <p className={css({ color: 'inkVariant', fontSize: 'sm' })}>Loading your checklist…</p>
 
+  const done = connected && onCube === 'solved'
   return (
-    <div className={css({ display: 'grid', gap: '8', gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr)' }, alignItems: 'start' })}>
-      <NoTimeChecklist items={checklist} location="pre" onChange={commitCurrent} makeId={store.nextId} />
-
-      <section aria-label="Solve" className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4', order: { base: '-1', lg: '0' } })}>
-        <span className={css({ fontFamily: 'mono', fontSize: 'sm', color: 'inkVariant' })}>Solve {solve.sequence + 1}</span>
-        {connected
-          ? <CubeScramble target={solve.scramble} />
-          : <p aria-label="Scramble" className={css({ fontFamily: 'mono', fontSize: { base: '18px', md: '22px' }, lineHeight: '1.5', textAlign: 'center' })}>{solve.scramble}</p>}
-        {!connected && <div className={css({ w: '14rem', h: '14rem' })}><Cube3D setupAlg={solve.scramble} viewRotation={rotation} /></div>}
-        <p className={css({ fontSize: 'sm', color: 'inkVariant', textAlign: 'center', maxW: '28rem' })}>Solve slowly with no timer. Tick the list before you start and after you finish.</p>
-        <div role="group" aria-label="Result" className={css({ display: 'flex', gap: '2' })}>
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
+      <Stage label="Solve" tone={done ? 'right' : connected && onCube === 'scrambled' ? 'turn' : 'calm'} cube={<div className={cubeBox}><Cube3D setupAlg={connected ? live : solve.scramble} viewRotation={rotation} /></div>}>
+        <span className={css({ fontSize: 'md', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>Solve {solve.sequence + 1}</span>
+        <h2 className={big}>{done ? 'Now check your list.' : 'No clock. Do it right.'}</h2>
+        {connected ? <CubeScramble key={solve.id} target={solve.scramble} onState={setOnCube} /> : <p aria-label="Scramble" className={algorithm}>{solve.scramble}</p>}
+        <p className={say}>Solve slowly with no timer. Go through the list before you start and after you finish.</p>
+        <div role="group" aria-label="Result" className={css({ display: 'inline-flex', gap: '3px', p: '4px', bg: 'body', borderRadius: 'sticker' })}>
           {(['OK', '+2', 'DNF'] as const).map((option) => (
             <button
               key={option}
               type="button"
               aria-pressed={modifier === option}
               onClick={() => updateModifier(option)}
-              className={css({ px: '4', minH: '11', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', fontFamily: 'mono', fontSize: 'sm', color: 'inkVariant', cursor: 'pointer', _hover: { color: 'ink' }, '&[aria-pressed=true]': { bg: 'floating', color: 'ink', borderColor: 'green' }, _focusVisible: { outline: '2px solid', outlineColor: 'green' } })}
+              className={css({ px: '4', minH: '11', borderRadius: '9px', bg: 'key', color: 'onBodyDim', fontSize: 'sm', fontWeight: 'semibold', cursor: 'pointer', _hover: { color: 'onBody' }, '&[aria-pressed=true]': { bg: 'face', color: 'onFace' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}
             >{option}</button>
           ))}
         </div>
-        <div className={css({ display: 'flex', gap: '2' })}>
-          <Button variant="outline" disabled={solve.sequence === 0} onClick={() => void goToPrevious()}>Previous solve</Button>
-          <Button variant="solid" onClick={() => void goToNext()}>Next solve <kbd className={css({ fontFamily: 'mono', fontSize: 'xs', opacity: '0.7' })}>Space</kbd></Button>
+        <div className={row}>
+          <Button variant="solid" onClick={() => void goToNext()}>Next solve {(!connected || done) && <Cue hotkey="Space" />}</Button>
+          <Button disabled={solve.sequence === 0} onClick={() => void goToPrevious()}>Previous solve</Button>
         </div>
-      </section>
-
-      <NoTimeChecklist items={checklist} location="post" onChange={commitCurrent} makeId={store.nextId} />
+      </Stage>
+      <div className={css({ display: 'grid', gap: '5', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' })}>
+        <NoTimeChecklist items={checklist} location="pre" onChange={commitCurrent} makeId={store.nextId} />
+        <NoTimeChecklist items={checklist} location="post" onChange={commitCurrent} makeId={store.nextId} />
+      </div>
     </div>
   )
 }

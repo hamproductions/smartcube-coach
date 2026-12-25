@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@ark-ui/react": "^5.38.0",
+    "@fontsource-variable/rubik": "^5.3.1",
     "@park-ui/panda-preset": "^0.43.1",
     "cubing": "^0.63.3",
     "idb": "^8.0.3",

@@ -8,6 +8,20 @@ Every trainer is one screen with one job. The person using it is holding a cube 
 2. **A connected smart cube is always used.** Setups are routed from wherever the cube is now, never "turn this onto a solved cube". Answers that can be checked by state are turned on the cube. Tapping and typing are the fallback when no cube is connected.
 3. **Training is one place.** Every trainer page shows the trainer list grouped by stage beside it, so moving between trainers never goes back through the hub. Solve results and coaching link straight into the trainer for that step.
 
+## The cube as a remote
+
+With a cube connected nobody has to put it down. Code: `src/device/cubeRemote.ts`. These turns mean the same thing everywhere:
+
+| Turn | Means |
+|---|---|
+| Any side, after a short stillness | Start, or go to the next one. The stillness (450 ms) keeps the last turns of one attempt from starting the next |
+| One side four times the same way | Skip this one, or give up on it |
+| The sides a piece sits on | "It is there" (piece and pair tracking) |
+| The side with that centre colour | That colour (hidden colours) |
+| The side shown next to an answer | That answer (recognise, edge orientation) |
+
+Turns are read in the solver's own hold, except hidden colours, which goes by centre colour. Pacing starts with the first turn and ends four seconds after the last. Picking what to practise (set, cases, targets, goal) is still done on screen, once, and remembered. The letter version of Memo is typed; "Solve it blind" is the version on the cube.
+
 ## Shared shape
 
 Every trainer follows the same loop so learning one teaches all of them:
@@ -29,10 +43,16 @@ Keyboard: Space or Enter = primary action (start, submit, next). Number keys 1 t
 2. **Session** (`#/coach/session`) runs from turns alone: setup turns, "go", verdict, next. No key, no tap, no clock during drills. Four turns of one side skip a rep.
    - *Habit reps*: twelve mixing turns from wherever the cube is, then the cross, or the cross and one to four pairs. Clean means no stop, judged against the pace being turned.
    - *Case reps*: the case is set up from the position the last rep ended in, so setups stay short. The first two reps show the case and the solver's own algorithm, later ones do not.
+   - A case is drilled for what is wrong with it: in one piece, quicker than the solver's own usual (`form.ts`, never beyond 1.15 times their best algorithm), or the short way for a pair that has a known short answer.
+   - *Spot it and go*: the cases that take longest to recognise, one each, without a name. Only the start counts: in time, and without turning the top layer to check.
    - *Real solves*: the normal capture path, one rule to follow, one verdict each.
 3. **Verdict** is one sentence on what happened and one on what to do next, plus a line that is whole when the turning never stopped and breaks where it did. Times are never the message.
 4. **End** says what moved, what still breaks, and what comes next time.
 5. **After any solve** on Solve, the same verdict appears under the clock with a button that opens a five-rep drill for that one thing.
+
+The road to sub-10 (`road.ts`) reads the last hundred solves as pauses, turns and turning speed, and compares them with the next step on the way. What costs most time there decides the first case of the session and, for turns, the habit. The steps are arithmetic on the solver's own analysis (`docs/coaching/acubemy-1000-2026-11-20.md`, section 3), not a forecast.
+
+Home replays the solver's own latest solve that shows today's habit going wrong (`demo.ts`), at the speed it was turned. With a cube connected the live cube is there instead.
 
 Progress rules: a habit step is passed with 8 clean of the last 10. A case comes back after 1, 3, 7, 14 and 30 days and closes after it holds three times in a row on three separate days. Cases are ranked by the time they cost over the solver's last 1000 solves, compared with the solver's own pace, so long cases are not blamed for being long.
 
@@ -107,21 +127,23 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 
 ### Hidden colours
 - Prompt: a corner drawn with two of its stickers placed where they sit on a real cube, and the third shown as unknown. There are no moves to follow, so there is no pace and no hide step.
-- Answer: tap one of the six colours, or press 1 to 6.
+- Answer: turn the side of that colour, tap it, or press 1 to 6.
 - Verdict: right or wrong, with the hidden sticker filled in.
 
 ### Pair tracking, Piece tracking, Edge orientation
-- Prompt: the start position on the cube with the target piece named; the moves play on the cube at a set pace, then the cube is hidden.
-- Answer: tap the location (slot, edge position, oriented or flipped, colour). No typing.
+- With a cube: find the lit spot on your own cube in any state, then turn the moves shown one at a time. Without one: the moves play on screen at a set pace, then the cube is hidden.
+- Answer: turn the sides it sits on (R for oriented, F for flipped), or tap the location. No typing.
 - Verdict: right or wrong, then the moves replay with the piece followed.
 
 ### Turn pacer (`pacer`)
 - Metronome at a chosen turns per second; the beat is always visible and is audible only when sound is switched on. With the smart cube connected it reports the actual rate and the share of turns on the beat.
 
 ### Solve checklist (`checklist`)
-- Pre-solve and post-solve notes per solve, with the scramble to solve.
+- Pre-solve and post-solve notes per solve, with the scramble to solve. Solved on the cube, any turn brings the next scramble.
 
 ### Memo (`blindfold`)
+- With a cube, "Solve it blind": scramble, memorise from the cube in hand (clock running), eyes closed, solve. The first turn ends the memo time and the cube says when it is solved.
+- "Type the memo", and the only version without a cube:
 - Prompt: the scramble and the cube.
 - Answer: edge memo and corner memo as letter pairs, parity, flips and twists.
 - Verdict: each part right or wrong with the correct memo.

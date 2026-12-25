@@ -17,7 +17,7 @@ type Props = {
 
 const parityClass = css({
   minH: '14', px: '3', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', bg: 'container', color: 'ink', fontSize: 'lg', fontWeight: 'medium', cursor: 'pointer',
-  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '2', _hover: { bg: 'floating' }, '&[data-picked]': { borderColor: 'green' }, ...focusRing
+  display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '2', _hover: { bg: 'floating' }, '&[data-picked]': { borderColor: 'ink', boxShadow: 'inset 0 0 0 1px {colors.ink}' }, ...focusRing
 })
 
 const HINT: Record<Step['id'], string> = {

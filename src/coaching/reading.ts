@@ -15,13 +15,21 @@ export type SolveReading = {
 
 const order = (left: StageRecord, right: StageRecord) => left.startEvent - right.startEvent || left.name.localeCompare(right.name)
 
-/** Turning the finished cross into line comes before the pause, so those turns belong to the cross and the pause after them is the one before the first pair. */
-export function crossAlignment(moves: string[] | undefined, firstPair: Pick<StageRecord, 'startEvent' | 'endEvent'> | undefined) {
-  if (!moves || !firstPair) return 0
-  const face = moves[firstPair.startEvent]?.[0]
+/**
+ * Turning the finished cross into line comes before the pause, so those turns belong to the cross and
+ * the pause after them is the one before the first pair. Zero when the longer pause came before them.
+ */
+export function crossAlignment(solve: Pick<SolveRecord, 'moves' | 'moveOffsetsMs'>, firstPair: Pick<StageRecord, 'startEvent' | 'endEvent' | 'moveCount'> | undefined) {
+  const { moves, moveOffsetsMs: offsets } = solve
+  if (!moves || !offsets || !firstPair?.moveCount) return 0
+  const start = firstPair.startEvent
+  const face = moves[start]?.[0]
   let turns = 0
-  while (firstPair.startEvent + turns < firstPair.endEvent && moves[firstPair.startEvent + turns]?.[0] === face) turns += 1
-  return turns > 2 ? 0 : turns
+  while (start + turns < firstPair.endEvent && moves[start + turns]?.[0] === face) turns += 1
+  if (!turns || turns > 2) return 0
+  const before = start > 0 ? offsets[start] - offsets[start - 1] : 0
+  const after = offsets[start + turns] - offsets[start + turns - 1]
+  return after >= STOP_MS && after > before ? turns : 0
 }
 
 export function readSolve(solve: Pick<SolveRecord, 'id' | 'moveOffsetsMs' | 'moves'>, stages: StageRecord[]): SolveReading | undefined {
@@ -36,11 +44,10 @@ export function readSolve(solve: Pick<SolveRecord, 'id' | 'moveOffsetsMs' | 'mov
   const ordered = [...stages].sort(order).map(read)
   const cross = ordered.find((entry) => entry.name === 'Cross')!
   const pairs = ordered.filter((entry) => entry.name.startsWith('F2L'))
-  const aligned = crossAlignment(solve.moves, pairs[0]?.stage)
-  if (pairs[0]?.stage.moveCount && aligned) {
+  const aligned = crossAlignment(solve, pairs[0]?.stage)
+  if (aligned) {
     const at = pairs[0].stage.startEvent + aligned
-    const pause = offsets[at] - offsets[at - 1]
-    if (pause >= STOP_MS && pause > pairs[0].entryMs) pairs[0] = { ...pairs[0], entryMs: pause, stopsInside: Math.max(0, pairs[0].stopsInside - 1) }
+    pairs[0] = { ...pairs[0], entryMs: offsets[at] - offsets[at - 1], stopsInside: Math.max(0, pairs[0].stopsInside - 1) }
   }
   const stopped = pairs.map((entry, index) => ({ pair: index + 1, ms: entry.entryMs })).filter((entry) => entry.ms >= STOP_MS)
   return {

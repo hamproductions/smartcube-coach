@@ -26,7 +26,7 @@ function Face({ label, stickers }: { label: string; stickers: string[] }) {
       <span className={css({ fontFamily: 'mono', fontSize: '2xs', color: 'inkVariant', textAlign: 'center' })}>{label}</span>
       <div className={css({ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2px' })}>
         {stickers.map((sticker, index) => (
-          <div key={index} className={css({ aspectRatio: '1', borderRadius: '1px' })} style={{ background: FACE_COLOUR[sticker] ?? '#27272a' }} />
+          <div key={index} className={css({ aspectRatio: '1', borderRadius: '1px' })} style={{ background: FACE_COLOUR[sticker] ?? '#40444d' }} />
         ))}
       </div>
     </div>
@@ -154,7 +154,7 @@ export function DiagnosticsPanel() {
           }}
           className={secondaryButton}
         >Perform this scramble and solve</button>
-        <label className={cx(secondaryButton, css({ position: 'relative', cursor: 'pointer', _focusWithin: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' } }))}>
+        <label className={cx(secondaryButton, css({ position: 'relative', cursor: 'pointer', _focusWithin: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } }))}>
           Replay capture through cube path
           <input type="file" accept="application/json" className={css({ srOnly: true })} onChange={(event) => {
             const file = event.target.files?.[0]
@@ -189,7 +189,7 @@ export function DiagnosticsPanel() {
         <div className={css({ flex: '1', minH: '240px', display: 'flex', flexDirection: 'column', bg: 'surface', borderWidth: '1px', borderColor: 'floating', borderRadius: 'card', overflow: 'hidden' })}>
           <div className={css({ px: '3', py: '2', borderBottomWidth: '1px', borderColor: 'floating', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '3', flexWrap: 'wrap' })}>
             <Label>Live receive stream</Label>
-            <span className={css({ fontFamily: 'mono', fontSize: '2xs', color: cube.handle ? 'green' : 'inkVariant' })}>
+            <span className={css({ fontFamily: 'mono', fontSize: '2xs', color: cube.handle ? 'good' : 'inkVariant' })}>
               {capture
                 ? `${capture.status} · scramble ${capture.scrambleMoves.length}/${capture.scramble.split(/\s+/).filter(Boolean).length} · solve ${capture.solveMoves.length}`
                 : cube.handle ? 'listening' : 'idle'}
@@ -199,7 +199,7 @@ export function DiagnosticsPanel() {
             {lines.length === 0
               ? <span>No packets received yet.</span>
               : lines.map((line, index) => (
-                <span key={index} className={css({ color: line.startsWith('[MOVE]') ? 'greenBright' : 'inkVariant' })}>{line}</span>
+                <span key={index} className={css({ color: line.startsWith('[MOVE]') ? 'good' : 'inkVariant' })}>{line}</span>
               ))}
           </div>
         </div>

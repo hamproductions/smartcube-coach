@@ -44,7 +44,7 @@ export function HistoryRoute() {
 
   if (storageError) {
     return (
-      <div className={css(pageFrameRaw, { gap: '4' })}>
+      <div className={css(pageFrameRaw, { rowGap: '4' })}>
         <h1 className={css({ fontSize: { base: 'xl', md: '2xl' }, fontWeight: 'semibold' })}>Stats</h1>
         <p role="alert" className={css({ color: 'error' })}>Local storage is unavailable ({storageError}), so your solves could not be read. Nothing shown here is a real record. Close other tabs of this app and reload.</p>
       </div>
@@ -53,9 +53,9 @@ export function HistoryRoute() {
 
   if (openId) {
     return (
-      <div className={css(pageFrameRaw, { position: 'relative', gap: { base: '4', md: '6' } })}>
+      <div className={css(pageFrameRaw, { position: 'relative', rowGap: { base: '4', md: '6' } })}>
         <h1 className={css({ srOnly: true })}>Solve breakdown</h1>
-        <a href={routeHref({ section: 'stats' })} className={css({ display: 'inline-flex', alignItems: 'center', gap: '1', alignSelf: 'flex-start', minH: '44px', color: 'inkVariant', fontSize: 'sm', textDecoration: 'none', _hover: { color: 'ink' }, _focusVisible: { outline: '2px solid', outlineColor: 'green' } })}>
+        <a href={routeHref({ section: 'stats' })} className={css({ display: 'inline-flex', alignItems: 'center', gap: '1', justifySelf: 'start', minH: '44px', color: 'ink', fontSize: 'md', fontWeight: 'semibold', textDecoration: 'none', _hover: { textDecoration: 'underline' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}>
           <Icon d={IC.back} size={14} /> Stats
         </a>
         {open ? (

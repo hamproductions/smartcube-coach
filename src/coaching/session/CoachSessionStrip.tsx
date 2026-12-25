@@ -29,7 +29,7 @@ export function CoachSessionStrip() {
       aria-live="polite"
       className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', flexShrink: '0', gap: '3', px: '5', py: '2', borderBottomWidth: '1px', borderColor: 'floating', fontSize: 'xs', color: 'inkVariant' })}
     >
-      <strong className={css({ color: failing ? 'error' : 'green', fontWeight: 'semibold' })}>
+      <strong className={css({ color: failing ? 'error' : 'good', fontWeight: 'semibold' })}>
         {failing ? `Not saved: ${status.lastError}` : unsaved > 0 ? 'Saving…' : 'Saved to disk'}
       </strong>
       <span>{status.savedSolves} solves · {status.eventsSaved}/{status.eventsTotal} packets · {unsaved} pending</span>

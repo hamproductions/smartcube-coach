@@ -1,4 +1,4 @@
-import { css } from 'styled-system/css'
+import { css, cx } from 'styled-system/css'
 import type { Block } from '../../coaching/compose'
 import type { AlgorithmRecord } from '../../domain/models'
 import { caseLabel, sentence } from '../../coaching/caseNames'
@@ -8,8 +8,13 @@ import { bluetoothSource } from '../../device/sources'
 import { useCubeConnection } from '../../device/CubeConnection'
 import { supportsWebBluetooth } from '../../device/webBluetooth'
 import { CasePreview } from '../ui/CasePreview'
+import { Face } from '../ui/Face'
 
 export const NO_BLUETOOTH = 'This browser cannot talk to a smart cube. Use Chrome or Edge on a computer or Android.'
+
+/** Black plastic that holds stickers. */
+export const tray = css({ listStyle: 'none', m: '0', bg: 'body', p: '6px', borderRadius: 'card', display: 'grid', gap: '6px' })
+export const tile = css({ bg: 'container', color: 'ink', borderRadius: 'sticker', p: { base: '4', md: '5' }, minW: '0' })
 
 export function useConnectCube() {
   const link = useCubeConnection()
@@ -27,14 +32,14 @@ export function useConnectCube() {
 
 export function PracticeWeek({ days }: { days: PracticeDay[] }) {
   return (
-    <ol aria-label="Last seven days" className={css({ display: 'flex', gap: '3', listStyle: 'none', p: '0', m: '0' })}>
+    <ol aria-label="Last seven days" className={cx(tray, css({ gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: '4px', p: '5px', w: 'full', maxW: '26rem', borderRadius: 'sticker' }))}>
       {days.map((day) => (
-        <li key={day.at} className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2', fontSize: 'xs', color: day.today ? 'ink' : 'inkVariant' })}>
-          <span
-            title={day.done ? 'Practised' : day.today ? 'Not yet today' : 'No practice'}
-            className={css({ w: '8', h: '8', borderRadius: 'control', borderWidth: '1px', borderColor: day.done ? 'green' : day.today ? 'outline' : 'floating', bg: day.done ? 'green' : 'transparent' })}
-          />
-          {day.label}
+        <li
+          key={day.at}
+          title={day.done ? 'Practised' : day.today ? 'Not yet today' : 'No practice'}
+          className={css({ py: '2.5', textAlign: 'center', borderRadius: '9px', fontSize: 'xs', fontWeight: 'semibold', bg: day.done ? 'go' : 'key', color: day.done ? 'body' : day.today ? 'onBody' : 'onBodyDim' }, day.today && { boxShadow: 'inset 0 0 0 2px {colors.onBody}' })}
+        >
+          {day.label}<span className={css({ srOnly: true })}>{day.done ? ', practised' : ''}</span>
         </li>
       ))}
     </ol>
@@ -46,51 +51,47 @@ export function CasePicture({ record, size = 72 }: { record: AlgorithmRecord | u
   return <span className={css({ flexShrink: '0', display: 'block' })}><CasePreview setup={record.setup} set={record.set} size={size} /></span>
 }
 
-function FlowChain({ pairs }: { pairs: number }) {
-  const nodes = pairs + 1
-  return (
-    <svg viewBox={`0 0 ${nodes * 26 - 2} 24`} width={nodes * 26 - 2} height={24} aria-hidden className={css({ color: 'green', flexShrink: '0' })}>
-      {nodes > 1 && <path d={`M12 12H${(nodes - 1) * 26 + 12}`} stroke="currentColor" strokeWidth="2" />}
-      <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" fill="currentColor" />
-      {Array.from({ length: pairs }, (_, index) => <circle key={index} cx={(index + 1) * 26 + 12} cy={12} r={7} fill="currentColor" />)}
-    </svg>
-  )
+/** The white face as it fills: the cross, then one corner for each pair. */
+const PAIR_FACES = ['.w.www.w.', '.w.www.ww', '.w.wwwwww', '.wwwwwwww', 'wwwwwwwww']
+
+export function BlockPicture({ block, records, size = 72 }: { block: Block; records?: Map<string, AlgorithmRecord>; size?: number }) {
+  if (block.kind === 'skill') return <Face stickers={PAIR_FACES[Math.min(block.rung.pairs, PAIR_FACES.length - 1)]} size={size} />
+  if (block.kind === 'solves') return <Face stickers="yyyyyyyyy" size={size} />
+  const ids = [...new Set(block.caseIds)].slice(0, 3)
+  return <>{ids.map((id) => <CasePicture key={id} record={records?.get(id)} size={size} />)}</>
 }
 
-export function BlockRow({ block, records, done }: { block: Block; records?: Map<string, AlgorithmRecord>; done?: number }) {
-  const count = done === undefined || done === 0 ? (block.kind === 'solves' ? '' : `${block.reps} times`) : done >= block.reps ? 'Done' : `${done} of ${block.reps} done`
+export function BlockTile({ block, records, done }: { block: Block; records?: Map<string, AlgorithmRecord>; done?: number }) {
+  const over = done !== undefined && done >= block.reps
+  const count = over ? 'Done' : done ? `${done} of ${block.reps} done` : block.kind === 'solves' ? '' : `${block.reps} times`
   return (
-    <li className={css({ display: 'grid', gridTemplateColumns: { base: '1fr', md: '15rem minmax(0, 1fr) auto' }, alignItems: 'center', columnGap: '6', rowGap: '3', py: '5', borderTopWidth: '1px', borderColor: 'floating', opacity: done !== undefined && done >= block.reps ? '0.5' : '1' })}>
-      <span className={css({ display: 'flex', alignItems: 'center', gap: '3', minH: '8' })}>
-        {block.kind === 'skill' && <FlowChain pairs={block.rung.pairs} />}
-        {block.kind === 'cases' && [...new Set(block.caseIds)].map((id) => <CasePicture key={id} record={records?.get(id)} size={64} />)}
-        {block.kind === 'solves' && <span className={css({ fontFamily: 'mono', fontSize: '2xl', color: 'green' })}>{block.reps}×</span>}
+    <li className={cx(tile, css({ display: 'flex', flexDirection: { base: 'row', md: 'column' }, alignItems: { base: 'center', md: 'stretch' }, gap: '4', opacity: over ? '0.6' : '1' }))}>
+      <span className={css({ display: 'flex', flexWrap: 'wrap', gap: '2', minH: { md: '72px' }, w: { base: '72px', md: 'auto' }, flexShrink: '0', '& > *:nth-child(n+2)': { display: { base: 'none', md: 'block' } } })}><BlockPicture block={block} records={records} /></span>
+      <span className={css({ display: 'flex', flexDirection: 'column', gap: '1.5', minW: '0', flex: '1' })}>
+        <strong className={css({ fontSize: 'lg', lineHeight: '1.2', fontWeight: 'bold', textWrap: 'balance' })}>{block.title}</strong>
+        <span className={css({ fontSize: 'sm', lineHeight: '1.45', color: 'inkVariant' })}>{block.why}</span>
+        {count && <span className={css({ mt: { md: 'auto' }, pt: '1', fontSize: 'sm', fontWeight: 'semibold' })}>{count}</span>}
       </span>
-      <span className={css({ display: 'flex', flexDirection: 'column', gap: '1', minW: '0' })}>
-        <strong className={css({ fontSize: 'md', fontWeight: 'semibold' })}>{block.title}</strong>
-        <span className={css({ fontSize: 'sm', lineHeight: '1.5', color: 'inkVariant', maxW: '60ch' })}>{block.why}</span>
-      </span>
-      <span className={css({ fontSize: 'sm', color: 'inkVariant', whiteSpace: 'nowrap' })}>{count}</span>
     </li>
   )
 }
 
 export function Ladder({ progress, title }: { progress: SkillProgress; title: string }) {
+  const rungs = RUNGS[progress.skill]
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', gap: '3', minW: '0' })}>
-      <h3 className={css({ fontSize: 'sm', fontWeight: 'semibold' })}>{title}</h3>
-      <ol className={css({ listStyle: 'none', p: '0', m: '0', display: 'flex', flexDirection: 'column' })}>
-        {RUNGS[progress.skill].map((rung, index) => {
+    <div className={cx(tile, css({ borderRadius: 'card', display: 'flex', flexDirection: 'column', gap: '4' }))}>
+      <h3 className={css({ fontSize: 'lg', fontWeight: 'bold' })}>{title}</h3>
+      <ol className={css({ listStyle: 'none', p: '0', m: '0', display: 'flex', flexDirection: 'column', gap: '2' })}>
+        {rungs.map((rung, index) => {
           const done = progress.finished || index < progress.index
           const now = !progress.finished && index === progress.index
           return (
-            <li key={rung.id} aria-current={now ? 'step' : undefined} className={css({ display: 'flex', gap: '3', minH: '12' })}>
-              <span className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', w: '4', flexShrink: '0' })}>
-                <span className={css({ mt: '1', w: '3', h: '3', flexShrink: '0', borderRadius: 'pill', borderWidth: '2px', borderColor: done || now ? 'green' : 'floating', bg: done ? 'green' : 'transparent' })} />
-                {index < RUNGS[progress.skill].length - 1 && <span className={css({ flex: '1', w: '2px', bg: done ? 'green' : 'floating' })} />}
+            <li key={rung.id} aria-current={now ? 'step' : undefined} className={css({ display: 'flex', gap: '3', alignItems: 'flex-start', p: now ? '3' : '0', mx: now ? '-3' : '0', borderRadius: 'control', bg: now ? 'surface' : 'transparent' })}>
+              <span className={css({ display: 'grid', placeItems: 'center', w: '8', h: '8', flexShrink: '0', borderRadius: '9px', fontSize: 'sm', fontWeight: 'bold', bg: 'body', color: 'onBody', p: '3px' })}>
+                <span className={css({ display: 'grid', placeItems: 'center', w: 'full', h: 'full', borderRadius: '6px', bg: done ? 'go' : now ? 'cube.d' : 'key', color: done || now ? 'body' : 'onBodyDim' })}>{index + 1}</span>
               </span>
-              <span className={css({ pb: '4', display: 'flex', flexDirection: 'column', gap: '2', fontSize: 'sm', color: done || now ? 'ink' : 'inkVariant' })}>
-                {rung.title}
+              <span className={css({ display: 'flex', flexDirection: 'column', gap: '2', pt: '1.5', fontSize: 'sm', lineHeight: '1.35', fontWeight: now ? 'semibold' : 'normal', color: done || now ? 'ink' : 'inkVariant' })}>
+                {rung.title}{done && <span className={css({ srOnly: true })}>, done</span>}
                 {now && <RecentReps recent={progress.recent} />}
               </span>
             </li>
@@ -104,24 +105,22 @@ export function Ladder({ progress, title }: { progress: SkillProgress; title: st
 function RecentReps({ recent }: { recent: boolean[] }) {
   const clean = recent.filter(Boolean).length
   return (
-    <span className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '1.5' })}>
-      <span role="img" aria-label={`${clean} clean of the last ${recent.length}`} className={css({ display: 'flex', gap: '1' })}>
-        {Array.from({ length: RUNG_OF }, (_, index) => (
-          <span key={index} className={css({ w: '2.5', h: '2.5', borderRadius: '2px', borderWidth: '1px', borderColor: recent[index] ? 'green' : 'floating', bg: recent[index] ? 'green' : recent[index] === false ? 'floating' : 'transparent' })} />
-        ))}
+    <span className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: '3', rowGap: '1.5' })}>
+      <span role="img" aria-label={`${clean} clean of the last ${recent.length}`} className={css({ display: 'flex', gap: '2px', p: '3px', bg: 'body', borderRadius: '7px' })}>
+        {Array.from({ length: RUNG_OF }, (_, index) => <span key={index} className={css({ w: '3', h: '3', borderRadius: '4px', bg: recent[index] ? 'go' : recent[index] === false ? 'stop' : 'key' })} />)}
       </span>
-      <span className={css({ fontSize: 'xs', color: 'inkVariant' })}>{RUNG_NEED} clean out of {RUNG_OF} moves you up</span>
+      <span className={css({ fontSize: 'xs', fontWeight: 'normal', color: 'inkVariant' })}>{RUNG_NEED} clean out of {RUNG_OF} moves you up</span>
     </span>
   )
 }
 
 export function CaseTile({ entry, record }: { entry: BoardEntry; record: AlgorithmRecord | undefined }) {
   return (
-    <li className={css({ display: 'flex', alignItems: 'center', gap: '3', minW: '0', opacity: entry.state === 'closed' ? '0.6' : '1' })}>
-      <CasePicture record={record} size={56} />
-      <span className={css({ display: 'flex', flexDirection: 'column', minW: '0', fontSize: 'sm' })}>
-        <span className={css({ fontWeight: 'medium' })}>{entry.label}</span>
-        <span className={css({ color: entry.state === 'closed' ? 'green' : 'inkVariant' })}>{entry.note}</span>
+    <li className={cx(tile, css({ display: 'flex', alignItems: 'center', gap: '4', p: '3' }))}>
+      <CasePicture record={record} size={64} />
+      <span className={css({ display: 'flex', flexDirection: 'column', gap: '0.5', minW: '0', fontSize: 'sm', lineHeight: '1.3' })}>
+        <span className={css({ fontWeight: 'semibold' })}>{entry.label}</span>
+        <span className={css({ color: entry.state === 'closed' ? 'good' : 'inkVariant' })}>{entry.note}</span>
       </span>
     </li>
   )

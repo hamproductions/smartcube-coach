@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { css } from 'styled-system/css'
 import { subscribeResolvedMoves } from '../../device/CubeConnection'
 import { isSolvedPattern } from '../../domain/scramble'
+import { Moves } from '../ui/Moves'
 import { useRoutedScramble } from './useRoutedScramble'
 
 export type CubeScrambleState = 'scrambling' | 'scrambled' | 'solved'
@@ -38,15 +39,14 @@ export function CubeScramble({ target, onState }: { target: string; onState?: (s
     }
   }), [follow])
 
+  const lost = Boolean(scramble?.offTrack) && state === 'scrambling'
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', gap: '2', alignItems: 'center' })}>
-      <p aria-label="Scramble" className={css({ fontFamily: 'mono', fontSize: { base: '18px', md: '22px' }, lineHeight: '1.5', textAlign: 'center', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: '2' })}>
-        {scramble ? scramble.moves.map((move, index) => (
-          <span key={`${move}-${index}`} className={css({ opacity: state !== 'scrambling' || index < scramble.done ? '0.3' : '1', color: state === 'scrambling' && index === scramble.done && !scramble.offTrack ? 'green' : 'ink' })}>{move}</span>
-        )) : <span className={css({ color: 'inkVariant', fontSize: 'md' })}>Working out the turns from your cube...</span>}
-      </p>
-      <p role="status" className={css({ fontSize: 'sm', color: scramble?.offTrack && state === 'scrambling' ? 'amber' : state === 'scrambling' ? 'inkVariant' : 'green' })}>
-        {state === 'scrambling' ? (scramble?.offTrack ? 'Off the scramble. Undo the last turn.' : 'Turn this from where your cube is.') : state === 'scrambled' ? 'Scrambled. Your cube is ready.' : 'Solved.'}
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}>
+      {scramble
+        ? <Moves label="Scramble" moves={scramble.moves} done={scramble.done} offTrack={lost} faded={state !== 'scrambling'} align="flex-start" size={{ base: '22px', md: '34px' }} />
+        : <p className={css({ fontSize: 'md' })}>Working out the turns from your cube.</p>}
+      <p role="status" className={css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'medium' })}>
+        {state === 'scrambling' ? (lost ? 'Off the scramble. Undo the last turn.' : 'Turn this from where your cube is.') : state === 'scrambled' ? 'Scrambled. Your cube is ready.' : 'Solved.'}
       </p>
     </div>
   )

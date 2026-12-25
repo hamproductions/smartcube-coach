@@ -5,6 +5,7 @@ import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import type { LearningStateFilter } from '../../../domain/training'
 import { cubedexCaseCount } from '../../../domain/cubedex/defaultAlgs'
 import { useCubeConnection } from '../../../device/CubeConnection'
+import { useAnyTurn } from '../../../device/cubeRemote'
 import { bluetoothSource } from '../../../device/sources'
 import { CASE_SETS, LEARNING_FILTERS, filterSetSubset, isCubedexExtraSet, learningCounts, matchesSet, narrowCases, recordSetFor, subsetsForSet, type CaseSet } from '../cases/catalogue'
 import { CaseGrid } from '../cases/CaseGrid'
@@ -116,6 +117,7 @@ export function CasesTrainer() {
     if (screen === 'setup' && step === 'ready' && (key === 'Space' || key === 'Enter') && pool.length) { start(); return true }
     if (screen === 'pick' && key === 'Enter' && selected.size) { practiceSelected(); return true }
   }, screen !== 'session')
+  useAnyTurn(Boolean(cubeLink.handle) && screen === 'setup' && step === 'ready' && pool.length > 0, start)
 
   if (library.error && !library.loaded) {
     return <Notice tone="error">Local storage could not be opened: {library.error}. Cases cannot load and attempts will not be saved. Close other tabs of this app and reload.</Notice>
@@ -136,7 +138,7 @@ export function CasesTrainer() {
   const summary = (
     <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2', alignItems: 'center' })}>
       <Action onClick={() => setScreen('setup')}>Back to setup</Action>
-      <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{set} · {subset === 'All' ? 'all subsets' : subset} · {cases.length} cases</span>
+      <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{set}, {subset === 'All' ? 'all subsets' : subset}, {cases.length} cases</span>
     </div>
   )
 
@@ -201,7 +203,7 @@ export function CasesTrainer() {
             <Notice>No {learning === 'All' ? '' : `${learning.toLowerCase()} `}cases in {set}{subset === 'All' ? '' : ` ${subset}`}. Pick another learning state above.</Notice>
           ) : null}
           <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '3', alignItems: 'center' })}>
-            <Action primary hotkey="Space" disabled={!pool.length} onClick={start}>{cases.length ? `Start session · ${cases.length} cases` : 'Start session'}</Action>
+            <Action primary turn hotkey="Space" disabled={!pool.length} onClick={start}>{cases.length ? `Start session, ${cases.length} cases` : 'Start session'}</Action>
             <Action disabled={!cases.length} onClick={() => setScreen('pick')}>Pick cases</Action>
             <Action onClick={() => setScreen('manage')}>Manage cases</Action>
           </div>

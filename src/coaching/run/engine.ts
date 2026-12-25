@@ -1,12 +1,12 @@
 import type { KPattern, KPuzzle } from 'cubing/kpuzzle'
 import { Alg } from 'cubing/alg'
-import { goalFor, patternMeetsGoal, solverMove, toHoldFrame } from '../../components/train/cases/caseState'
+import { faceTurns, goalFor, patternMeetsGoal, solverMove, toHoldFrame } from '../../components/train/cases/caseState'
 import { crossProgress } from '../../domain/crossF2lPractice'
 import type { AlgorithmRecord, SolveRecord, StageRecord, TrainerAttempt } from '../../domain/models'
 import { followScrambleWithPrefixes } from '../../domain/scramble'
-import type { Block, SessionPlan } from '../compose'
+import { LOOK_ID, type Block, type SessionPlan } from '../compose'
 import { mergeTurns } from '../ownAlgorithm'
-import { gradeCase, gradeCross, gradeFlow, gradeSolve, solveTrace, type Trace, type Verdict } from '../feedback'
+import { gradeCase, gradeCross, gradeFlow, gradeLook, gradeSolve, solveTrace, type CaseAim, type Trace, type Verdict } from '../feedback'
 import { repAttempt } from './repAttempt'
 import { setupForCase } from './setups'
 
@@ -44,6 +44,8 @@ export type RunDeps = {
   onRep(result: RepResult, attempt: TrainerAttempt): void
   onDrilling(active: boolean): void
   usualSeeMs(): number
+  lookMs(record: AlgorithmRecord): number
+  paceMs(caseId: string): number
 }
 
 export type Turn = { move: string; at: number }
@@ -120,8 +122,8 @@ export class RunEngine {
       return
     }
     this.deps.onDrilling(true)
-    const record = block.kind === 'cases' ? this.deps.caseRecord(block.caseIds[this.state.rep]) : undefined
-    if (block.kind === 'cases' && !record) { this.advance(); return }
+    const record = block.kind === 'cases' || block.kind === 'look' ? this.deps.caseRecord(block.caseIds[this.state.rep]) : undefined
+    if ((block.kind === 'cases' || block.kind === 'look') && !record) { this.advance(); return }
     this.set({ phase: 'routing', setup: undefined, record, readyAt: undefined, startedAt: undefined })
     await this.route(ticket, record)
   }
@@ -163,7 +165,7 @@ export class RunEngine {
     if (phase === 'ready') this.set({ phase: 'turning', startedAt: Math.max(turns[0]?.at ?? at, this.state.readyAt ?? 0) })
     this.turns.push(...turns.map((turn) => ({ ...turn, move: solverMove(turn.move, this.deps.rotation) })))
     const block = this.block
-    if (block?.kind === 'cases') {
+    if (block?.kind === 'cases' || block?.kind === 'look') {
       const record = this.state.record
       if (record && patternMeetsGoal(this.deps.puzzle, pattern, goalFor(record))) this.finishCase(record, at)
       return
@@ -216,9 +218,23 @@ export class RunEngine {
   }
 
   private finishCase(record: AlgorithmRecord, at: number) {
+    const block = this.block
     const turned = mergedTurns(this.turns)
+    const times = turned.map((turn) => turn.at)
     const seeMs = (this.state.startedAt ?? at) - (this.state.readyAt ?? at)
-    this.finish(gradeCase(record.id, turned.map((turn) => turn.at), seeMs, this.deps.usualSeeMs()), record.id, turned, at, { seeMs })
+    if (block?.kind === 'look') {
+      const topTurns = turned.findIndex((turn) => turn.move[0] !== 'U') - (record.algorithm.trim().startsWith('U') ? 1 : 0)
+      this.finish(gradeLook(record.id, times, topTurns, seeMs, this.deps.lookMs(record)), `${LOOK_ID}${record.id}`, turned, at, { seeMs })
+      return
+    }
+    this.finish(gradeCase(record.id, times, seeMs, this.deps.usualSeeMs(), this.aim(record)), record.id, turned, at, { seeMs })
+  }
+
+  private aim(record: AlgorithmRecord): CaseAim {
+    const goal = (this.block?.kind === 'cases' && this.block.goals?.[record.id]) || 'whole'
+    if (goal === 'pace') return { goal, turnMs: this.deps.paceMs(record.id) }
+    if (goal === 'short') return { goal, turns: mergeTurns(faceTurns(record.algorithm)).length }
+    return { goal: 'whole' }
   }
 
   private finish(verdict: Verdict, caseId: string, turned: Turn[], at: number, extra: Partial<RepResult> = {}) {

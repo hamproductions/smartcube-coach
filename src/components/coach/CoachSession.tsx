@@ -18,21 +18,21 @@ import { CubeCheck } from './CubeCheck'
 import { LiveSolve } from './LiveSolve'
 import { MoveLine } from './MoveLine'
 import { SessionEnd } from './SessionEnd'
+import { command, work } from './stage'
 import { TurnTrace } from './TurnTrace'
 import { useLiveCube } from './useLiveCube'
 
 type Loaded = { run: SavedRun; data: CoachData; records: Map<string, AlgorithmRecord> }
 
-const quiet = css({ minH: '44px', px: '3', borderRadius: 'control', bg: 'transparent', color: 'inkVariant', fontSize: 'sm', cursor: 'pointer', _hover: { color: 'ink', bg: 'floating' }, _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' } })
-const spoken = css({ fontSize: { base: '22px', lg: '30px' }, lineHeight: '1.15', fontWeight: 'semibold', letterSpacing: '-0.02em', textWrap: 'balance' })
-const command = css({ fontSize: { base: '28px', md: '44px' }, lineHeight: '1.1', fontWeight: 'semibold', letterSpacing: '-0.025em', textAlign: 'center', textWrap: 'balance', maxW: '22ch' })
+const quiet = css({ minH: '44px', px: '3', borderRadius: 'control', bg: 'key', color: 'onBody', fontSize: 'sm', fontWeight: 'medium', cursor: 'pointer', _hover: { bg: '#3a3e46' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })
+const spoken = css({ fontSize: { base: '30px', lg: 'clamp(36px, 3.6vw, 56px)' }, lineHeight: '1', fontWeight: 'heavy', letterSpacing: '-0.035em', textWrap: 'balance' })
 
 async function loadSession(kind: RunKind): Promise<Loaded | undefined> {
   pauseRun(false)
   const [saved, data, stored] = await Promise.all([readRun(kind), loadCoachData(), repositories.algorithms.all()])
   if (!isOpen(saved) && kind === 'drill') return undefined
   const run = isOpen(saved) ? saved : await createRun(composeSession(data, 'short'))
-  return { run, data, records: caseRecords(run.plan.blocks.flatMap((block) => (block.kind === 'cases' ? block.caseIds : [])), stored) }
+  return { run, data, records: caseRecords(run.plan.blocks.flatMap((block) => ('caseIds' in block ? block.caseIds : [])), stored) }
 }
 
 export function CoachSession({ kind }: { kind: RunKind }) {
@@ -61,7 +61,7 @@ function Centre({ children }: { children: ReactNode }) {
 function Running({ run, data, records }: Loaded) {
   const puzzle = usePuzzle()
   const rotation = useHoldRotation()
-  const { engine, state, error } = useCoachRun(run, puzzle, rotation, records)
+  const { engine, state, error } = useCoachRun(run, puzzle, rotation, records, data)
   const [voice, toggleVoice] = useVoice()
   const connected = Boolean(useCubeConnection().handle)
   const alg = useLiveCube(connected)
@@ -77,20 +77,19 @@ function Running({ run, data, records }: Loaded) {
 
   if (state.phase === 'finished' && engine) return <SessionEnd plan={run.plan} results={state.results} before={data.attempts} />
 
+  const mine = state.phase === 'ready' || state.phase === 'turning'
   return (
     <div className={css({ flex: '1', display: 'flex', flexDirection: 'column', minH: '0' })}>
       <h1 className={css({ srOnly: true })}>Coached session</h1>
       <SessionBar plan={run.plan} state={state} engine={engine} voice={voice} onVoice={toggleVoice} />
       {error && <p role="alert" className={css({ px: '6', py: '2', fontSize: 'sm', color: 'error' })}>{error}</p>}
-      <div className={css({ flex: '1', display: 'grid', gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) 22rem' }, gridTemplateRows: { base: 'auto 1fr', lg: '1fr' }, minH: '0' })}>
-        <section aria-label="Your turn" className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: { lg: 'center' }, gap: { base: '5', lg: '8' }, px: { base: '4', lg: '10' }, py: { base: '5', lg: '8' }, minW: '0' })}>
+      <div className={css({ flex: '1', display: 'grid', gridTemplateColumns: { base: '1fr', lg: 'minmax(20rem, 2fr) minmax(0, 3.4fr)' }, gridTemplateRows: { base: 'auto 1fr', lg: '1fr' }, minH: '0' })}>
+        <CoachWords block={block} state={state} />
+        <section aria-label="Your turn" className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: { base: '4', lg: '6' }, px: { base: '4', lg: '10' }, py: { base: '5', lg: '6' }, minW: '0', overflowY: { lg: 'auto' }, transition: 'background 160ms' }, mine ? { bg: 'cube.d', color: 'body' } : {})}>
           <CubeCheck />
           <Work block={block} state={state} data={data} ready={Boolean(engine)} />
-          <div className={css({ w: { base: '170px', lg: '240px' }, h: { base: '170px', lg: '240px' } })}><Cube3D setupAlg={alg} viewRotation={rotation} /></div>
+          <div className={css({ w: { base: 'min(62vw, 34dvh)', lg: 'min(42dvh, 420px)' }, aspectRatio: '1', flexShrink: '0' })}><Cube3D setupAlg={alg} viewRotation={rotation} /></div>
         </section>
-        <aside aria-label="Coach" className={css({ order: { base: '-1', lg: '0' }, display: 'flex', flexDirection: 'column', gap: { base: '4', lg: '6' }, p: { base: '4', lg: '8' }, borderColor: 'floating', borderLeftWidth: { lg: '1px' }, borderBottomWidth: { base: '1px', lg: '0' }, minW: '0' })}>
-          <CoachWords block={block} state={state} />
-        </aside>
       </div>
     </div>
   )
@@ -98,18 +97,25 @@ function Running({ run, data, records }: Loaded) {
 
 function SessionBar({ plan, state, engine, voice, onVoice }: { plan: SessionPlan; state: RunState; engine?: RunEngine; voice: boolean; onVoice(): void }) {
   return (
-    <div className={css({ display: 'flex', alignItems: 'center', columnGap: '3', px: { base: '4', lg: '6' }, py: '2', borderBottomWidth: '1px', borderColor: 'floating', flexWrap: 'wrap' })}>
-      <ol aria-label="Session progress" className={css({ flex: '1', minW: '12rem', display: 'flex', gap: '1.5', listStyle: 'none', p: '0', m: '0' })}>
+    <div className={css({ display: 'flex', alignItems: 'center', columnGap: '5', rowGap: '2', px: { base: '3', md: '4' }, py: '2', bg: 'body', color: 'onBody', flexWrap: 'wrap' })}>
+      <ol aria-label="Session progress" className={css({ flex: '1', minW: '14rem', display: 'flex', gap: { base: '2', md: '4' }, listStyle: 'none', p: '0', m: '0' })}>
         {plan.blocks.map((block, index) => {
+          const mine = state.results.filter((result) => result.blockId === block.id)
           const done = index < state.blockIndex ? block.reps : index === state.blockIndex ? state.rep : 0
           return (
-            <li key={block.id} aria-current={index === state.blockIndex ? 'step' : undefined} aria-label={`${block.title}, ${done} of ${block.reps}`} className={css({ h: '2', borderRadius: 'pill', bg: 'floating', overflow: 'hidden' })} style={{ flexGrow: block.reps }}>
-              <span className={css({ display: 'block', h: 'full', bg: 'green', transition: 'width 200ms', _motionReduce: { transition: 'none' } })} style={{ width: `${(done / block.reps) * 100}%` }} />
+            <li key={block.id} aria-current={index === state.blockIndex ? 'step' : undefined} aria-label={`${block.title}, ${done} of ${block.reps}`} className={css({ display: 'flex', gap: '3px' })} style={{ flexGrow: block.reps }}>
+              {Array.from({ length: block.reps }, (_, rep) => (
+                <span key={rep} className={css(
+                  { flex: '1', h: { base: '4', md: '6' }, maxW: '9', borderRadius: '6px', bg: 'key', transition: 'background 160ms' },
+                  rep < done && { bg: 'outline' }, mine[rep] && { bg: mine[rep].clean ? 'go' : 'stop' },
+                  index === state.blockIndex && rep === done && { bg: 'onBody' }
+                )} />
+              ))}
             </li>
           )
         })}
       </ol>
-      <div className={css({ display: 'flex', alignItems: 'center' })}>
+      <div className={css({ display: 'flex', alignItems: 'center', gap: '1.5' })}>
         {canSpeak() && <button type="button" className={quiet} aria-pressed={voice} onClick={onVoice}>{voice ? 'Voice on' : 'Voice off'}</button>}
         <button type="button" className={quiet} disabled={!engine} onClick={() => engine?.skip()}>Skip one</button>
         <button type="button" className={quiet} onClick={() => { pauseRun(); navigate({ section: 'coach' }) }}>Stop</button>
@@ -121,61 +127,56 @@ function SessionBar({ plan, state, engine, voice, onVoice }: { plan: SessionPlan
 function CoachWords({ block, state }: { block: Block | undefined; state: RunState }) {
   const last = state.last?.blockId === block?.id ? state.last : undefined
   const before = last ? undefined : state.last
+  const how = !last && block?.kind === 'skill' ? block.rung.how : undefined
   return (
-    <>
-      <div aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '3', minH: { lg: '12rem' } })}>
+    <aside aria-label="Coach" className={css(
+      { display: 'flex', flexDirection: 'column', gap: { base: '3', lg: '6' }, p: { base: '5', lg: '9' }, minW: '0', color: 'body', bg: 'cube.d', transition: 'background 160ms', overflowY: { lg: 'auto' }, '& [data-join]': { color: 'body' } },
+      last && (last.clean ? { bg: 'go' } : { bg: 'stop' })
+    )}>
+      <div aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: { base: '2', lg: '4' } })}>
         {last ? (
           <>
-            <p data-testid="coach-verdict" data-clean={last.clean} className={spoken} style={last.clean ? { color: 'var(--colors-green)' } : undefined}>{last.headline}</p>
-            <p className={css({ fontSize: 'md', lineHeight: '1.5' })}>{last.cue}</p>
-            {last.trace && <TurnTrace trace={last.trace} />}
+            <p data-testid="coach-verdict" data-clean={last.clean} className={spoken}>{last.headline}</p>
+            <p className={css({ fontSize: { base: 'md', lg: 'lg' }, lineHeight: '1.4', fontWeight: 'medium' })}>{last.cue}</p>
+            {last.trace && <div className={css({ pt: '1' })}><TurnTrace trace={last.trace} /></div>}
           </>
         ) : (
           <>
-            {before && <p data-testid="coach-verdict" className={css({ fontSize: 'md', lineHeight: '1.5', color: before.clean ? 'green' : 'inkVariant' })}>{before.headline}</p>}
+            {before && <p data-testid="coach-verdict" data-clean={before.clean} className={css({ fontSize: 'md', lineHeight: '1.4', fontWeight: 'medium' })}>{before.headline}</p>}
             <p className={spoken}>{before ? `Now: ${block?.title}` : block?.title}</p>
           </>
         )}
       </div>
       {block && (
-        <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', fontSize: 'sm', lineHeight: '1.55', color: 'inkVariant' })}>
-          <p className={css({ color: 'ink' })}>{block.rule}</p>
-          <RepMarks block={block} state={state} />
-          <p className={css({ display: { base: 'none', lg: 'block' } })}>{block.kind === 'solves' ? 'These count as normal solves too.' : 'Turn any side four times to skip one.'}</p>
+        <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', fontSize: { base: 'sm', lg: 'md' }, lineHeight: '1.45' })}>
+          <p className={css({ fontWeight: last ? 'normal' : 'medium', fontSize: { lg: last ? 'md' : 'lg' } })}>{block.rule}</p>
+          {how && (
+            <ul className={css({ display: { base: 'none', lg: 'flex' }, flexDirection: 'column', gap: '2', listStyle: 'none', p: '0', m: '0' })}>
+              {how.map((line) => <li key={line} className={css({ display: 'flex', gap: '3', _before: { content: '""', flexShrink: '0', w: '3', h: '3', mt: '0.35em', borderRadius: '4px', bg: 'body' } })}>{line}</li>)}
+            </ul>
+          )}
+          <p className={css({ display: { base: 'none', lg: 'block' }, fontSize: 'sm' })}>{block.kind === 'solves' ? 'These count as normal solves too.' : 'Turn any side four times to skip one.'}</p>
         </div>
       )}
-    </>
-  )
-}
-
-function RepMarks({ block, state }: { block: Block; state: RunState }) {
-  const mine = state.results.filter((result) => result.blockId === block.id)
-  const clean = mine.filter((result) => result.clean).length
-  return (
-    <span role="img" aria-label={`${clean} clean of ${mine.length} done, ${block.reps} in this part`} className={css({ display: 'flex', flexWrap: 'wrap', gap: '1' })}>
-      {Array.from({ length: block.reps }, (_, index) => (
-        <span key={index} className={css({ w: '3', h: '3', borderRadius: '2px', borderWidth: '1px', borderColor: mine[index]?.clean ? 'green' : mine[index] ? 'outline' : 'floating', bg: mine[index]?.clean ? 'green' : mine[index] ? 'floating' : 'transparent' })} />
-      ))}
-    </span>
+    </aside>
   )
 }
 
 function Work({ block, state, data, ready }: { block: Block | undefined; state: RunState; data: CoachData; ready: boolean }) {
-  if (!block || !ready) return <p role="status" className={css({ color: 'inkVariant' })}>Setting up.</p>
+  if (!block || !ready) return <p role="status" className={css({ fontSize: 'lg', fontWeight: 'medium' })}>Setting up.</p>
   if (block.kind === 'solves') return <LiveSolve />
-  const cases = block.kind === 'cases'
-  const go = cases ? 'Go.' : block.rung.pairs ? 'Find your first pair. Then go.' : 'Plan the whole cross. Then go.'
-  const during = cases ? 'All the way through.' : block.rung.pairs ? 'Keep it moving.' : 'Do not stop.'
+  const go = block.kind === 'cases' ? 'Go.' : block.kind === 'look' ? 'Go!' : block.rung.pairs ? 'Find your first pair. Then go.' : 'Plan the whole cross. Then go.'
+  const during = block.kind !== 'skill' ? 'All the way through.' : block.rung.pairs ? 'Keep it moving.' : 'Do not stop.'
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '5', w: 'full', maxW: '46rem', minH: { base: '11rem', lg: '17rem' }, justifyContent: 'center' })}>
-      {cases && state.record && <CaseWork block={block} rep={state.rep} record={state.record} data={data} />}
+    <div className={work}>
+      {block.kind === 'cases' && state.record && <CaseWork block={block} rep={state.rep} record={state.record} data={data} />}
       {state.phase === 'setup' && state.setup && (
         <>
-          <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>{cases ? 'Set it up' : 'Mix the cube'}</p>
+          <p className={css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'medium' })}>{block.kind === 'skill' ? 'Mix the cube' : block.kind === 'look' ? 'Set up the next one. Watch it appear.' : 'Set it up'}</p>
           <MoveLine label="Setup turns" {...state.setup} />
         </>
       )}
-      {state.phase === 'routing' && <p role="status" className={css({ color: 'inkVariant' })}>Next one.</p>}
+      {state.phase === 'routing' && <p role="status" className={css({ fontSize: 'lg', fontWeight: 'medium' })}>Next one.</p>}
       {state.phase === 'ready' && <p data-testid="coach-go" className={command}>{go}</p>}
       {state.phase === 'turning' && <p className={command}>{during}</p>}
     </div>

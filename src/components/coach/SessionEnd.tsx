@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
-import { css } from 'styled-system/css'
+import { css, cx } from 'styled-system/css'
 import { routeHref } from '../../app/route'
 import { composeSession, type SessionPlan } from '../../coaching/compose'
 import type { RepResult } from '../../coaching/run/engine'
 import { practiceWeek, sessionChanges } from '../../coaching/today'
 import { useCoachData } from '../../coaching/useCoachData'
 import type { TrainerAttempt } from '../../domain/models'
-import { pageFrame, primaryButton, secondaryButton } from '../ui/Page'
-import { PracticeWeek } from './pieces'
+import { Band, pageFrame, primaryButton, secondaryButton } from '../ui/Page'
+import { PracticeWeek, tile, tray } from './pieces'
 
 const DAY = 86_400_000
 
@@ -20,26 +20,34 @@ export function SessionEnd({ plan, results, before }: { plan: SessionPlan; resul
   const cases = next?.blocks.find((block) => block.kind === 'cases')
   useEffect(() => { document.querySelector('main')?.scrollTo?.({ top: 0 }) }, [])
 
+  const reps = results.length
   return (
     <div className={pageFrame}>
-      <header className={css({ display: 'flex', flexDirection: 'column', gap: '3', pt: { md: '6' } })}>
-        <h1 className={css({ fontSize: { base: '34px', md: '52px' }, lineHeight: '1.05', fontWeight: 'semibold', letterSpacing: '-0.03em' })}>{!results.length ? 'Nothing to go on yet.' : plan.size === 'spot' ? 'Drill done.' : 'Done for today.'}</h1>
-        {!results.length && <p className={css({ color: 'inkVariant' })}>Every part was skipped, so there is nothing to coach from.</p>}
-      </header>
+      <Band>
+        <header className={css({ display: 'flex', flexDirection: 'column', gap: '6', py: { base: '8', md: '14' } })}>
+          <h1 className={css({ fontSize: { base: '48px', md: 'clamp(64px, 8vw, 112px)' }, lineHeight: '0.92', fontWeight: 'heavy', letterSpacing: '-0.045em' })}>{!reps ? 'Nothing to go on yet.' : plan.size === 'spot' ? 'Drill done.' : 'Done for today.'}</h1>
+          {!reps && <p className={css({ fontSize: 'lg' })}>Every part was skipped, so there is nothing to coach from.</p>}
+          {reps > 0 && (
+            <div role="img" aria-label={`${results.filter((result) => result.clean).length} clean of ${reps}`} className={css({ display: 'flex', flexWrap: 'wrap', gap: '5px', p: '6px', bg: 'body', borderRadius: 'card', alignSelf: 'flex-start' })}>
+              {results.map((result) => <span key={result.id} className={css({ w: { base: '7', md: '10' }, h: { base: '7', md: '10' }, borderRadius: 'control', bg: result.clean ? 'go' : 'stop' })} />)}
+            </div>
+          )}
+          {data && <PracticeWeek days={practiceWeek(data.attempts)} />}
+        </header>
+      </Band>
       {changes.length > 0 && (
-        <ul aria-label="What changed" className={css({ listStyle: 'none', p: '0', m: '0', borderBottomWidth: '1px', borderColor: 'floating', maxW: '52rem' })}>
+        <ul aria-label="What changed" className={cx(tray, css({ maxW: '60rem' }))}>
           {changes.map((change) => (
-            <li key={change.text} className={css({ display: 'flex', alignItems: 'baseline', gap: '4', py: '4', borderTopWidth: '1px', borderColor: 'floating', fontSize: { base: 'md', md: 'lg' }, lineHeight: '1.45' })}>
-              <span aria-hidden className={css({ w: '3', h: '3', flexShrink: '0', borderRadius: 'pill', borderWidth: '2px', borderColor: change.good ? 'green' : 'outline', bg: change.good ? 'green' : 'transparent' })} />
+            <li key={change.text} className={cx(tile, css({ display: 'flex', alignItems: 'center', gap: '4', fontSize: { base: 'md', md: 'lg' }, lineHeight: '1.4', fontWeight: 'medium' }))}>
+              <span aria-hidden className={css({ w: '6', h: '6', flexShrink: '0', borderRadius: '7px', bg: change.good ? 'go' : 'stop' })} />
               {change.text}
             </li>
           ))}
         </ul>
       )}
-      {data && <PracticeWeek days={practiceWeek(data.attempts)} />}
       {next && (
-        <p className={css({ fontSize: 'md', lineHeight: '1.55', color: 'inkVariant', maxW: '58ch' })}>
-          Next time: <span className={css({ color: 'ink' })}>{next.headline.toLowerCase()}</span>{cases && <>, then <span className={css({ color: 'ink' })}>{cases.title}</span></>}.
+        <p className={css({ fontSize: 'lg', lineHeight: '1.5', maxW: '58ch' })}>
+          Next time: <strong className={css({ fontWeight: 'bold' })}>{next.headline.toLowerCase()}</strong>{cases && <>, then <strong className={css({ fontWeight: 'bold' })}>{cases.title}</strong></>}.
         </p>
       )}
       <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '3' })}>

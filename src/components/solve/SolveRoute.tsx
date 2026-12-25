@@ -333,6 +333,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
             ? (selected ? (isDnf(selected) ? 'DNF' : secondsOf(selected).toFixed(2)) : '0.00')
             : (keyboardTimerElapsedMs(timer, performance.now()) / 1000).toFixed(2)}
       connected={cube.handle !== undefined}
+      yourTurn={capture.status === 'ready' || capture.status === 'solving' || (timer.phase !== 'idle' && timer.phase !== 'stopped')}
       tps={selected ? tpsOf(selected) : undefined}
       turns={turns}
       fluency={selectedStages.length > 0 && turns ? `${Math.max(0, 100 - Math.round((pauses / turns) * 100))}%` : undefined}
@@ -424,7 +425,7 @@ function BreakdownDialog({ title, onClose, children }: { title: string; onClose(
       aria-modal="true"
       aria-label={title}
       onClick={onClose}
-      className={css({ position: 'fixed', inset: '0', zIndex: '50', bg: 'rgba(9,9,11,0.86)', display: 'flex', justifyContent: 'center', p: { base: '0', lg: '6' } })}
+      className={css({ position: 'fixed', inset: '0', zIndex: '50', bg: 'scrim', display: 'flex', justifyContent: 'center', p: { base: '0', lg: '6' } })}
     >
       <div
         onClick={(event) => event.stopPropagation()}
@@ -436,7 +437,7 @@ function BreakdownDialog({ title, onClose, children }: { title: string; onClose(
             ref={close}
             type="button"
             onClick={onClose}
-            className={css({ px: '4', minH: '44px', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', bg: 'transparent', color: 'ink', cursor: 'pointer', fontSize: 'sm', _hover: { bg: 'floating' }, _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' } })}
+            className={css({ px: '4', minH: '44px', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', bg: 'transparent', color: 'ink', cursor: 'pointer', fontSize: 'sm', _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } })}
           >Close</button>
         </div>
         <div className={css({ flex: '1', minH: '0', overflowY: 'auto', px: { base: '4', md: '8' }, py: { base: '5', md: '8' } })}>{children}</div>

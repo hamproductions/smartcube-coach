@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { css, cx } from 'styled-system/css'
+import { token } from 'styled-system/tokens'
+import { StageKey } from '../solve/SolveCockpit'
 import { solveSplits, stageDurationMs } from '../../domain/bottleneck'
 import { buildInsights, type Insight } from '../../domain/coachInsights'
 import { buildPrescription } from '../../domain/prescribe'
@@ -12,10 +14,10 @@ import { InsightCard } from './InsightCard'
 import { DASH, PageHeader, plain, Section, card, mono, pageFrame, primaryButton, secondaryButton } from '../ui/Page'
 
 const STAGES = [
-  { key: 'cross', label: 'Cross', colour: '#9333ea' },
-  { key: 'f2l', label: 'F2L', colour: '#4f46e5' },
-  { key: 'oll', label: 'OLL', colour: '#3b82f6' },
-  { key: 'pll', label: 'PLL', colour: '#22c55e' }
+  { key: 'cross', label: 'Cross', colour: '#ffffff', line: token.var('colors.lineCross') },
+  { key: 'f2l', label: 'F2L', colour: '#12b65a', line: token.var('colors.lineF2l') },
+  { key: 'oll', label: 'OLL', colour: '#ffd500', line: token.var('colors.lineOll') },
+  { key: 'pll', label: 'PLL', colour: '#0b5bd3', line: token.var('colors.linePll') }
 ] as const
 
 const AVERAGES = [5, 12, 50, 100] as const
@@ -61,10 +63,12 @@ export function CoachingHistory({ solves, stages, onOpenSolve }: CoachingHistory
 
   return (
     <div className={pageFrame}>
-      <PageHeader title="Stats" description="Your averages, how each stage is trending, and what to practise next." />
+      <PageHeader title="Stats" description="Your averages, how each stage is trending, and what to practise next.">
+        {ordered.length > 0 && <Averages solves={ordered} />}
+      </PageHeader>
       {ordered.length === 0 ? (
         <div className={cx(card, css({ p: { base: '5', md: '8' }, display: 'flex', flexDirection: 'column', gap: '3', alignItems: 'flex-start' }))}>
-          <h2 className={css({ fontSize: 'lg', fontWeight: 'semibold' })}>No solves yet</h2>
+          <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>No solves yet</h2>
           <p className={css({ color: 'inkVariant', fontSize: 'sm', maxW: '60ch' })}>
             Do a solve on the Solve screen with your smart cube, or with the keyboard timer, and it shows up here. Stage splits and coaching need a smart cube solve.
           </p>
@@ -72,7 +76,6 @@ export function CoachingHistory({ solves, stages, onOpenSolve }: CoachingHistory
         </div>
       ) : (
         <>
-          <Averages solves={ordered} />
           <SolveTimes ordered={ordered} stagesBySolve={stagesBySolve} />
           <CfopSplit ordered={ordered} stagesBySolve={stagesBySolve} />
           <StageTrend ordered={ordered} stagesBySolve={stagesBySolve} />
@@ -113,7 +116,7 @@ export function CoachingHistory({ solves, stages, onOpenSolve }: CoachingHistory
                             onClick={(event) => { event.stopPropagation(); onOpenSolve(solve.id) }}
                             className={css({
                               minH: '44px', px: '2', ml: '-2', borderRadius: 'control', cursor: 'pointer', color: 'ink', fontWeight: 'semibold',
-                              _focusVisible: { outline: '2px solid', outlineColor: 'green' }
+                              _focusVisible: { outline: '3px solid', outlineColor: 'ink' }
                             })}
                           >{time}{solve.penalty === '+2' && <span className={css({ ml: '1', fontSize: 'xs', color: 'amber' })}>+2</span>}</button>
                         </td>
@@ -146,46 +149,24 @@ function Averages({ solves }: { solves: SolveRecord[] }) {
     ...AVERAGES.map((count) => ({ label: `ao${count}`, now: seconds(averageOf(solves, count)), best: seconds(bestAverageOf(solves, count)) }))
   ]
   return (
-    <Section id="averages" title="Averages" description="Current is your latest solve or the latest run of solves. Best is your personal best.">
-      <div className={cx(card, css({ overflowX: 'auto' }))}>
-        <table className={css({ display: { base: 'none', md: 'table' }, w: 'full', borderCollapse: 'collapse' })}>
-          <thead>
-            <tr className={css({ borderBottomWidth: '1px', borderColor: 'floating' })}>
-              <td className={th} />
-              {columns.map((column) => <th key={column.label} scope="col" className={th}>{column.label}</th>)}
-            </tr>
-          </thead>
-          <tbody className={mono}>
-            <tr>
-              <th scope="row" className={css(thRaw, { textAlign: 'left' })}>Current</th>
-              {columns.map((column) => <td key={column.label} className={cx(td, css({ fontSize: 'xl', color: column.now === DASH ? 'inkVariant' : 'ink' }))}>{column.now}</td>)}
-            </tr>
-            <tr className={css({ borderTopWidth: '1px', borderColor: 'floating' })}>
-              <th scope="row" className={css(thRaw, { textAlign: 'left' })}>Best</th>
-              {columns.map((column) => <td key={column.label} className={cx(td, css({ fontSize: 'md', color: column.best === DASH ? 'inkVariant' : 'green' }))}>{column.best}</td>)}
-            </tr>
-          </tbody>
-        </table>
-        <table className={css({ display: { base: 'table', md: 'none' }, w: 'full', borderCollapse: 'collapse' })}>
-          <thead>
-            <tr className={css({ borderBottomWidth: '1px', borderColor: 'floating' })}>
-              <td className={th} />
-              <th scope="col" className={th}>Current</th>
-              <th scope="col" className={th}>Best</th>
-            </tr>
-          </thead>
-          <tbody className={mono}>
+    <section aria-label="Averages" className={css({ pt: '4', overflowX: 'auto' })}>
+      <table className={css({ w: 'full', minW: { md: '44rem' }, borderCollapse: 'collapse', fontVariantNumeric: 'tabular-nums', textAlign: 'left' })}>
+        <thead>
+          <tr className={css({ display: { base: 'none', md: 'table-row' } })}>{columns.map((column) => <th key={column.label} scope="col" className={css({ fontSize: 'md', fontWeight: 'semibold', pb: '1' })}>{column.label}</th>)}</tr>
+        </thead>
+        <tbody>
+          <tr className={css({ display: { base: 'grid', md: 'table-row' }, gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', rowGap: '4' })}>
             {columns.map((column) => (
-              <tr key={column.label} className={css({ borderTopWidth: '1px', borderColor: 'floating', _first: { borderTopWidth: '0' } })}>
-                <th scope="row" className={css(thRaw, { textAlign: 'left' })}>{column.label}</th>
-                <td className={cx(td, css({ fontSize: 'lg', color: column.now === DASH ? 'inkVariant' : 'ink' }))}>{column.now}</td>
-                <td className={cx(td, css({ fontSize: 'md', color: column.best === DASH ? 'inkVariant' : 'green' }))}>{column.best}</td>
-              </tr>
+              <td key={column.label} className={css({ display: { base: 'block', md: 'table-cell' }, verticalAlign: 'top', pr: '4' })}>
+                <span className={css({ display: { base: 'block', md: 'none' }, fontSize: 'sm', fontWeight: 'semibold' })}>{column.label}</span>
+                <strong className={css({ display: 'block', fontSize: { base: '40px', md: 'clamp(40px, 4.6vw, 68px)' }, lineHeight: '1', fontWeight: 'heavy', letterSpacing: '-0.04em' })}>{column.now}</strong>
+                <span className={css({ display: 'block', pt: '1.5', fontSize: 'sm' })}>best {column.best}</span>
+              </td>
             ))}
-          </tbody>
-        </table>
-      </div>
-    </Section>
+          </tr>
+        </tbody>
+      </table>
+    </section>
   )
 }
 
@@ -204,7 +185,7 @@ function SolveTimes({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stages
   return (
     <Section id="solve-times" title="Solve times" description={`Total time split into looking and turning, over your last ${points.length} smart cube solves.`}>
       <div className={cx(card, css({ p: { base: '4', md: '6' } }))}>
-        <StageTrendChart title="Total, recognition and execution time per solve" series={[{ label: 'Total', colour: '#22c55e' }, { label: 'Recognition', colour: '#5b8bd6' }, { label: 'Execution', colour: '#e0663a' }]} points={points} />
+        <StageTrendChart title="Total, recognition and execution time per solve" series={[{ label: 'Total', colour: token.var('colors.ink') }, { label: 'Recognition', colour: token.var('colors.look') }, { label: 'Execution', colour: token.var('colors.turn') }]} points={points} />
       </div>
     </Section>
   )
@@ -224,22 +205,22 @@ function CfopSplit({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stagesB
   return (
     <Section id="split" title="Average CFOP split" description={`Your average over the last ${recent.length} smart cube solves. Goal is the same stage in your fastest ${fastest.length} of them.`}>
       <div className={cx(card, css({ p: { base: '4', md: '6' }, display: 'flex', flexDirection: 'column', gap: '5' }))}>
-        <div aria-hidden className={css({ display: 'flex', h: '3', borderRadius: 'pill', overflow: 'hidden', gap: '0.5' })}>
-          {rows.map((row) => <span key={row.key} style={{ flexGrow: row.mine ?? 0, background: row.colour }} />)}
+        <div aria-hidden className={css({ display: 'flex', h: '10', p: '5px', gap: '4px', bg: 'body', borderRadius: 'sticker' })}>
+          {rows.map((row) => <span key={row.key} className={css({ borderRadius: '8px' })} style={{ flexGrow: row.mine ?? 0, background: row.colour }} />)}
         </div>
         <ul className={css({ display: 'grid', gap: '3', gridTemplateColumns: { base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, listStyle: 'none', m: '0', p: '0' })}>
           {rows.map((row) => {
             const delta = row.mine !== undefined && row.goal !== undefined ? row.mine - row.goal : undefined
             return (
               <li key={row.key} className={css({ bg: 'surface', borderRadius: 'control', p: '4', display: 'flex', flexDirection: 'column', gap: '1.5' })}>
-                <span className={css({ display: 'flex', alignItems: 'center', gap: '1.5', fontSize: 'xs', color: 'inkVariant' })}>
-                  <span aria-hidden className={css({ w: '2.5', h: '2.5', borderRadius: 'pill' })} style={{ background: row.colour }} />
-                  {row.label}{row.mine !== undefined && total > 0 ? ` · ${Math.round((row.mine / total) * 100)}%` : ''}
+                <span className={css({ display: 'flex', alignItems: 'center', gap: '2', fontSize: 'sm', fontWeight: 'semibold' })}>
+                  <StageKey colour={row.colour} />
+                  {row.label}{row.mine !== undefined && total > 0 ? `, ${Math.round((row.mine / total) * 100)}%` : ''}
                 </span>
-                <span className={cx(mono, css({ fontSize: '2xl', fontWeight: 'semibold' }))}>{seconds(row.mine)}</span>
-                <span className={cx(mono, css({ fontSize: 'xs', color: 'inkVariant' }))}>
+                <span className={cx(mono, css({ fontSize: '2xl', lineHeight: '1.1', fontWeight: 'heavy' }))}>{seconds(row.mine)}</span>
+                <span className={cx(mono, css({ fontSize: 'sm', color: 'inkVariant' }))}>
                   Goal {seconds(row.goal)}
-                  {delta !== undefined && <span className={css({ ml: '1.5', color: delta > 50 ? 'error' : 'green' })}>{delta > 50 ? `+${seconds(delta)}` : 'on goal'}</span>}
+                  {delta !== undefined && <span className={css({ ml: '1.5', color: delta > 50 ? 'error' : 'good' })}>{delta > 50 ? `+${seconds(delta)}` : 'on goal'}</span>}
                 </span>
               </li>
             )
@@ -270,7 +251,7 @@ function TurnSpeed({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stagesB
   return (
     <Section id="tps" title="Turn speed" description="Turns per second over the whole solve, and while actually turning (pauses and recognition removed).">
       <div className={cx(card, css({ p: { base: '4', md: '6' } }))}>
-        <StageTrendChart title="Turns per second per solve" suffix=" tps" higherIsBetter series={[{ label: 'Overall', colour: '#22c55e' }, { label: 'While turning', colour: '#e0663a' }]} points={points} />
+        <StageTrendChart title="Turns per second per solve" suffix=" tps" higherIsBetter series={[{ label: 'Overall', colour: token.var('colors.ink') }, { label: 'While turning', colour: token.var('colors.turn') }]} points={points} />
       </div>
     </Section>
   )
@@ -293,7 +274,7 @@ function StageTrend({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stages
         </p>
       ) : (
         <div className={cx(card, css({ p: { base: '4', md: '6' } }))}>
-          <StageTrendChart title="Time per CFOP stage across recent solves" series={STAGES.map(({ label, colour }) => ({ label, colour }))} points={points} />
+          <StageTrendChart title="Time per CFOP stage across recent solves" series={STAGES.map(({ label, line }) => ({ label, colour: line }))} points={points} />
         </div>
       )}
     </Section>
@@ -331,10 +312,10 @@ function Coaching({ insights }: { insights: Insight[] }) {
                     <ol className={css({ display: 'flex', flexDirection: 'column', gap: '2', listStyle: 'none', m: '0', p: '0' })}>
                       {plan.blocks.map((block, order) => (
                         <li key={block.label} className={css({ display: 'grid', gridTemplateColumns: '1.5rem 1fr', gap: '2', fontSize: 'sm', md: { gridTemplateColumns: '1.5rem 1fr auto auto', gap: '4' } })}>
-                          <span className={cx(mono, css({ color: 'green' }))}>{order + 1}</span>
+                          <span className={cx(mono, css({ color: 'good' }))}>{order + 1}</span>
                           <span>{block.label}</span>
                           <span className={cx(mono, css({ color: 'inkVariant', fontSize: 'xs', gridColumn: { base: '2', md: 'auto' } }))}>{block.dose}</span>
-                          <span className={cx(mono, css({ color: 'green', fontSize: 'xs', gridColumn: { base: '2', md: 'auto' } }))}>{block.target}</span>
+                          <span className={cx(mono, css({ color: 'good', fontSize: 'xs', gridColumn: { base: '2', md: 'auto' } }))}>{block.target}</span>
                         </li>
                       ))}
                     </ol>

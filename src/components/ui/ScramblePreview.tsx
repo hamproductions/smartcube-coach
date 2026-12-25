@@ -34,7 +34,7 @@ export function ScramblePreview({ scramble, cellPx = 14, view = 'net', stickerin
     const cells: Array<{ key: string; x: number; y: number; w: number; h: number; color: string }> = []
 
     const U_COLOUR = diagram.stickers.find((entry) => entry.face === U_FACE && entry.row === 1 && entry.col === 1)?.color
-    const DIM = '#3f3f46'
+    const DIM = '#40444d'
     const paint = (colour: string, isTop: boolean) => {
       if (stickering === 'full') return colour
       // Side stickers that face out ARE the recognition cue: Sune and Antisune share a

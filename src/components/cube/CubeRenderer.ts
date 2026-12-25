@@ -117,13 +117,15 @@ export class CubeRenderer {
 
     const environment = new THREE.PMREMGenerator(this.renderer)
     this.scene.environment = environment.fromScene(new RoomEnvironment(), 0.04).texture
-    this.scene.environmentIntensity = 0.35
+    this.scene.environmentIntensity = 0.45
     environment.dispose()
     const key = new THREE.DirectionalLight(0xffffff, 1.4)
     key.position.set(3, 8, 6)
     const fill = new THREE.DirectionalLight(0xffffff, 0.5)
     fill.position.set(-6, 2, 4)
-    this.scene.add(key, fill, new THREE.AmbientLight(0xffffff, 0.25))
+    const side = new THREE.DirectionalLight(0xffffff, 1.5)
+    side.position.set(9, 1, 1)
+    this.scene.add(key, fill, side, new THREE.AmbientLight(0xffffff, 0.35))
 
     this.frameCamera()
 

@@ -1,7 +1,7 @@
 import { createId } from '../../../domain/ids'
 import type { AttemptProtocol, TrainerAttempt, TrainerFamily } from '../../../domain/models'
 
-export type AnswerInput = 'pointer' | 'keyboard'
+export type AnswerInput = 'pointer' | 'keyboard' | 'smart-cube'
 
 export type AttemptTiming = { input: AnswerInput; startedAt: number; answerOpenedAt: number; endedAt: number }
 

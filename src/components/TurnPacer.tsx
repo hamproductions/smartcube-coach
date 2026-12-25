@@ -2,20 +2,32 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { css } from 'styled-system/css'
 import { Metronome, bpmToIntervalMs } from '../domain/tools/metronome'
 import { subscribeResolvedMoves } from '../device/CubeConnection'
+import { useCubeOn, useCubeTurns } from '../device/cubeRemote'
 import { Button } from './ui/Button'
+import { Cue } from './ui/CubeCue'
+import { Stage, big, row, say } from './train/Stage'
 
 const PRESETS = [1, 1.5, 2, 2.5, 3, 4, 5, 6].map((tps) => tps * 60)
 
 const chip = css({
-  display: 'inline-flex', alignItems: 'center', gap: '1', px: '3', minH: '11', borderRadius: 'control', flexShrink: '0',
-  borderWidth: '1px', borderColor: 'floating', bg: 'transparent', color: 'inkVariant', cursor: 'pointer', fontFamily: 'mono', fontSize: 'sm',
-  _hover: { color: 'ink', borderColor: 'outline' }, _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' },
-  '&[aria-pressed=true]': { bg: 'floating', color: 'ink', borderColor: 'green' }
+  minH: '48px', px: '4', borderRadius: '9px', flexShrink: '0', bg: 'key', color: 'onBodyDim', cursor: 'pointer', fontSize: 'md', fontWeight: 'semibold', fontVariantNumeric: 'tabular-nums',
+  _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' },
+  '&[aria-pressed=true]': { bg: 'face', color: 'onFace' }
 })
+
+const RATE_KEY = 'pacer:bpm'
+const STILL_MS = 4000
+
+function storedRate() {
+  try {
+    const value = Number(window.localStorage.getItem(RATE_KEY))
+    return PRESETS.includes(value) ? value : 60
+  } catch { return 60 }
+}
 
 export function TurnPacer() {
   const metronome = useRef<Metronome>(undefined)
-  const [bpm, setBpm] = useState(60)
+  const [bpm, setBpm] = useState(storedRate)
   const [running, setRunning] = useState(false)
   const [sound, setSound] = useState(false)
   const [beat, setBeat] = useState(0)
@@ -40,9 +52,16 @@ export function TurnPacer() {
     return () => clearInterval(timer)
   }, [running, bpm])
 
+  const lastTurn = useRef(0)
   useEffect(() => subscribeResolvedMoves(() => {
+    lastTurn.current = performance.now()
     setTurns((existing) => [...existing, performance.now()].slice(-60))
   }), [])
+
+  const chooseRate = (next: number) => {
+    setBpm(next)
+    try { window.localStorage.setItem(RATE_KEY, String(next)) } catch { return }
+  }
 
   const toggle = useCallback(() => {
     setRunning((value) => {
@@ -52,6 +71,15 @@ export function TurnPacer() {
       return true
     })
   }, [])
+
+  const cube = useCubeOn()
+  const byCube = useRef(false)
+  useCubeTurns(cube && !running, () => { byCube.current = true; toggle() })
+  useEffect(() => {
+    if (!running) { byCube.current = false; return }
+    const timer = setInterval(() => { if (byCube.current && performance.now() - lastTurn.current > STILL_MS) toggle() }, 500)
+    return () => clearInterval(timer)
+  }, [running, toggle])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -71,52 +99,43 @@ export function TurnPacer() {
   const actualTps = recent.length > 1 ? (recent.length - 1) / ((recent[recent.length - 1] - recent[0]) / 1000) : undefined
 
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', gap: '8', alignItems: 'center', py: { base: '2', md: '6' } })}>
-      <div role="group" aria-label="Rate" className={css({ display: 'flex', gap: '2', overflowX: 'auto', maxW: 'full', pb: '1' })}>
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
+      <div role="group" aria-label="Rate" className={css({ alignSelf: 'flex-start', display: 'flex', gap: '3px', p: '4px', bg: 'body', borderRadius: 'sticker', overflowX: 'auto', maxW: 'full' })}>
         {PRESETS.map((preset) => (
-          <button key={preset} type="button" className={chip} aria-pressed={preset === bpm} onClick={() => setBpm(preset)}>
-            {(preset / 60).toFixed(1)}<span className={css({ fontSize: 'xs', color: 'inkVariant' })}>TPS</span>
-          </button>
+          <button key={preset} type="button" className={chip} aria-pressed={preset === bpm} onClick={() => chooseRate(preset)}>{(preset / 60).toFixed(1)} TPS</button>
         ))}
       </div>
 
-      <div aria-hidden className={css({ position: 'relative', w: { base: '10rem', md: '13rem' }, h: { base: '10rem', md: '13rem' }, display: 'grid', placeItems: 'center' })}>
-        <span
-          key={beat}
-          className={css({
-            position: 'absolute', inset: '0', borderRadius: 'pill', borderWidth: '2px', borderColor: running ? 'green' : 'floating',
-            animation: running ? 'pacerPulse 360ms ease-out' : 'none', _motionReduce: { animation: 'none' }
-          })}
-        />
-        <span className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1' })}>
-          <strong className={css({ fontFamily: 'mono', fontSize: { base: '48px', md: '64px' }, fontWeight: 'semibold', lineHeight: '1', fontVariantNumeric: 'tabular-nums' })}>{(bpm / 60).toFixed(1)}</strong>
-          <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>turns per second</span>
-        </span>
-      </div>
-
-      <p className={css({ fontFamily: 'mono', fontSize: 'sm', color: 'inkVariant' })}>{(60_000 / interval).toFixed(0)} beats per minute · {Math.round(interval)} ms apart</p>
-
-      <div className={css({ display: 'flex', gap: '3', flexWrap: 'wrap', justifyContent: 'center' })}>
-        <Button variant="solid" onClick={toggle}>{running ? 'Stop pacer' : 'Start pacer'} <kbd className={css({ fontFamily: 'mono', fontSize: 'xs', opacity: '0.7' })}>Space</kbd></Button>
-        <Button variant="outline" aria-pressed={sound} onClick={() => setSound((value) => !value)}>{sound ? 'Sound on' : 'Sound off'}</Button>
-      </div>
-
-      <section aria-label="Your turning" className={css({ display: 'flex', gap: '10', justifyContent: 'center', borderTopWidth: '1px', borderColor: 'floating', pt: '6', w: 'full', maxW: '32rem' })}>
-        <Stat title="Your rate, last 10 s" value={actualTps === undefined ? '–' : `${actualTps.toFixed(1)} TPS`} />
-        <Stat title="Turns on the beat" value={recent.length ? `${Math.round((onBeat / recent.length) * 100)}%` : '–'} />
-      </section>
-      <p className={css({ fontSize: 'sm', color: 'inkVariant', textAlign: 'center', maxW: '36rem' })}>
-        Set it just under your current rate and land every turn on a beat. With the smart cube connected, your rate and how many turns land on the beat show above.
-      </p>
+      <Stage label="Pacer" tone={running ? 'turn' : 'calm'} cube={(
+        <div aria-hidden className={css({ position: 'relative', w: { base: '12rem', md: '20rem' }, aspectRatio: '1', display: 'grid', placeItems: 'center' })}>
+          <span
+            key={beat}
+            className={css({ position: 'absolute', inset: '0', borderRadius: '18%', bg: 'body', animation: running ? 'pacerPulse 360ms ease-out' : 'none', _motionReduce: { animation: 'none' } })}
+          />
+          <strong className={css({ position: 'relative', color: running ? 'cube.d' : 'onBody', fontSize: { base: '80px', md: '136px' }, fontWeight: 'heavy', lineHeight: '1', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' })}>{(bpm / 60).toFixed(1)}</strong>
+        </div>
+      )}>
+        <h2 className={big}>{running ? 'One turn per beat.' : 'Never miss the beat.'}</h2>
+        <p className={say}>{cube ? (running ? 'Stop turning and the beat stops too.' : 'Start turning and the beat starts with you. Too fast to keep up? Take a slower one.') : 'Set it just under your current rate and land every turn on a beat.'}</p>
+        <p className={css({ fontSize: 'sm', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>{(60_000 / interval).toFixed(0)} beats per minute, {Math.round(interval)} ms apart</p>
+        <div className={row}>
+          <Button variant="solid" onClick={toggle}>{running ? 'Stop pacer' : <>Start pacer <Cue hotkey="Space" /></>}</Button>
+          <Button aria-pressed={sound} onClick={() => setSound((value) => !value)}>{sound ? 'Sound on' : 'Sound off'}</Button>
+        </div>
+        <section aria-label="Your turning" className={css({ display: 'flex', flexWrap: 'wrap', columnGap: '10', rowGap: '4', pt: '2' })}>
+          <Stat title="Your rate, last 10 s" value={actualTps === undefined ? '–' : `${actualTps.toFixed(1)} TPS`} />
+          <Stat title="Turns on the beat" value={recent.length ? `${Math.round((onBeat / recent.length) * 100)}%` : '–'} />
+        </section>
+      </Stage>
     </div>
   )
 }
 
 function Stat({ title, value }: { title: string; value: string }) {
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1' })}>
-      <span className={css({ fontSize: 'xs', color: 'inkVariant' })}>{title}</span>
-      <strong className={css({ fontFamily: 'mono', fontSize: 'xl', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums' })}>{value}</strong>
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '0.5' })}>
+      <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{title}</span>
+      <strong className={css({ fontSize: '2xl', lineHeight: '1.1', fontWeight: 'heavy', fontVariantNumeric: 'tabular-nums' })}>{value}</strong>
     </div>
   )
 }

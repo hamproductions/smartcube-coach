@@ -6,7 +6,7 @@ import type { Verdict } from './LookaheadDrill'
 import { PositionPicker } from './Choices'
 import { CORNER_LAYERS, EDGE_LAYERS } from './positions'
 
-const stepStyle = css.raw({ fontSize: 'sm', color: 'inkVariant' })
+const stepStyle = css.raw({ fontSize: 'md', color: 'inkVariant' })
 const currentStepStyle = css.raw({ color: 'ink', fontWeight: 'semibold' })
 
 export function PairPicker({ active, expected, verdict, onAnswer }: { active: boolean; expected: string; verdict?: Verdict; onAnswer: (answer: string, input: AnswerInput) => void }) {
@@ -42,12 +42,12 @@ export function PairPicker({ active, expected, verdict, onAnswer }: { active: bo
   return (
     <div className={css({ display: 'grid', gap: '3' })}>
       <div className={css({ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '3', minH: 'touch' })}>
-        <span className={css(stepStyle, !corner ? currentStepStyle : undefined)}>1. Corner{corner ? <strong className={css({ fontFamily: 'mono', color: 'green', ml: '1.5' })}>{corner}</strong> : null}</span>
+        <span className={css(stepStyle, !corner ? currentStepStyle : undefined)}>1. Corner{corner ? <strong className={css({ fontFamily: 'mono', ml: '1.5' })}>{corner}</strong> : null}</span>
         <span className={css(stepStyle, corner ? currentStepStyle : undefined)}>2. Edge</span>
-        {corner ? <Button variant="ghost" onClick={() => setCorner(undefined)} aria-label="Change corner">Change <kbd className={css({ fontFamily: 'mono', fontSize: 'xs', opacity: '0.7', display: { base: 'none', md: 'inline' } })}>Backspace</kbd></Button> : null}
+        {corner ? <Button variant="ghost" onClick={() => setCorner(undefined)} aria-label="Change corner">Change</Button> : null}
       </div>
       {corner
-        ? <PositionPicker label="Edge position" layers={EDGE_LAYERS} active={active} onPick={pickEdge} />
+        ? <PositionPicker quick label="Edge position" layers={EDGE_LAYERS} active={active} onPick={pickEdge} />
         : <PositionPicker label="Corner position" layers={CORNER_LAYERS} active={active} onPick={pickCorner} />}
     </div>
   )

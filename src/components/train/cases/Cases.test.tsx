@@ -25,11 +25,11 @@ describe('Algorithm cases trainer', () => {
     await user.click(screen.getByRole('button', { name: /^All subsets 21$/ }))
     expect(screen.getByRole('heading', { name: 'Choose which cases to drill' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^All cases 21$/ }))
-    expect(screen.getByRole('button', { name: /^Start session · 21 cases/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Start session, 21 cases/ })).toBeEnabled()
     unmount()
 
     renderWithCube(<CasesTrainer />)
-    expect(await screen.findByRole('button', { name: /^Start session · 21 cases/ }, { timeout: 20_000 })).toBeEnabled()
+    expect(await screen.findByRole('button', { name: /^Start session, 21 cases/ }, { timeout: 20_000 })).toBeEnabled()
     expect(screen.getByRole('button', { name: /^Set PLL/ })).toBeInTheDocument()
   }, 60_000)
 
@@ -139,7 +139,7 @@ describe('Algorithm cases trainer', () => {
     await user.click(screen.getByRole('button', { name: /^OLL 27 Sune,/ }))
     await user.click(screen.getByRole('button', { name: /^Practice selected \(1\)/ }))
 
-    expect(await screen.findByRole('heading', { name: 'Turn this from where your cube is' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Set it up from where your cube is' })).toBeInTheDocument()
     const puzzle = await puzzles['3x3x3'].kpuzzle()
     const sune = (await repositories.algorithms.all()).find((record) => record.name === 'OLL 27 Sune')!
     const display = caseDisplay(puzzle, sune)

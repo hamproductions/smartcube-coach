@@ -57,11 +57,11 @@ export function schemeFor(top: StickerColor, front: StickerColor): ColorScheme |
 }
 
 export const HEX: Record<StickerColor, string> = {
-  white: '#f7f9fc', yellow: '#ffd500', red: '#b90000',
-  orange: '#ff5900', green: '#009b48', blue: '#0051ba'
+  white: '#ffffff', yellow: '#ffd500', red: '#d1202a',
+  orange: '#ff7a1f', green: '#12b65a', blue: '#0b5bd3'
 }
 
-const UNORIENTED = '#3f3f46'
+const UNORIENTED = '#40444d'
 
 /** Facelet string order is Kociemba's: U R F D L B, nine per face, row major. */
 const FACE_OFFSET = { U: 0, R: 9, F: 18, D: 27, L: 36, B: 45 } as const
@@ -127,7 +127,7 @@ export function LastLayerDiagram({
   const origin = tab + gap * 2
 
   const cell = (x: number, y: number, w: number, h: number, fill: string, key: string) => (
-    <rect key={key} x={x} y={y} width={w} height={h} rx={unit * 0.12} fill={fill} stroke="#09090b" strokeWidth={gap} />
+    <rect key={key} x={x} y={y} width={w} height={h} rx={unit * 0.12} fill={fill} stroke="#101114" strokeWidth={gap} />
   )
 
   const squares = []

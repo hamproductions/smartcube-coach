@@ -37,7 +37,7 @@ export function SessionStrip({ results }: { results: SessionResult[] }) {
               aria-label={`${result.success ? 'Right' : 'Wrong'} in ${(result.ms / 1000).toFixed(2)} seconds`}
               className={cx(
                 css({ fontFamily: 'mono', fontSize: 'xs', fontVariantNumeric: 'tabular-nums', px: '1.5', py: '0.5', borderRadius: 'control', borderWidth: '1px' }),
-                result.success ? css({ borderColor: 'green', color: 'green' }) : css({ borderColor: 'error', color: 'error' })
+                result.success ? css({ borderColor: 'good', color: 'good' }) : css({ borderColor: 'error', color: 'error' })
               )}
             >
               {(result.ms / 1000).toFixed(1)}

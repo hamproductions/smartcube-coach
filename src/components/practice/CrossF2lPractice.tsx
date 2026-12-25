@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
-import { css } from 'styled-system/css'
+import { css, cx } from 'styled-system/css'
 import { clearPlanHandoff, readPlanHandoff } from '../../coaching/handoff'
 import { Button } from '../ui/Button'
 import { Cube3D } from '../solve/Cube3D'
@@ -25,6 +25,9 @@ import { defaultPreferences, readPreferences } from '../../storage/preferences'
 import { clearAttempts, patchAttempt, readAttempts, readGoal, saveAttempt, writeGoal } from '../../storage/practiceAttempts'
 import { bluetoothSource } from '../../device/sources'
 import { useRoutedScramble } from '../train/useRoutedScramble'
+import { Stage, clock, cubeBox, row, say } from '../train/Stage'
+import { Moves } from '../ui/Moves'
+import { card } from '../ui/Page'
 
 const DASH = '–'
 const seconds = (ms: number) => (ms / 1000).toFixed(2)
@@ -32,13 +35,12 @@ const colourName = (colour: string) => colour[0].toUpperCase() + colour.slice(1)
 
 const keyboardMoves: Record<string, string> = { u: 'U', r: 'R', f: 'F', d: 'D', l: 'L', b: 'B' }
 
-const label = css({ fontSize: 'xs', color: 'inkVariant' })
+const label = css({ fontSize: 'sm', color: 'inkVariant' })
 const chip = css({
-  display: 'inline-flex', alignItems: 'center', gap: '2', px: '3', minH: '44px', borderRadius: 'control',
-  borderWidth: '1px', borderColor: 'floating', bg: 'transparent', color: 'inkVariant', cursor: 'pointer',
-  fontSize: 'sm', whiteSpace: 'nowrap', flexShrink: '0', _hover: { color: 'ink', borderColor: 'outline' },
-  _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' },
-  '&[aria-pressed=true]': { bg: 'floating', color: 'ink', borderColor: 'green' }
+  minH: '44px', px: '4', borderRadius: '9px', bg: 'key', color: 'onBodyDim', cursor: 'pointer',
+  fontSize: 'sm', fontWeight: 'semibold', whiteSpace: 'nowrap', flexShrink: '0', _hover: { color: 'onBody' },
+  _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' },
+  '&[aria-pressed=true]': { bg: 'face', color: 'onFace' }
 })
 
 export function CrossF2lPractice() {
@@ -220,69 +222,56 @@ export function CrossF2lPractice() {
         : scramble?.offTrack ? 'Off the scramble. Undo the last turn, or get a new scramble from where your cube is.'
           : 'Turn this scramble on your cube.'
 
+  const live = state.phase === 'ready' || state.phase === 'solving'
+  const lost = Boolean(scramble?.offTrack) && !live
   return (
-    <div className={css({ display: 'grid', gap: '8', gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) 20rem' }, alignItems: 'start' })}>
-      <section aria-label="Attempt" className={css({ display: 'flex', flexDirection: 'column', gap: '6', minW: '0' })}>
-          <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3' })}>
-          <div role="group" aria-label="Goal" className={css({ display: 'flex', flexWrap: { base: 'nowrap', md: 'wrap' }, overflowX: 'auto', gap: '2', pb: { base: '1', md: '0' }, maxW: 'full' })}>
-            {[0, 1, 2, 3, 4].map((pairs) => (
-              <button key={pairs} type="button" className={chip} aria-pressed={goal.pairs === pairs} onClick={() => chooseGoal({ ...goal, pairs })}>
-                {goalLabel(pairs)}
-              </button>
-            ))}
-          </div>
-          <label className={css({ display: 'flex', alignItems: 'center', gap: '2', fontSize: 'sm', color: 'inkVariant' })}>
-            Cross colour
-            <select
-              aria-label="Cross colour"
-              value={goal.face}
-              onChange={(event) => chooseGoal({ ...goal, face: event.target.value as Face | 'any' })}
-              className={css({ minH: '44px', px: '3', borderRadius: 'control', bg: 'container', color: 'ink', borderWidth: '1px', borderColor: 'floating', fontSize: 'sm', _focusVisible: { outline: '2px solid', outlineColor: 'green' } })}
-            >
-              <option value="any">Any colour</option>
-              {faces.map((face: Face) => <option key={face} value={face}>{colourName(scheme[face])}</option>)}
-            </select>
-          </label>
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
+      <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4' })}>
+        <div role="group" aria-label="Goal" className={css({ display: 'flex', overflowX: 'auto', gap: '3px', p: '4px', bg: 'body', borderRadius: 'sticker', maxW: 'full' })}>
+          {[0, 1, 2, 3, 4].map((pairs) => (
+            <button key={pairs} type="button" className={chip} aria-pressed={goal.pairs === pairs} onClick={() => chooseGoal({ ...goal, pairs })}>{goalLabel(pairs)}</button>
+          ))}
         </div>
+        <label className={css({ display: 'flex', alignItems: 'center', gap: '2', fontSize: 'sm', fontWeight: 'medium' })}>
+          Cross colour
+          <select
+            aria-label="Cross colour"
+            value={goal.face}
+            onChange={(event) => chooseGoal({ ...goal, face: event.target.value as Face | 'any' })}
+            className={css({ minH: '48px', px: '3', borderRadius: 'control', bg: 'container', color: 'ink', fontSize: 'sm', _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}
+          >
+            <option value="any">Any colour</option>
+            {faces.map((face: Face) => <option key={face} value={face}>{colourName(scheme[face])}</option>)}
+          </select>
+        </label>
+      </div>
 
-        <div className={css({ display: 'flex', flexDirection: 'column', gap: '3', p: { base: '4', md: '6' }, borderRadius: 'card', bg: 'container', borderWidth: '1px', borderColor: 'floating' })}>
-          <div className={css({ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '3' })}>
-            <span className={label}>Scramble</span>
-            <button type="button" onClick={() => { dispatch({ type: 'unready' }); void generate() }} className={css({ display: 'inline-flex', alignItems: 'center', minH: '44px', fontSize: 'sm', color: 'green', cursor: 'pointer', _hover: { textDecoration: 'underline' }, _focusVisible: { outline: '2px solid', outlineColor: 'green' } })}>New scramble</button>
-          </div>
-          <p aria-label="Scramble moves" className={css({ fontFamily: 'mono', fontSize: { base: '20px', md: '26px' }, lineHeight: '1.5', display: 'flex', flexWrap: 'wrap', columnGap: '2', minH: '10' })}>
-            {!scramble && <span className={css({ color: 'inkVariant', fontSize: 'md' })}>Working out a scramble from where your cube is…</span>}
-            {scramble?.moves.map((move, index) => {
-              const scrambling = state.phase === 'scrambling' || state.phase === 'done'
-              const done = !scrambling || index < scramble.done
-              const next = scrambling && !scramble.offTrack && index === scramble.done
-              return (
-                <span key={`${move}-${index}`} data-state={done ? 'done' : next ? 'next' : 'pending'} className={css({ px: '1', borderRadius: 'control', borderWidth: '1px', borderColor: next ? 'green' : 'transparent', bg: next ? 'rgba(34,197,94,0.14)' : 'transparent', color: next ? 'green' : 'ink', opacity: done ? '0.35' : '1' })}>{move}</span>
-              )
-            })}
-          </p>
-          <p role="status" className={css({ fontSize: 'sm', color: scramble?.offTrack && state.phase === 'scrambling' ? 'amber' : 'inkVariant' })}>{notice ?? status}</p>
+      <Stage label="Attempt" tone={live ? 'turn' : 'calm'} cube={<div className={cubeBox}><Cube3D gyro viewRotation={viewRotation} setupAlg={displayAlg} /></div>}>
+        <div className={css({ minH: '3rem' })}>
+          {scramble
+            ? <Moves label="Scramble moves" moves={scramble.moves} done={scramble.done} offTrack={lost} faded={live} align="flex-start" size={{ base: '22px', md: '34px' }} />
+            : <span className={say}>Working out a scramble from where your cube is.</span>}
         </div>
-
-        <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'end', gap: '6' })}>
-          <div className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
-            <span className={label}>Time</span>
-            <strong
-              data-testid="practice-clock"
-              className={css({ fontFamily: 'mono', fontSize: { base: '64px', md: '96px' }, fontWeight: 'semibold', lineHeight: '0.9', letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums', color: state.phase === 'done' ? 'green' : 'ink' })}
-            >{seconds(elapsedMs)}</strong>
-            {state.phase === 'ready' && <span className={css({ fontFamily: 'mono', fontSize: 'sm', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>Inspecting {Math.floor(inspectionMs / 1000)}s</span>}
-          </div>
-          <div className={css({ display: 'flex', gap: '2', flexWrap: 'wrap', pb: '2' })}>
-            {state.phase === 'ready' && <Button variant="outline" onClick={() => dispatch({ type: 'unready' })}>Back to scrambling</Button>}
-            {state.phase === 'solving' && <Button variant="outline" onClick={() => dispatch({ type: 'unready' })}>Abort</Button>}
-          </div>
+        <p role="status" className={lost ? css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'semibold' }) : say}>{notice ?? status}</p>
+        <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '5' })}>
+          <strong data-testid="practice-clock" className={clock}>{seconds(elapsedMs)}</strong>
+          {state.phase === 'ready' && <span className={css({ fontSize: 'lg', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums' })}>Inspecting {Math.floor(inspectionMs / 1000)}s</span>}
         </div>
+        <div className={row}>
+          {!connected && <Button variant="solid" onClick={() => { void cube.connect(bluetoothSource({ requestInitialState: true })).catch((error: unknown) => cube.setStatus(error instanceof Error ? error.message : 'Could not connect to a cube')) }}>Connect cube</Button>}
+          {!connected && <Button aria-pressed={keyboardCube} onClick={() => setKeyboardCube((value) => !value)}>{keyboardCube ? 'Keyboard cube on' : 'Keyboard cube'}</Button>}
+          {!live && <Button onClick={() => { dispatch({ type: 'unready' }); void generate() }}>New scramble</Button>}
+          {state.phase === 'ready' && <Button onClick={() => dispatch({ type: 'unready' })}>Back to scrambling</Button>}
+          {state.phase === 'solving' && <Button onClick={() => dispatch({ type: 'unready' })}>Abort</Button>}
+        </div>
+        {!connected && <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>{tracking ? 'Keyboard cube on: u r f d l b turn a face, Shift for counter-clockwise.' : 'Connect your smart cube, or use the keyboard cube.'}</p>}
+      </Stage>
 
+      <div className={css({ display: 'grid', gap: '5', gridTemplateColumns: { base: 'minmax(0, 1fr)', xl: 'minmax(0, 1fr) minmax(0, 1fr)' }, alignItems: 'start' })}>
         {lastResult && (
-          <section aria-label="Last attempt" className={css({ display: 'flex', flexDirection: 'column', gap: '4', pt: '5', borderTopWidth: '1px', borderColor: 'floating' })}>
-            <h2 className={css({ fontSize: 'sm', fontWeight: 'semibold' })}>{goalLabel(lastResult.pairs)} on {colourName(scheme[lastResult.face])}</h2>
-            <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '8' })}>
+          <section aria-label="Last attempt" className={cx(card, css({ p: { base: '4', md: '6' }, display: 'flex', flexDirection: 'column', gap: '5' }))}>
+            <h2 className={css({ fontSize: 'lg', fontWeight: 'bold' })}>{goalLabel(lastResult.pairs)} on {colourName(scheme[lastResult.face])}</h2>
+            <div className={css({ display: 'flex', flexWrap: 'wrap', columnGap: '8', rowGap: '4' })}>
               <Metric title="Time" value={seconds(lastResult.durationMs)} />
               <Metric title="Turns" value={String(lastResult.turns)} />
               <Metric title="TPS" value={lastResult.durationMs > 0 ? (lastResult.turns / (lastResult.durationMs / 1000)).toFixed(2) : DASH} />
@@ -290,33 +279,17 @@ export function CrossF2lPractice() {
               <Metric title="Pairs" value={lastResult.slots.length ? lastResult.slots.join(' ') : DASH} />
               <Metric
                 title="Shortest cross"
-                value={lastResult.bestCross ? `${lastResult.bestCross.turns} turn${lastResult.bestCross.turns === 1 ? '' : 's'}` : '…'}
+                value={lastResult.bestCross ? `${lastResult.bestCross.turns} turn${lastResult.bestCross.turns === 1 ? '' : 's'}` : DASH}
                 note={lastResult.bestCross ? `on ${colourName(scheme[lastResult.bestCross.face])}` : undefined}
               />
             </div>
-            <p aria-label="Your moves" className={css({ fontFamily: 'mono', fontSize: 'sm', color: 'inkVariant', wordBreak: 'break-word' })}>{lastResult.moves.join(' ')}</p>
+            <p aria-label="Your moves" className={css({ fontSize: 'md', wordSpacing: '0.15em', color: 'inkVariant', overflowWrap: 'anywhere' })}>{lastResult.moves.join(' ')}</p>
           </section>
         )}
-      </section>
 
-      <aside aria-label="Cube and session" className={css({ display: 'flex', flexDirection: 'column', gap: '6', order: { base: '-1', lg: '0' } })}>
-        <div className={css({ display: 'grid', placeItems: 'center', aspectRatio: '1', w: 'full', maxW: { base: '13rem', lg: '20rem' }, mx: 'auto' })}>
-          <Cube3D gyro viewRotation={viewRotation} setupAlg={displayAlg} />
-        </div>
-
-        {!connected && (
-          <div className={css({ display: 'flex', flexDirection: 'column', gap: '3', p: '4', borderWidth: '1px', borderColor: 'floating', borderRadius: 'card' })}>
-            <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>{tracking ? 'Keyboard cube on: u r f d l b turn a face, Shift for counter-clockwise.' : 'Connect your smart cube, or use the keyboard cube.'}</p>
-            <div className={css({ display: 'flex', gap: '2', flexWrap: 'wrap' })}>
-              <Button variant="solid" onClick={() => { void cube.connect(bluetoothSource({ requestInitialState: true })).catch((error: unknown) => cube.setStatus(error instanceof Error ? error.message : 'Could not connect to a cube')) }}>Connect cube</Button>
-              <Button variant="outline" aria-pressed={keyboardCube} onClick={() => setKeyboardCube((value) => !value)}>{keyboardCube ? 'Keyboard cube on' : 'Keyboard cube'}</Button>
-            </div>
-          </div>
-        )}
-
-        <section aria-label="Session" className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}>
+        <section aria-label="Session" className={cx(card, css({ p: { base: '4', md: '6' }, display: 'flex', flexDirection: 'column', gap: '4' }))}>
           <div className={css({ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' })}>
-            <h2 className={css({ fontSize: 'sm', fontWeight: 'semibold' })}>{goalLabel(goal.pairs)} · {scoped.length} attempt{scoped.length === 1 ? '' : 's'}</h2>
+            <h2 className={css({ fontSize: 'lg', fontWeight: 'bold' })}>{goalLabel(goal.pairs)}, {scoped.length} attempt{scoped.length === 1 ? '' : 's'}</h2>
             {attempts.length > 0 && <button type="button" className={css({ display: 'inline-flex', alignItems: 'center', minH: '44px', fontSize: 'xs', color: 'inkVariant', cursor: 'pointer', _hover: { color: 'ink' } })} onClick={() => { setAttempts([]); void clearAttempts().catch(() => undefined) }}>Clear history</button>}
           </div>
           <div className={css({ display: 'flex', gap: '6' })}>
@@ -354,7 +327,7 @@ export function CrossF2lPractice() {
             <button type="button" className={css({ display: 'inline-flex', alignItems: 'center', minH: '44px', textDecoration: 'underline', color: 'ink', cursor: 'pointer' })} onClick={() => { void resetTrackedCubeToSolved() }}>reset tracking</button>.
           </p>
         </section>
-      </aside>
+      </div>
     </div>
   )
 }
@@ -363,7 +336,7 @@ function Metric({ title, value, note }: { title: string; value: string; note?: s
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
       <span className={label}>{title}</span>
-      <strong className={css({ fontFamily: 'mono', fontSize: 'xl', fontWeight: 'medium', lineHeight: '1', fontVariantNumeric: 'tabular-nums' })}>{value}</strong>
+      <strong className={css({ fontSize: 'xl', fontWeight: 'bold', lineHeight: '1.1', fontVariantNumeric: 'tabular-nums' })}>{value}</strong>
       {note ? <small className={css({ fontSize: 'xs', color: 'inkVariant' })}>{note}</small> : null}
     </div>
   )

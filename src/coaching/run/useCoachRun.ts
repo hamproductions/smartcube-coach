@@ -4,8 +4,10 @@ import { subscribeResolvedMoves, subscribeTrackerReset, suspendSolveCapture, tra
 import { subscribeSolveRecorded } from '../../device/recordCapture'
 import { heldFrame, optimalCrossFrom } from '../../domain/crossPlan'
 import { patternToPlayerAlg } from '../../domain/cubedex/scramble'
-import type { AlgorithmRecord } from '../../domain/models'
+import type { AlgorithmRecord, TrainerAttempt } from '../../domain/models'
 import { repositories } from '../../storage/database'
+import type { CoachData } from '../compose'
+import { median, paceTarget, readPace } from '../form'
 import { RunEngine, type RunState } from './engine'
 import { saveRun, type SavedRun } from './savedRun'
 import { mixingTurns } from './setups'
@@ -20,6 +22,23 @@ function usualSee(seen: number[]) {
   return Math.min(FIRST_LOOK_MS, Math.max(1200, sorted[Math.floor(sorted.length / 2)] * 1.6))
 }
 
+const LOOK_MS = 1100
+const LATELY = 6
+
+/** The solver's own usual look in real solves is the time to beat. */
+function usualLooks({ stages }: CoachData) {
+  const of = (name: string) => {
+    const looks = stages.filter((stage) => stage.name === name && stage.recognitionMs && !stage.caseId?.endsWith('-skip')).slice(-1000).map((stage) => stage.recognitionMs!)
+    return looks.length < 20 ? LOOK_MS : Math.max(700, median(looks) * 1.1)
+  }
+  return { OLL: of('OLL'), PLL: of('PLL') }
+}
+
+const lateTurns = (attempts: TrainerAttempt[], caseId: string) => attempts
+  .filter((attempt) => attempt.caseId === caseId && attempt.clean && attempt.executionMs && attempt.answer)
+  .sort((left, right) => (left.recordedAt ?? 0) - (right.recordedAt ?? 0)).slice(-LATELY)
+  .map((attempt) => attempt.executionMs! / Math.max(1, attempt.answer!.split(' ').length - 1))
+
 const describe = (pattern: Parameters<typeof patternToPlayerAlg>[0]) => {
   try { return patternToPlayerAlg(pattern) } catch { return '' }
 }
@@ -27,7 +46,7 @@ const describe = (pattern: Parameters<typeof patternToPlayerAlg>[0]) => {
 const idle: RunState = { phase: 'routing', blockIndex: 0, rep: 0, results: [], skipped: 0 }
 const never = () => () => undefined
 
-export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotation: string, records: Map<string, AlgorithmRecord> | undefined) {
+export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotation: string, records: Map<string, AlgorithmRecord> | undefined, data: CoachData) {
   const [engine, setEngine] = useState<RunEngine>()
   const failed = useRef<(message: string) => void>(() => undefined)
   const [error, setError] = useState('')
@@ -36,6 +55,8 @@ export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotati
   useEffect(() => {
     if (!puzzle || !records) return
     const clock = new TurnClock()
+    const pace = readPace(data.solves, data.stages)
+    const looks = usualLooks(data)
     const seen: number[] = []
     const progress = () => {
       const { blockIndex, rep, results, skipped, phase } = run.snapshot
@@ -62,7 +83,9 @@ export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotati
         store(repositories.attempts.put(attempt))
       },
       onDrilling: (active) => { void suspendSolveCapture(active) },
-      usualSeeMs: () => usualSee(seen)
+      usualSeeMs: () => usualSee(seen),
+      lookMs: (record) => looks[record.set === 'PLL' ? 'PLL' : 'OLL'],
+      paceMs: (caseId) => paceTarget(pace, caseId, lateTurns(data.attempts, caseId))
     }, saved.progress)
 
     const place = ({ results, blockIndex, rep, phase }: RunState) => `${results.length}/${blockIndex}/${rep}/${phase === 'finished'}`
@@ -89,7 +112,7 @@ export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotati
       run.stop()
       setEngine(undefined)
     }
-  }, [saved, puzzle, rotation, records])
+  }, [saved, puzzle, rotation, records, data])
 
   const state = useSyncExternalStore(engine?.subscribe ?? never, () => engine?.snapshot ?? idle)
   return { engine, state, error }

@@ -8,7 +8,7 @@ const controlRaw = css.raw({
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '2', minH: '44px', px: '4',
   borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', bg: 'transparent', color: 'ink',
   fontSize: 'sm', fontWeight: 'medium', cursor: 'pointer', _hover: { bg: 'floating' },
-  _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' }
+  _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' }
 })
 const control = css(controlRaw)
 
@@ -87,16 +87,16 @@ function CubePlaybackView({ title, scramble, moves, stages, setupAlg, moveTimest
     <section aria-label={title} className={css({ display: 'flex', flexDirection: 'column', gap: '3', minW: '0' })}>
       {!live && (
         <div className={css({ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '3' })}>
-          <h3 className={css({ fontSize: 'md', fontWeight: 'semibold' })}>{title}</h3>
+          <h3 className={css({ fontSize: 'lg', fontWeight: 'bold' })}>{title}</h3>
           <span className={css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums', fontSize: 'xs', color: 'inkVariant' })}>Move {moveIndex} / {moves.length}</span>
         </div>
       )}
-      <div className={css({ h: { base: '280px', md: '360px' }, borderWidth: '1px', borderColor: 'floating', borderRadius: 'card', bg: 'surface', overflow: 'hidden', display: 'grid', placeItems: 'center', p: '4' })}>
+      <div className={css({ h: { base: '280px', md: '360px' }, borderRadius: 'card', bg: 'container', overflow: 'hidden', display: 'grid', placeItems: 'center', p: '4' })}>
         <Cube3D setupAlg={live ? (setupAlg ?? '') : [setupAlg ?? scramble, currentAlg].filter(Boolean).join(' ')} />
       </div>
       {!live && !controller && <div className={css({ display: 'flex', gap: '2', flexWrap: 'wrap' })}>
         <button type="button" aria-label="Previous move" onClick={() => nudge(-1)} className={control}>Back</button>
-        <button type="button" aria-label={playing ? 'Pause playback' : 'Play reconstruction'} onClick={() => setPlaying((current) => !current)} className={css(controlRaw, { bg: 'green', borderColor: 'green', color: 'onGreen', fontWeight: 'semibold', minW: '6rem', _hover: { bg: 'greenBright' } })}>
+        <button type="button" aria-label={playing ? 'Pause playback' : 'Play reconstruction'} onClick={() => setPlaying((current) => !current)} className={css(controlRaw, { bg: 'face', borderWidth: '4px', borderColor: 'body', color: 'onFace', fontWeight: 'bold', minW: '7rem', _hover: { filter: 'brightness(1.08)' } })}>
           {playing ? 'Pause' : 'Play'}
         </button>
         <button type="button" aria-label="Next move" onClick={() => nudge(1)} className={control}>Next</button>
@@ -110,17 +110,16 @@ function CubePlaybackView({ title, scramble, moves, stages, setupAlg, moveTimest
           </button>
         ))}
       </div>}
-      {!live && !controller && <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '1', p: '2', borderWidth: '1px', borderColor: 'floating', borderRadius: 'card', bg: 'surface' })}>
+      {!live && !controller && <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '1', p: '3', borderRadius: 'card', bg: 'container' })}>
         {moves.map((move, index) => (
           <button
             type="button"
             aria-current={index === moveIndex ? 'step' : undefined}
             className={css({
-              minW: '2.25rem', minH: '2.25rem', px: '1.5', borderRadius: 'control', cursor: 'pointer', fontFamily: 'mono', fontSize: 'sm',
-              color: index < moveIndex ? 'ink' : 'outline', bg: index === moveIndex ? 'floating' : 'transparent',
-              boxShadow: index === moveIndex ? 'inset 0 -2px 0 0 #22c55e' : 'none',
+              minW: '2.25rem', minH: '2.25rem', px: '1.5', borderRadius: '8px', cursor: 'pointer', fontSize: 'md', fontWeight: 'medium',
+              color: index === moveIndex ? 'onFace' : index < moveIndex ? 'inkVariant' : 'ink', bg: index === moveIndex ? 'face' : 'transparent',
               _hover: { bg: 'floating' },
-              _focusVisible: { outline: '2px solid', outlineColor: 'green' }
+              _focusVisible: { outline: '3px solid', outlineColor: 'ink' }
             })}
             key={`${move}-${index}`}
             onClick={() => seek(index + 1)}

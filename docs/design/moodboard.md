@@ -1,5 +1,7 @@
 # Design direction — reference mood board
 
+The layout lessons below still hold (tool first, timer largest, rail for session numbers). The palette and type do not: the look is Stickerless since 2026-12-25, see `docs/design-system.md`.
+
 Project-owned. Captures live in `docs/design/reference/`. Every image was taken in a browser at 1440×900 on 2026-08-03/04, not recalled or described.
 
 ## What every reference agrees on, and where this app breaks it

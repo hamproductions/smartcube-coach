@@ -224,7 +224,7 @@ export function RecoStudy() {
                           aria-label={`Study ${stage.label}`}
                           aria-pressed={focusStage === stage.label}
                           onClick={() => setFocusStage(stage.label)}
-                          className={css(secondaryRaw, { flex: '1', justifyContent: 'space-between', '&[aria-pressed=true]': { borderColor: 'green', bg: 'floating' } })}
+                          className={css(secondaryRaw, { flex: '1', justifyContent: 'space-between', '&[aria-pressed=true]': { borderColor: 'ink', bg: 'ink', color: 'surface' } })}
                         >
                           <span>{stage.label}</span>
                           <span className={cx(mono, css({ fontSize: 'xs', color: 'inkVariant' }))}>{stage.moves.length} moves</span>

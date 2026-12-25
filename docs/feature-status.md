@@ -13,6 +13,9 @@ Last verified 2026-08-03 against the local dev runtime, the built production art
 
 | Capability | Status | Evidence and limitation |
 | --- | --- | --- |
+| Stickerless interface, light and dark | Working | Every page and trainer rebuilt 2026-12-25 and looked at in a browser at 1440x900, 1280x680, 820x1180 and 390x844. |
+| Every trainer run from the cube | Working on a simulated cube | Start, answer or skip, and next were driven with injected turns through the real tracker in all 13 trainers. Not tried with a physical cube. Choosing sets, cases and targets is still on screen. |
+| Coach: spot it, speed, short way, road to sub-10 | Working on a simulated cube | Whole session driven to its end screen. The road was checked against the November analysis. Whether it lowers averages is unknown. |
 | Honest first-run state | Working | Fresh IndexedDB rendered zero solves, attempts, studies, and findings. No sample AO12, device, findings, or prescriptions are bundled. |
 | 3×3 training scramble generation | Working | Production browser generated a 25-move sequence without consecutive axes. This is a random-move training scramble, not WCA random-state generation. |
 | Simulator capture pipeline | Working | Production browser persisted one solve, 50 phase-separated raw events, solve-only event links, and replay state. It proves software behavior only. |

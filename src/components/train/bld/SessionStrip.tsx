@@ -33,7 +33,7 @@ export function SessionStrip({ results }: { results: RoundResult[] }) {
               aria-label={`${result.partsRight} of ${result.parts} right in ${formatSeconds(result.memoMs)} seconds`}
               className={cx(
                 css({ fontFamily: 'mono', fontSize: 'xs', fontVariantNumeric: 'tabular-nums', px: '1.5', py: '0.5', borderRadius: 'control', borderWidth: '1px' }),
-                result.allRight ? css({ borderColor: 'green', color: 'green' }) : css({ borderColor: 'error', color: 'error' })
+                result.allRight ? css({ borderColor: 'good', color: 'good' }) : css({ borderColor: 'error', color: 'error' })
               )}
             >
               {formatSeconds(result.memoMs)}

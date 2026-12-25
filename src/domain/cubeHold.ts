@@ -1,5 +1,5 @@
 import type { StickerColor } from '../components/ui/LastLayerDiagram'
-import { composePerm, IDENTITY, SLICE_ROTATION, type FacePerm } from './cubedex/smartcubeParity'
+import { composePerm, IDENTITY, remapMoveForPlayer, SLICE_ROTATION, type FacePerm } from './cubedex/smartcubeParity'
 
 /**
  * How to turn the cube so the solver's own hold is what they see.
@@ -48,4 +48,12 @@ export function holdPermutation(rotationAlg: string): FacePerm {
       // which is why a z2 hold looked correct — and wrong for every two-token rotation.
       return rotation ? composePerm(rotation, perm) : perm
     }, IDENTITY)
+}
+
+export type Side = 'U' | 'R' | 'F' | 'D' | 'L' | 'B'
+
+/** For each side as the solver names it in their hold, the side the cube reports. */
+export function reportedSides(rotationAlg: string): Record<Side, Side> {
+  const perm = holdPermutation(rotationAlg)
+  return Object.fromEntries((['U', 'R', 'F', 'D', 'L', 'B'] as Side[]).map((side) => [remapMoveForPlayer(side, perm)[0], side])) as Record<Side, Side>
 }

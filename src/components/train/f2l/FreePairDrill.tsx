@@ -13,6 +13,9 @@ import { readChoice, writeChoice } from './remember'
 import { CHOICE_KEYS } from '../lookahead/positions'
 import { useOptionalCubeConnection } from '../../../device/CubeConnection'
 import { useCubeFreePair } from './useCubeFreePair'
+import { Cue, SkipHint } from '../../ui/CubeCue'
+import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
+import { Stage, algorithm, big, row, say } from '../Stage'
 
 const MODES: FreePairMode[] = ['normal', '2gen']
 const MODE_LABEL: Record<FreePairMode, string> = { normal: 'Normal', '2gen': '2gen' }
@@ -107,6 +110,9 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
     return false
   })
 
+  useAnyTurn(connected && answered, nextPosition)
+  useFullTurn(connected && !answered, nextPosition)
+
   const correct = results.filter((result) => result.success).length
   const success = answered && prompt ? working[answer] : false
 
@@ -119,29 +125,42 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
       </div>
 
       {prompt ? (
-        <div className={css({ display: 'grid', gap: { base: '6', lg: '10' }, gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 5fr) minmax(0, 6fr)' }, alignItems: 'start' })}>
-          <CubeStage setupAlg={setupAlg} caption={answered && shown >= 0 ? `Playing ${prompt.options[shown]}, then ${prompt.finishes[shown]}` : 'White cross on the bottom, front right pair to finish'} />
-
-          <div className={css({ display: 'grid', gap: '5', alignContent: 'start' })}>
-            <header className={css({ display: 'grid', gap: '1' })}>
-              <span className={labelClass}>Case</span>
-              <h2 className={css({ fontSize: { base: 'xl', md: '2xl' }, fontWeight: 'semibold', letterSpacing: '-0.01em' })}>{prompt.caseName}</h2>
-              <p className={css({ fontSize: 'md', color: 'ink' })}>Solve front right so the <strong className={css({ color: 'green', fontWeight: 'semibold' })}>{slotName(prompt)}</strong> pair is free.</p>
+        <Stage
+          label="Position"
+          tone={answered ? (success ? 'right' : 'wrong') : connected && onCube.phase !== 'answer' ? 'calm' : 'turn'}
+          cube={<CubeStage setupAlg={setupAlg} caption={answered && shown >= 0 ? `Playing ${prompt.options[shown]}, then ${prompt.finishes[shown]}` : 'White cross on the bottom, front right pair to finish'} />}
+        >
+            <header className={css({ display: 'grid', gap: '1.5' })}>
+              <h2 className={labelClass}>{prompt.caseName}</h2>
+              <p className={css({ fontSize: { base: 'xl', md: '32px' }, lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.02em' })}>Solve front right so the {slotName(prompt)} pair is free.</p>
             </header>
 
             {answered ? (
-              <section aria-live="polite" className={css({ display: 'grid', gap: '3', p: '4', borderRadius: 'card', bg: 'container', borderLeftWidth: '3px', borderColor: success ? 'green' : 'error' })}>
-                <strong className={css({ fontSize: '3xl', lineHeight: '1', fontWeight: 'semibold', color: success ? 'green' : 'error' })}>{success ? 'Free' : 'Not free'}</strong>
-                <p className={css({ fontSize: 'sm', color: 'ink' })}>{explanation(prompt, answer)}</p>
-                <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>Working: <span className={numberClass}>{prompt.options.filter((_, index) => working[index]).join(' · ')}</span></p>
-                <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3' })}>
-                  <Button ref={nextButton} variant="solid" onClick={nextPosition}>Next position <Key>Space</Key></Button>
-                  <Button variant="ghost" onClick={replay}>Replay</Button>
+              <section aria-live="polite" className={css({ display: 'grid', gap: '3' })}>
+                <strong className={big}>{success ? 'Free' : 'Not free'}</strong>
+                <p className={say}>{explanation(prompt, answer)}</p>
+                <p className={css({ fontSize: 'sm' })}>Working: <span className={numberClass}>{prompt.options.filter((_, index) => working[index]).join(', or ')}</span></p>
+                <div className={row}>
+                  <Button ref={nextButton} variant="solid" onClick={nextPosition}>Next position <Cue hotkey="Space" /></Button>
+                  <Button onClick={replay}>Replay</Button>
                 </div>
               </section>
             ) : null}
 
-            <div role="group" aria-label="Finish options" className={css({ display: 'grid', gap: '2', gridTemplateColumns: '1fr', maxW: '560px' })}>
+            {connected && !answered && (
+              <section aria-label="On your cube" aria-live="polite" className={css({ display: 'grid', gap: '2' })}>
+                {onCube.phase === 'routing' && <p className={say}>Working out the turns from your cube...</p>}
+                {onCube.phase === 'setup' && (
+                  <>
+                    <span className={say}>Hold white on the bottom, green in front, and set it up:</span>
+                    <p className={algorithm}>{onCube.route?.join(' ')}</p>
+                  </>
+                )}
+                {onCube.phase === 'answer' && <p className={say}>{onCube.offOptions ? 'That does not match any option. Turn it back and try one of the listed finishes.' : 'Now turn the finish you would use. The cube picks the option.'}</p>}
+              </section>
+            )}
+
+            <div role="group" aria-label="Finish options" className={css({ display: 'grid', gap: '1.5', gridTemplateColumns: { base: '1fr', xl: 'repeat(2, minmax(0, 1fr))' }, w: 'full' })}>
               {prompt.options.map((option, index) => {
                 const chosen = answer === index
                 const works = answered && working[index]
@@ -154,45 +173,28 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
                     disabled={answered}
                     onClick={(event: MouseEvent) => pick(index, event.detail === 0 ? 'keyboard' : 'pointer')}
                     className={css(
-                      { display: 'flex', alignItems: 'center', gap: '3', minH: '12', px: '4', py: '2', textAlign: 'left', borderRadius: 'card', borderWidth: '1px', borderColor: 'floating', bg: 'container', color: 'ink', cursor: 'pointer', transition: 'border-color 0.12s ease', _hover: { borderColor: 'outline' }, _disabled: { cursor: 'default', _hover: { borderColor: 'floating' } }, ...focusRing },
+                      { display: 'flex', alignItems: 'center', gap: '3', minH: '12', px: '3', py: '1.5', textAlign: 'left', borderRadius: 'control', borderWidth: '2px', borderColor: 'transparent', bg: 'container', color: 'ink', cursor: 'pointer', transition: 'border-color 0.12s ease', _hover: { borderColor: 'ink' }, _disabled: { cursor: 'default', _hover: { borderColor: 'transparent' } }, ...focusRing },
                       answered && !chosen && !works && { opacity: '0.45' },
-                      works && { borderColor: 'green', _disabled: { _hover: { borderColor: 'green' } } },
-                      chosen && works && { bg: 'green', color: 'onGreen', borderColor: 'green' },
-                      chosen && !works && { borderColor: 'error', borderWidth: '2px', color: 'error', _disabled: { _hover: { borderColor: 'error' } } }
+                      works && { borderColor: 'body', _disabled: { _hover: { borderColor: 'body' } } },
+                      chosen && works && { bg: 'face', color: 'onFace', borderColor: 'body' },
+                      chosen && !works && { bg: 'body', color: 'onBody', borderColor: 'body', textDecoration: 'line-through', _disabled: { _hover: { borderColor: 'body' } } }
                     )}
                   >
-                    <span aria-hidden className={cx(numberClass, css({ display: 'grid', placeItems: 'center', w: '7', h: '7', flexShrink: 0, borderRadius: 'control', bg: 'surface', color: 'inkVariant', fontSize: 'xs' }))}>{index + 1}</span>
-                    <span className={cx(numberClass, css({ fontSize: { base: 'md', md: 'lg' }, wordSpacing: '0.2em' }))}>{option}</span>
+                    <span aria-hidden className={cx(numberClass, css({ display: 'grid', placeItems: 'center', w: '7', h: '7', flexShrink: 0, borderRadius: '8px', bg: 'body', color: 'onBody', fontSize: 'xs', fontWeight: 'bold' }))}>{index + 1}</span>
+                    <span className={cx(numberClass, css({ fontSize: 'md', fontWeight: 'medium', wordSpacing: '0.16em' }))}>{option}</span>
                   </button>
                 )
               })}
             </div>
 
-            {connected && !answered && (
-              <section aria-label="On your cube" aria-live="polite" className={css({ display: 'grid', gap: '2', p: '4', borderRadius: 'card', bg: 'container', borderWidth: '1px', borderColor: 'floating', maxW: '560px' })}>
-                {onCube.phase === 'routing' && <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>Working out the turns from your cube...</p>}
-                {onCube.phase === 'setup' && (
-                  <>
-                    <span className={labelClass}>Hold white on the bottom, green in front, and set up the position</span>
-                    <p className={cx(numberClass, css({ fontSize: { base: 'lg', md: 'xl' }, wordSpacing: '0.2em' }))}>{onCube.route?.join(' ')}</p>
-                  </>
-                )}
-                {onCube.phase === 'answer' && (
-                  <p className={css({ fontSize: 'sm', color: onCube.offOptions ? 'amber' : 'ink' })}>
-                    {onCube.offOptions ? 'That does not match any option. Turn it back and try one of the listed finishes.' : 'Set up. Turn the finish you would use on your cube; the cube picks the option. Or tap one.'}
-                  </p>
-                )}
-              </section>
-            )}
-
             {answered ? null : (
-              <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3', color: 'inkVariant', fontSize: 'sm' })}>
-                <span>Pick with <Key>1</Key> to <Key>{CHOICE_KEYS[Math.min(prompt.options.length, CHOICE_KEYS.length) - 1]}</Key></span>
-                <Button variant="ghost" onClick={nextPosition}>Skip</Button>
+              <div className={row}>
+                {!connected && <span className={css({ fontSize: 'sm' })}>Pick with <Key>1</Key> to <Key>{CHOICE_KEYS[Math.min(prompt.options.length, CHOICE_KEYS.length) - 1]}</Key></span>}
+                <Button onClick={nextPosition}>Skip</Button>
+                <SkipHint />
               </div>
             )}
-          </div>
-        </div>
+        </Stage>
       ) : (
         <div className={css({ display: 'grid', gap: '3', justifyItems: 'start' })}>
           <p>No position found for this seed.</p>

@@ -1,6 +1,6 @@
 import type { TrainerAttempt } from '../domain/models'
 import { caseLabel, listed, sentence } from './caseNames'
-import type { CoachData } from './compose'
+import { LOOK_ID, type CoachData } from './compose'
 import { leakQueue } from './leaks'
 import { CLEAN_IN_A_ROW, CLOSED_LEVEL, caseProgress, dayOf, provenInSolves } from './mastery'
 import type { RepResult } from './run/engine'
@@ -84,6 +84,12 @@ export function sessionChanges(before: TrainerAttempt[], after: TrainerAttempt[]
     if (closed.length) changes.push({ good: true, text: `${sentence(listed(closed.map((id) => caseLabel(id))))}: closed.` })
     if (held.length) changes.push({ good: true, text: `${sentence(listed(held.map((id) => caseLabel(id))))} held together ${CLEAN_IN_A_ROW} times in a row. Coming back later to see if it stuck.` })
     if (broke.length) changes.push({ good: false, text: `${sentence(listed(broke.map((id) => caseLabel(id))))} still ${broke.length > 1 ? 'break' : 'breaks'}. Same again next time, slower.` })
+  }
+  const looks = results.filter((result) => result.caseId.startsWith(LOOK_ID))
+  if (looks.length) {
+    const straight = looks.filter((result) => result.clean).length
+    const missed = [...new Set(looks.filter((result) => !result.clean).map((result) => caseLabel(result.caseId.slice(LOOK_ID.length))))]
+    changes.push({ good: straight * 2 >= looks.length, text: `You went straight in on ${straight} of ${looks.length}.${missed.length ? ` ${sentence(listed(missed))} ${missed.length > 1 ? 'come' : 'comes'} back next time.` : ''}` })
   }
   const solves = results.filter((result) => result.solveId)
   if (solves.length) {

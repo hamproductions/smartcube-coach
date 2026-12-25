@@ -20,7 +20,7 @@ const plain = (html: string) => html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]
 
 const small = css({
   px: '2', minH: '44px', borderRadius: 'control', fontSize: 'xs', color: 'inkVariant', cursor: 'pointer', bg: 'transparent',
-  _hover: { color: 'ink', bg: 'floating' }, _focusVisible: { outline: '2px solid', outlineColor: 'green' }
+  _hover: { color: 'ink', bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink' }
 })
 
 export function NoTimeChecklist({ items, location, onChange, makeId }: NoTimeChecklistProps) {
@@ -42,14 +42,14 @@ export function NoTimeChecklist({ items, location, onChange, makeId }: NoTimeChe
   }
 
   return (
-    <section aria-label={location === 'pre' ? 'Before the solve' : 'After the solve'} className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
-      <h2 className={css({ fontSize: 'sm', fontWeight: 'semibold' })}>{location === 'pre' ? 'Before the solve' : 'After the solve'}</h2>
+    <section aria-label={location === 'pre' ? 'Before the solve' : 'After the solve'} className={css({ display: 'flex', flexDirection: 'column', gap: '3', p: { base: '4', md: '6' }, bg: 'container', borderRadius: 'card' })}>
+      <h2 className={css({ fontSize: 'lg', fontWeight: 'bold' })}>{location === 'pre' ? 'Before the solve' : 'After the solve'}</h2>
       {filtered.length === 0 && <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>{location === 'pre' ? 'Add what you want to check before you start, for example "Plan the cross and first pair".' : 'Add what you want to note after, for example "Any pause longer than a second?".'}</p>}
       <ul className={css({ listStyle: 'none', m: '0', p: '0', display: 'flex', flexDirection: 'column', gap: '1' })}>
         {filtered.map((item) => {
           const text = plain(item.text)
           return (
-            <li key={item.id} className={css({ display: 'flex', alignItems: 'center', gap: '2', minH: '11', px: '2', borderRadius: 'control', bg: 'container', borderWidth: '1px', borderColor: 'floating' })}>
+            <li key={item.id} className={css({ display: 'flex', alignItems: 'center', gap: '2', minH: '12', px: '3', borderRadius: 'control', bg: 'surface' })}>
               {editing?.id === item.id ? (
                 <form onSubmit={(event) => { event.preventDefault(); commit() }} className={css({ flex: '1', display: 'flex', gap: '2' })}>
                   <input
@@ -68,9 +68,9 @@ export function NoTimeChecklist({ items, location, onChange, makeId }: NoTimeChe
                     aria-label={text ? `Toggle ${text}` : 'Toggle checklist item'}
                     checked={item.checked}
                     onChange={() => onChange(toggleChecklistItem(items, item.id))}
-                    className={css({ w: '5', h: '5', accentColor: '#22c55e', flexShrink: '0' })}
+                    className={css({ w: '5', h: '5', accentColor: 'ink', flexShrink: '0' })}
                   />
-                  <span className={css({ fontSize: 'sm', color: item.checked ? 'inkVariant' : 'ink', textDecoration: item.checked ? 'line-through' : 'none', overflowWrap: 'anywhere' })}>{text || 'Untitled item'}</span>
+                  <span className={css({ fontSize: 'md', color: item.checked ? 'inkVariant' : 'ink', textDecoration: item.checked ? 'line-through' : 'none', overflowWrap: 'anywhere' })}>{text || 'Untitled item'}</span>
                 </label>
               )}
               {deleting === item.id ? (
@@ -89,7 +89,7 @@ export function NoTimeChecklist({ items, location, onChange, makeId }: NoTimeChe
           )
         })}
       </ul>
-      <button type="button" onClick={add} className={css({ alignSelf: 'flex-start', px: '3', minH: '11', borderRadius: 'control', borderWidth: '1px', borderStyle: 'dashed', borderColor: 'outline', color: 'inkVariant', fontSize: 'sm', cursor: 'pointer', _hover: { color: 'ink' }, _focusVisible: { outline: '2px solid', outlineColor: 'green' } })}>Add item</button>
+      <button type="button" onClick={add} className={css({ alignSelf: 'flex-start', px: '3', minH: '11', borderRadius: 'control', borderWidth: '1px', borderStyle: 'dashed', borderColor: 'outline', color: 'inkVariant', fontSize: 'sm', cursor: 'pointer', _hover: { color: 'ink' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}>Add item</button>
     </section>
   )
 }

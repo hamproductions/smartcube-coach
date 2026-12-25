@@ -15,9 +15,10 @@ import { turnMetrics } from '../../domain/turnMetrics'
 import { setSharedScramble } from '../../device/CubeConnection'
 import { navigate, routeHref } from '../../app/route'
 import { Icon, IC } from '../ui/Icon'
+import { token } from 'styled-system/tokens'
 import { DASH, card, mono, plain, sectionTitle } from '../ui/Page'
 
-const STAGE_COLOURS = ['#9333ea', '#4f46e5', '#5b5bd6', '#6366f1', '#7c83f0', '#3b82f6', '#22c55e', '#94a3b8']
+const STAGE_COLOURS = ['#ffffff', '#12b65a', '#3fd083', '#12b65a', '#3fd083', '#ffd500', '#3f86f0', '#9aa0ab']
 const SPEEDS = [0.5, 1, 1.5, 2] as const
 const LEAD_MS = 400
 const PAUSE_MS = 700
@@ -25,21 +26,21 @@ const FIXED_GAP_MS = 320
 
 const secs = (ms?: number) => ms === undefined ? DASH : (ms / 1000).toFixed(2)
 const signed = (ms: number) => `${ms < 0 ? '-' : '+'}${(Math.abs(ms) / 1000).toFixed(2)}s`
-const smallLabel = css({ fontSize: 'xs', color: 'inkVariant' })
+const smallLabel = css({ fontSize: 'sm', color: 'inkVariant' })
 const stageMs = (stage: StageRecord) => stage.recognitionMs === undefined && stage.executionMs === undefined ? undefined : (stage.recognitionMs ?? 0) + (stage.executionMs ?? 0)
 const trainerForStage = (name: string) => /^cross/i.test(name) ? 'cross-plan' : name.startsWith('F2L') ? 'f2l-cube' : /^(OLL|PLL)/.test(name) ? 'cases' : undefined
 const slotLabel = (stage: StageRecord) => /^F2L (\d)/.exec(stage.name)?.[1] ? `Slot ${/^F2L (\d)/.exec(stage.name)![1]}` : stage.name
 
 const round = css({
-  w: '44px', h: '44px', borderRadius: 'pill', display: 'grid', placeItems: 'center', flexShrink: '0',
-  bg: 'floating', color: 'ink', cursor: 'pointer', _hover: { bg: 'outline' },
-  _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' }
+  w: '48px', h: '48px', borderRadius: 'sticker', display: 'grid', placeItems: 'center', flexShrink: '0',
+  bg: 'body', color: 'onBody', cursor: 'pointer', _hover: { bg: 'key' }, _active: { transform: 'scale(0.95)' },
+  _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' }
 })
 const pill = css({
-  minH: '44px', px: '4', borderRadius: 'pill', bg: 'floating', color: 'ink', fontSize: 'sm', cursor: 'pointer',
-  display: 'inline-flex', alignItems: 'center', gap: '2', _hover: { bg: 'outline' },
-  _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' },
-  '&[aria-pressed=true]': { bg: 'green', color: 'onGreen' }
+  minH: '48px', px: '5', borderRadius: 'control', borderWidth: '2px', borderColor: 'outline', bg: 'container', color: 'ink', fontSize: 'sm', fontWeight: 'semibold', cursor: 'pointer',
+  display: 'inline-flex', alignItems: 'center', gap: '2', _hover: { borderColor: 'ink' },
+  _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' },
+  '&[aria-pressed=true]': { bg: 'ink', color: 'surface', borderColor: 'ink' }
 })
 
 type Badge = { label: string; tone: 'green' | 'amber' | 'blue' }
@@ -52,7 +53,7 @@ function badgeFor(stage: StageRecord, verdict?: StageVerdict): Badge | undefined
   return undefined
 }
 
-const BADGE_COLOUR = { green: { bg: 'rgba(34,197,94,0.14)', fg: '#4be277' }, amber: { bg: 'rgba(245,158,11,0.16)', fg: '#f59e0b' }, blue: { bg: 'rgba(59,130,246,0.18)', fg: '#93b4ff' } }
+const BADGE_COLOUR = { green: css({ bg: 'go', color: 'body' }), amber: css({ bg: 'stop', color: 'body' }), blue: css({ bg: 'cube.b', color: 'cube.u' }) }
 
 function countAtOrBefore(sorted: number[], value: number) {
   let low = 0
@@ -186,7 +187,7 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
   ].filter((group) => group.stages.length > 0)
 
   const summary = [
-    { label: 'Time', value: shownTime, tone: penalty === 'dnf' ? 'error' : 'green' },
+    { label: 'Time', value: shownTime, tone: penalty === 'dnf' ? 'error' : undefined },
     { label: 'TPS', value: tps },
     { label: 'Turns', value: String(metrics.htm) },
     { label: 'Fluency', value: fluency, hint: 'Share of turns that were not followed by a pause' },
@@ -204,7 +205,7 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
         {summary.map((item, position) => (
           <div key={item.label} title={item.hint} className={css({ p: '4', display: 'flex', flexDirection: 'column', gap: '2', minW: '0', borderLeftWidth: { base: position % 3 === 0 ? '0' : '1px', md: position === 0 ? '0' : '1px' }, borderColor: 'floating' })}>
             <span className={smallLabel}>{item.label}</span>
-            <span className={cx(mono, css({ fontSize: { base: 'xl', md: '2xl' }, fontWeight: 'semibold', truncate: true }))} style={item.tone === 'green' ? { color: '#22c55e' } : item.tone === 'error' ? { color: '#ffb4ab' } : undefined}>{item.value}</span>
+            <span className={cx(mono, css({ fontSize: { base: 'xl', md: '30px' }, lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.02em', truncate: true }), item.tone === 'error' && css({ color: 'error' }))}>{item.value}</span>
           </div>
         ))}
       </section>
@@ -214,7 +215,7 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
           <p className={cx(mono, css({ flex: '1', fontSize: { base: 'md', md: 'lg' }, lineHeight: '1.6', wordBreak: 'break-word' }))}>{solve.scramble || DASH}</p>
           <button type="button" aria-label="Copy scramble" onClick={() => { copy(solve.scramble); setNotice('Scramble copied') }} className={round}><Icon d={['M9 9h11v11H9z', 'M5 15H4V4h11v1']} size={18} /></button>
         </div>
-        <button type="button" onClick={() => { void setSharedScramble(solve.scramble).then(() => navigate({ section: 'solve' })) }} className={css({ w: 'full', minH: '12', bg: 'floating', color: 'amber', fontSize: 'sm', fontWeight: 'medium', cursor: 'pointer', _hover: { bg: 'outline' }, _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '-2px' } })}>Use this scramble</button>
+        <button type="button" onClick={() => { void setSharedScramble(solve.scramble).then(() => navigate({ section: 'solve' })) }} className={css({ w: 'full', minH: '14', bg: 'body', color: 'onBody', fontSize: 'md', fontWeight: 'semibold', cursor: 'pointer', _hover: { bg: 'key' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-2px' } })}>Use this scramble</button>
       </section>
 
       <div className={css({ display: 'flex', alignItems: 'center', gap: '2', flexWrap: 'wrap' })}>
@@ -223,11 +224,11 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
         {confirmDelete ? (
           <span className={css({ display: 'inline-flex', alignItems: 'center', gap: '2', fontSize: 'sm' })}>
             Delete this solve?
-            <button type="button" onClick={() => { void Promise.all([repositories.solves.remove(solve.id), ...stages.map((stage) => repositories.stages.remove(stage.id))]).then(() => onDeleted?.()) }} className={css({ minH: '44px', px: '4', borderRadius: 'pill', bg: 'error', color: '#3a0d0a', cursor: 'pointer' })}>Delete</button>
+            <button type="button" onClick={() => { void Promise.all([repositories.solves.remove(solve.id), ...stages.map((stage) => repositories.stages.remove(stage.id))]).then(() => onDeleted?.()) }} className={css({ minH: '48px', px: '5', borderRadius: 'control', bg: 'cube.r', color: 'cube.u', fontWeight: 'semibold', cursor: 'pointer' })}>Delete</button>
             <button type="button" onClick={() => setConfirmDelete(false)} className={pill}>Keep</button>
           </span>
-        ) : onDeleted && <button type="button" aria-label="Delete solve" onClick={() => setConfirmDelete(true)} className={css({ w: '44px', h: '44px', borderRadius: 'pill', display: 'grid', placeItems: 'center', bg: 'floating', color: 'error', cursor: 'pointer', _hover: { bg: 'outline' } })}><Icon d={['M4 7h16', 'M10 11v6', 'M14 11v6', 'M6 7l1 13h10l1-13', 'M9 7V4h6v3']} size={18} /></button>}
-        <button type="button" aria-label="Copy link to this solve" onClick={() => { copy(`${window.location.origin}${window.location.pathname}#/stats/${solve.id}`); setNotice('Link copied') }} className={css({ ml: 'auto', w: '44px', h: '44px', borderRadius: 'pill', display: 'grid', placeItems: 'center', bg: 'floating', color: '#93b4ff', cursor: 'pointer', _hover: { bg: 'outline' } })}><Icon d={['M18 8a3 3 0 1 0-2.8-4', 'M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M8.6 13.5l6.8 4', 'M15.4 6.5l-6.8 4']} size={18} /></button>
+        ) : onDeleted && <button type="button" aria-label="Delete solve" onClick={() => setConfirmDelete(true)} className={cx(pill, css({ px: '3', color: 'error' }))}><Icon d={['M4 7h16', 'M10 11v6', 'M14 11v6', 'M6 7l1 13h10l1-13', 'M9 7V4h6v3']} size={18} /></button>}
+        <button type="button" aria-label="Copy link to this solve" onClick={() => { copy(`${window.location.origin}${window.location.pathname}#/stats/${solve.id}`); setNotice('Link copied') }} className={cx(pill, css({ ml: 'auto', px: '3' }))}><Icon d={['M18 8a3 3 0 1 0-2.8-4', 'M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M8.6 13.5l6.8 4', 'M15.4 6.5l-6.8 4']} size={18} /></button>
         {notice && <span role="status" className={css({ fontSize: 'xs', color: 'inkVariant' })}>{notice}</span>}
       </div>
 
@@ -238,30 +239,30 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
             <div className={css({ display: 'flex', alignItems: 'center', gap: '3' })}>
               <label className={css({ display: 'flex', alignItems: 'center', gap: '2', fontSize: 'sm' })}>
                 Speed
-                <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className={css({ minH: '44px', px: '3', borderRadius: 'pill', bg: 'floating', color: 'ink', fontFamily: 'mono', fontSize: 'sm' })}>
+                <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} className={css({ minH: '44px', px: '3', borderRadius: 'control', bg: 'surface', color: 'ink', fontSize: 'sm' })}>
                   {SPEEDS.map((value) => <option key={value} value={value}>x{value}</option>)}
                 </select>
               </label>
               <button type="button" role="switch" aria-checked={useGyro && Boolean(gyroSamples?.length)} disabled={!gyroSamples?.length} onClick={() => setUseGyro((value) => !value)} title={gyroSamples?.length ? 'Show how you held and rotated the cube' : 'No gyro was recorded for this solve'} className={css({ display: 'flex', alignItems: 'center', gap: '2', minH: '44px', fontSize: 'sm', cursor: 'pointer', _disabled: { opacity: '0.45', cursor: 'default' } })}>
                 Gyro
-                <span aria-hidden className={css({ w: '11', h: '6', borderRadius: 'pill', position: 'relative', transition: 'background 120ms' })} style={{ background: useGyro && gyroSamples?.length ? '#22c55e' : '#3f3f46' }}>
-                  <span className={css({ position: 'absolute', top: '1', w: '4', h: '4', borderRadius: 'pill', bg: 'ink', transition: 'left 120ms' })} style={{ left: useGyro && gyroSamples?.length ? '24px' : '4px' }} />
+                <span aria-hidden className={css({ w: '11', h: '6', borderRadius: 'pill', position: 'relative', transition: 'background 120ms' })} style={{ background: useGyro && gyroSamples?.length ? '#12b65a' : '#666c78' }}>
+                  <span className={css({ position: 'absolute', top: '1', w: '4', h: '4', borderRadius: 'pill', bg: 'cube.u', transition: 'left 120ms' })} style={{ left: useGyro && gyroSamples?.length ? '24px' : '4px' }} />
                 </span>
               </button>
             </div>
           </div>
 
-          <div className={css({ aspectRatio: '1', w: 'full', maxW: '20rem', mx: 'auto' })}>
+          <div className={css({ aspectRatio: '1', w: 'full', maxW: '24rem', mx: 'auto' })}>
             <Cube3D viewRotation={playbackRotation} setupAlg={[solve.scramble, ...solve.moves.slice(0, index)].join(' ')} orientation={orientation} />
           </div>
 
-          <p className={cx(mono, css({ textAlign: 'center', fontSize: 'md', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' }))}>
-            <span className={css({ color: 'ink' })}>{secs(Math.max(0, time))}</span> / {secs(duration)}
-            {activeStage && <span className={css({ ml: '3', fontFamily: 'sans', fontSize: 'sm', color: 'green' })}>{slotLabel(activeStage)}</span>}
+          <p className={cx(mono, css({ textAlign: 'center', fontSize: 'lg', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' }))}>
+            <strong className={css({ color: 'ink', fontWeight: 'bold' })}>{secs(Math.max(0, time))}</strong> / {secs(duration)}
+            {activeStage && <span className={css({ ml: '3', fontSize: 'md', fontWeight: 'semibold', color: 'ink' })}>{slotLabel(activeStage)}</span>}
           </p>
 
           <div className={css({ position: 'relative', h: '8' })}>
-            <div aria-hidden className={css({ position: 'absolute', insetX: '0', top: '3', h: '2', borderRadius: 'pill', overflow: 'hidden', bg: 'surface' })}>
+            <div aria-hidden className={css({ position: 'absolute', insetX: '0', top: '1', h: '6', borderRadius: '8px', overflow: 'hidden', bg: 'body', borderWidth: '4px', borderColor: 'body' })}>
               {spans.map((entry) => (
                 <div key={entry.stage.id}>
                   <div className={css({ position: 'absolute', top: '0', bottom: '0', opacity: '0.35' })} style={{ left: `${at(entry.start)}%`, width: `${at(entry.firstMove) - at(entry.start)}%`, background: entry.colour }} />
@@ -269,14 +270,14 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
                 </div>
               ))}
             </div>
-            <div aria-hidden className={css({ position: 'absolute', top: '1', w: '1.5', h: '6', bg: 'ink', borderRadius: 'pill', transform: 'translateX(-50%)', pointerEvents: 'none', boxShadow: '0 0 0 2px #18181b' })} style={{ left: `${at(Math.max(-LEAD_MS, time))}%` }} />
+            <div aria-hidden className={css({ position: 'absolute', top: '0', w: '5px', h: '8', bg: 'stop', borderRadius: '2px', transform: 'translateX(-50%)', pointerEvents: 'none', boxShadow: '0 0 0 2px {colors.body}' })} style={{ left: `${at(Math.max(-LEAD_MS, time))}%` }} />
             <input type="range" aria-label="Replay position" aria-valuetext={`${secs(Math.max(0, time))} seconds, move ${index} of ${solve.moves.length}`} min={-LEAD_MS} max={duration} step={10} value={Math.round(time)} onChange={(event) => seek(Number(event.target.value))} className={css({ position: 'absolute', inset: '0', w: 'full', h: 'full', opacity: '0', cursor: 'pointer', m: '0' })} />
           </div>
 
           <div className={css({ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: { base: '2', md: '4' } })}>
             <button type="button" aria-label="Start" onClick={() => seek(-LEAD_MS)} className={round}><Icon d={['M6 5v14', 'M18 6l-8 6 8 6']} size={18} /></button>
             <button type="button" aria-label="Previous move" onClick={() => seekMove(index - 1)} className={round}><Icon d="M15 18l-6-6 6-6" size={18} /></button>
-            <button type="button" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlay} className={css({ w: '16', h: '16', borderRadius: 'pill', display: 'grid', placeItems: 'center', bg: 'floating', color: 'ink', cursor: 'pointer', _hover: { bg: 'outline' }, _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' } })}>
+            <button type="button" aria-label={playing ? 'Pause' : 'Play'} onClick={togglePlay} className={css({ w: '64px', h: '64px', borderRadius: 'card', borderWidth: '4px', borderColor: 'body', display: 'grid', placeItems: 'center', bg: 'face', color: 'onFace', cursor: 'pointer', _active: { transform: 'scale(0.95)' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } })}>
               <Icon d={playing ? ['M9 5v14', 'M15 5v14'] : IC.play} size={24} strokeWidth={2.4} />
             </button>
             <button type="button" aria-label="Next move" onClick={() => seekMove(index + 1)} className={round}><Icon d="M9 18l6-6-6-6" size={18} /></button>
@@ -285,14 +286,14 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
           <p className={css({ fontSize: 'xs', color: 'inkVariant', textAlign: 'center' })}>Space plays and pauses, arrow keys step. Tap any move in the breakdown to jump there.</p>
         </div>
 
-        <div className={css({ bg: 'surface', p: { base: '4', md: '6' }, display: 'flex', flexDirection: 'column', gap: '4', borderLeftWidth: { lg: '1px' }, borderTopWidth: { base: '1px', lg: '0' }, borderColor: 'floating', maxH: { lg: '44rem' }, overflowY: { lg: 'auto' } })}>
+        <div className={css({ bg: 'surface', p: { base: '4', md: '6' }, m: { base: '2', md: '3' }, borderRadius: 'sticker', display: 'flex', flexDirection: 'column', gap: '4', maxH: { lg: '48rem' }, overflowY: { lg: 'auto' } })}>
           {stages.length === 0 && <p className={css({ color: 'inkVariant', fontSize: 'sm' })}>No reconstruction for this solve. Stage splits come from smart cube solves; a keyboard solve has no moves to split.</p>}
           {groups.map((group) => {
             const groupMs = group.stages.reduce((sum, stage) => sum + (stageMs(stage) ?? 0), 0)
             const single = group.stages.length === 1 && group.title !== 'F2L'
             return (
               <div key={group.title} className={css({ display: 'flex', flexDirection: 'column', gap: '3', pb: '4', borderBottomWidth: '1px', borderColor: 'floating', _last: { borderBottomWidth: '0', pb: '0' } })}>
-                {!single && <h3 className={cx(mono, css({ fontSize: 'md', fontWeight: 'semibold', textTransform: 'uppercase' }))}>{group.title} <span className={css({ color: 'inkVariant' })}>[{secs(groupMs)}]</span></h3>}
+                {!single && <h3 className={cx(mono, css({ fontSize: 'lg', fontWeight: 'bold' }))}>{group.title} <span className={css({ color: 'inkVariant', fontWeight: 'medium' })}>{secs(groupMs)}</span></h3>}
                 {group.stages.map((stage) => {
                   const judged = verdictFor(stage)
                   const badge = badgeFor(stage, judged)
@@ -304,19 +305,19 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
                   return (
                     <div key={stage.id} aria-current={active ? 'step' : undefined} className={css({ display: 'flex', flexDirection: 'column', gap: '1.5', pl: single ? '0' : '3' })}>
                       <div className={css({ display: 'flex', alignItems: 'center', gap: '2', flexWrap: 'wrap' })}>
-                        <button type="button" onClick={() => seekMove(stage.startEvent)} className={css({ display: 'inline-flex', alignItems: 'center', gap: '2', minH: '44px', cursor: 'pointer', _hover: { color: 'greenBright' }, _focusVisible: { outline: '2px solid', outlineColor: 'green' } })}>
+                        <button type="button" onClick={() => seekMove(stage.startEvent)} className={css({ display: 'inline-flex', alignItems: 'center', gap: '2', minH: '44px', cursor: 'pointer', _hover: { color: 'good' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}>
                           <Swatch colours={stage.slotColours} />
-                          <span className={cx(mono, css({ fontWeight: 'semibold', textTransform: 'uppercase', color: active ? 'green' : 'ink' }))}>{slotLabel(stage)}</span>
-                          {single && <span className={cx(mono, css({ color: 'inkVariant' }))}>[{secs(stageMs(stage))}]</span>}
+                          <span className={cx(mono, css({ fontWeight: 'bold' }, active && { bg: 'face', color: 'onFace', px: '1.5', borderRadius: '6px' }))}>{slotLabel(stage)}</span>
+                          {single && <span className={cx(mono, css({ color: 'inkVariant' }))}>{secs(stageMs(stage))}</span>}
                         </button>
-                        {badge && <span className={cx(mono, css({ px: '2', py: '1', borderRadius: 'pill', fontSize: 'xs', fontWeight: 'semibold', textTransform: 'uppercase' }))} style={{ background: BADGE_COLOUR[badge.tone].bg, color: BADGE_COLOUR[badge.tone].fg }}>{badge.label}</span>}
-                        {stage.caseName && <span className={cx(mono, css({ px: '2', py: '1', borderRadius: 'pill', bg: 'floating', fontSize: 'xs' }))}>{stage.caseName}</span>}
+                        {badge && <span className={cx(mono, css({ px: '2', py: '0.5', borderRadius: '6px', fontSize: 'xs', fontWeight: 'bold' }), BADGE_COLOUR[badge.tone])}>{badge.label}</span>}
+                        {stage.caseName && <span className={cx(mono, css({ px: '2', py: '0.5', borderRadius: '6px', bg: 'floating', fontSize: 'xs', fontWeight: 'medium' }))}>{stage.caseName}</span>}
                         {!single && <span className={cx(mono, css({ fontSize: 'xs', color: 'inkVariant' }))}>{secs(stageMs(stage))}s</span>}
-                        {judged?.deltaMs !== undefined && Math.abs(judged.deltaMs) >= 100 && <span className={cx(mono, css({ fontSize: 'xs', color: judged.deltaMs < 0 ? 'green' : 'error' }))} title={`Your usual ${stage.name}: ${secs(judged.usualMs)}s`}>{signed(judged.deltaMs)}</span>}
-                        {trainerForStage(stage.name) && <a href={routeHref({ section: 'train', detail: trainerForStage(stage.name) })} className={css({ ml: 'auto', minH: '44px', px: '2', display: 'inline-flex', alignItems: 'center', fontSize: 'xs', color: 'green', textDecoration: 'none', _hover: { textDecoration: 'underline' }, _focusVisible: { outline: '2px solid', outlineColor: 'green' } })}>Train</a>}
+                        {judged?.deltaMs !== undefined && Math.abs(judged.deltaMs) >= 100 && <span className={cx(mono, css({ fontSize: 'xs', color: judged.deltaMs < 0 ? 'good' : 'error' }))} title={`Your usual ${stage.name}: ${secs(judged.usualMs)}s`}>{signed(judged.deltaMs)}</span>}
+                        {trainerForStage(stage.name) && <a href={routeHref({ section: 'train', detail: trainerForStage(stage.name) })} className={css({ ml: 'auto', minH: '44px', px: '2', display: 'inline-flex', alignItems: 'center', fontSize: 'sm', fontWeight: 'semibold', color: 'ink', textDecoration: 'underline', textUnderlineOffset: '3px', _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}>Train</a>}
                         {tips && <button type="button" aria-expanded={openTips === stage.id} aria-label={`Tips for ${stage.name}`} onClick={() => setOpenTips((current) => current === stage.id ? undefined : stage.id)} className={css({ ml: trainerForStage(stage.name) ? '0' : 'auto', w: '44px', h: '44px', display: 'grid', placeItems: 'center', color: 'inkVariant', cursor: 'pointer', _hover: { color: 'ink' } })}><Icon d={openTips === stage.id ? 'M6 15l6-6 6 6' : 'M9 18l6-6-6-6'} size={16} /></button>}
                       </div>
-                      <p className={cx(mono, css({ display: 'flex', flexWrap: 'wrap', columnGap: '2.5', rowGap: '1', fontSize: 'md', pl: single ? '0' : '1' }))}>
+                      <p className={cx(mono, css({ display: 'flex', flexWrap: 'wrap', columnGap: '1', rowGap: '1', fontSize: 'md', pl: single ? '0' : '1' }))}>
                         {tokens.length === 0 ? <span className={smallLabel}>No turns</span> : tokens.map((token) => {
                           const start = stage.startEvent + token.start
                           const end = stage.startEvent + token.end
@@ -324,14 +325,14 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
                           const done = end < index
                           return (
                             <button key={`${token.text}-${token.start}`} type="button" aria-current={current ? 'step' : undefined} onClick={() => seekMove(end + 1)}
-                              className={css({ cursor: 'pointer', fontWeight: current ? 'bold' : 'normal', color: current ? 'ink' : done ? 'inkVariant' : 'outline', textDecoration: current ? 'underline' : 'none', textUnderlineOffset: '4px', textDecorationColor: '#22c55e', _hover: { color: 'ink' }, _focusVisible: { outline: '2px solid', outlineColor: 'green' } })}
+                              className={css({ cursor: 'pointer', px: '1', borderRadius: '6px', fontWeight: 'medium', color: done ? 'inkVariant' : 'ink', _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink' } }, current && { bg: 'face', color: 'onFace', fontWeight: 'bold', _hover: { bg: 'face' } })}
                             >{token.text}</button>
                           )
                         })}
                       </p>
                       {openTips === stage.id && (
                         <div className={css({ display: 'flex', flexDirection: 'column', gap: '2', fontSize: 'xs', pl: '1' })}>
-                          {better && <p className={css({ color: 'green' })}>{stage.moveCount} moves for {better.caseName}; the {better.moveCount}-move alg is <span className={mono}>{better.algorithm}</span></p>}
+                          {better && <p className={css({ color: 'good' })}>{stage.moveCount} moves for {better.caseName}; the {better.moveCount}-move alg is <span className={mono}>{better.algorithm}</span></p>}
                           {advice && <p className={css({ color: 'amber' })}>{plain(advice)}</p>}
                           {stage.setupAlg && <p className={css({ color: 'inkVariant' })}>Practise this case from solved: <span className={cx(mono, css({ color: 'ink', wordBreak: 'break-word' }))}>{stage.setupAlg}</span></p>}
                         </div>
@@ -360,8 +361,8 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
 }
 
 const CHART_TABS = ['Time per step', 'TPS per step', 'Totals'] as const
-const RECOGNITION_COLOUR = '#5b8bd6'
-const EXECUTION_COLOUR = '#e0663a'
+const RECOGNITION_COLOUR = token.var('colors.look')
+const EXECUTION_COLOUR = token.var('colors.turn')
 
 function niceMax(value: number) {
   if (value <= 0) return 1
@@ -404,10 +405,10 @@ function StepCharts({ stages, solve, penalty, activeId, tokensFor }: { stages: S
   ]
   return (
     <section aria-label="Step charts" className={cx(card, css({ p: { base: '4', md: '6' }, display: 'flex', flexDirection: 'column', gap: '4' }))}>
-      <div role="tablist" aria-label="Chart" className={css({ display: 'flex', gap: '1', borderBottomWidth: '1px', borderColor: 'floating', overflowX: 'auto' })}>
+      <div role="tablist" aria-label="Chart" className={css({ alignSelf: 'flex-start', maxW: 'full', display: 'flex', gap: '3px', p: '4px', bg: 'body', borderRadius: 'sticker', overflowX: 'auto' })}>
         {CHART_TABS.map((name) => (
           <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)}
-            className={css({ minH: '44px', px: '4', fontSize: 'sm', whiteSpace: 'nowrap', color: 'inkVariant', cursor: 'pointer', borderBottomWidth: '2px', borderColor: 'transparent', mb: '-1px', _hover: { color: 'ink' }, '&[aria-selected=true]': { color: 'ink', borderColor: 'green' }, _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '-2px' } })}
+            className={css({ minH: '44px', px: '4', fontSize: 'sm', fontWeight: 'semibold', whiteSpace: 'nowrap', borderRadius: '9px', bg: 'key', color: 'onBodyDim', cursor: 'pointer', _hover: { color: 'onBody' }, '&[aria-selected=true]': { bg: 'face', color: 'onFace' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-2px' } })}
           >{name}</button>
         ))}
       </div>
@@ -425,33 +426,33 @@ function StepCharts({ stages, solve, penalty, activeId, tokensFor }: { stages: S
           <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tab === 'TPS per step' ? `Turns per second by step: ${stages.map((stage, position) => `${slotLabel(stage)} ${tps[position]?.toFixed(1) ?? 'not measured'}`).join(', ')}` : `Recognition and execution seconds by step: ${bars.map((bar) => `${slotLabel(bar.stage)} ${bar.look.toFixed(2)} looking, ${bar.turn.toFixed(2)} turning`).join(', ')}`} className={css({ w: 'full', minW: '28rem', h: 'auto', display: 'block' })}>
             {ticks.map((tick) => (
               <g key={tick}>
-                <line x1={left} x2={W - 12} y1={y(tick)} y2={y(tick)} stroke="#3f3f46" strokeWidth={1} />
-                <text x={left - 8} y={y(tick) + 4} textAnchor="end" fontSize={11} fill="#a1a1aa" fontFamily="ui-monospace, monospace">{tick % 1 === 0 ? tick : tick.toFixed(1)}</text>
+                <line x1={left} x2={W - 12} y1={y(tick)} y2={y(tick)} className={css({ stroke: 'floating' })} strokeWidth={1} />
+                <text x={left - 8} y={y(tick) + 4} textAnchor="end" fontSize={12} className={css({ fill: 'inkVariant' })}>{tick % 1 === 0 ? tick : tick.toFixed(1)}</text>
               </g>
             ))}
-            {stages.map((stage, position) => stage.id === activeId && <rect key={`active-${stage.id}`} x={left + band * position} y={top} width={band} height={plotH} fill="#ffffff" opacity={0.05} />)}
+            {stages.map((stage, position) => stage.id === activeId && <rect key={`active-${stage.id}`} x={left + band * position} y={top} width={band} height={plotH} className={css({ fill: 'surface' })} />)}
             {tab === 'Time per step' ? bars.map((bar, position) => {
               const width = Math.min(48, band * 0.7)
               const x = centre(position) - width / 2
               return (
                 <g key={bar.stage.id}>
-                  <rect x={x} y={y(bar.look)} width={width} height={top + plotH - y(bar.look)} fill={RECOGNITION_COLOUR} rx={2} />
-                  <rect x={x} y={y(bar.look + bar.turn)} width={width} height={y(bar.look) - y(bar.look + bar.turn)} fill={EXECUTION_COLOUR} rx={2} />
+                  <rect x={x} y={y(bar.look)} width={width} height={top + plotH - y(bar.look)} style={{ fill: RECOGNITION_COLOUR }} rx={3} />
+                  <rect x={x} y={y(bar.look + bar.turn)} width={width} height={y(bar.look) - y(bar.look + bar.turn)} style={{ fill: EXECUTION_COLOUR }} rx={3} />
                 </g>
               )
             }) : (
               <>
-                <polyline points={measured.map(({ value, position }) => `${centre(position)},${y(value)}`).join(' ')} fill="none" stroke="#22c55e" strokeWidth={2.5} strokeLinejoin="round" />
+                <polyline points={measured.map(({ value, position }) => `${centre(position)},${y(value)}`).join(' ')} fill="none" className={css({ stroke: 'ink' })} strokeWidth={3} strokeLinejoin="round" />
                 {measured.map(({ value, position }) => (
                   <g key={stages[position].id}>
-                    <circle cx={centre(position)} cy={y(value)} r={4} fill="#22c55e" />
-                    <text x={centre(position)} y={y(value) - 10} textAnchor="middle" fontSize={11} fill="#e4e4e7" fontFamily="ui-monospace, monospace">{value.toFixed(1)}</text>
+                    <circle cx={centre(position)} cy={y(value)} r={5} className={css({ fill: 'ink' })} />
+                    <text x={centre(position)} y={y(value) - 10} textAnchor="middle" fontSize={12} fontWeight={600} className={css({ fill: 'ink' })}>{value.toFixed(1)}</text>
                   </g>
                 ))}
               </>
             )}
             {stages.map((stage, position) => (
-              <text key={`label-${stage.id}`} x={centre(position)} y={H - bottom + 18} textAnchor="middle" fontSize={11} fill={stage.id === activeId ? '#22c55e' : '#a1a1aa'}>{slotLabel(stage)}</text>
+              <text key={`label-${stage.id}`} x={centre(position)} y={H - bottom + 18} textAnchor="middle" fontSize={12} fontWeight={stage.id === activeId ? 700 : 400} className={css({ fill: 'ink' })}>{slotLabel(stage)}</text>
             ))}
           </svg>
           {tab === 'Time per step' && (
@@ -503,23 +504,23 @@ function StepTable({ stages, spans, activeId, tokensFor }: { stages: StageRecord
             <tr>
               <th className={css({ p: '3' })} />
               {columns.map((column) => (
-                <th key={column.stage.id} scope="col" className={css({ p: '3', fontWeight: 'normal', textAlign: 'center', whiteSpace: 'nowrap' })} style={column.stage.id === activeId ? { background: '#27272a' } : undefined}>
-                  <span className={css({ display: 'inline-flex', alignItems: 'center', gap: '1.5', fontFamily: 'sans', fontWeight: 'semibold', textTransform: 'uppercase', fontSize: 'xs' })}>
-                    {column.stage.slotColours ? <Swatch colours={column.stage.slotColours} /> : <span aria-hidden className={css({ w: '2', h: '2', borderRadius: 'pill' })} style={{ background: column.colour }} />}
+                <th key={column.stage.id} scope="col" className={css({ p: '3', fontWeight: 'normal', textAlign: 'center', whiteSpace: 'nowrap', '&[data-active]': { bg: 'surface' } })} data-active={column.stage.id === activeId || undefined}>
+                  <span className={css({ display: 'inline-flex', alignItems: 'center', gap: '1.5', fontFamily: 'sans', fontWeight: 'semibold', fontSize: 'sm' })}>
+                    {column.stage.slotColours ? <Swatch colours={column.stage.slotColours} /> : <span aria-hidden className={css({ w: '3', h: '3', borderRadius: '4px', borderWidth: '2px', borderColor: 'body' })} style={{ background: column.colour }} />}
                     {slotLabel(column.stage)}
                   </span>
                   {column.stage.caseName && <span className={css({ display: 'block', mt: '1', fontSize: '2xs', color: 'inkVariant' })}>{column.stage.caseName}</span>}
                 </th>
               ))}
-              <th scope="col" className={css({ p: '3', fontFamily: 'sans', fontWeight: 'semibold', fontSize: 'xs', textTransform: 'uppercase', textAlign: 'center' })}>Total</th>
+              <th scope="col" className={css({ p: '3', fontFamily: 'sans', fontWeight: 'semibold', fontSize: 'sm', textAlign: 'center' })}>Total</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((row) => (
               <tr key={row.label} className={css({ borderTopWidth: '1px', borderColor: 'floating' })}>
-                <th scope="row" className={css({ p: '3', textAlign: 'left', fontFamily: 'sans', fontWeight: 'normal', fontSize: 'xs', textTransform: 'uppercase', color: 'inkVariant', whiteSpace: 'nowrap' })}>{row.label}</th>
+                <th scope="row" className={css({ p: '3', textAlign: 'left', fontFamily: 'sans', fontWeight: 'medium', fontSize: 'sm', color: 'inkVariant', whiteSpace: 'nowrap' })}>{row.label}</th>
                 {row.cells.map((cell, position) => (
-                  <td key={position} className={css({ p: '3', textAlign: 'center' })} style={columns[position].stage.id === activeId ? { background: '#27272a' } : undefined}>{cell}</td>
+                  <td key={position} className={css({ p: '3', textAlign: 'center', '&[data-active]': { bg: 'surface' } })} data-active={columns[position].stage.id === activeId || undefined}>{cell}</td>
                 ))}
                 <td className={css({ p: '3', textAlign: 'center', whiteSpace: 'nowrap' })}>{row.total}</td>
               </tr>
@@ -538,9 +539,9 @@ function VerdictPanel({ verdict, onSeek }: { verdict: SolveVerdict; onSeek: (sta
   }
   const row = (entry: StageVerdict, tone: 'good' | 'bad') => (
     <li key={entry.stage.id}>
-      <button type="button" onClick={() => onSeek(entry.stage)} className={css({ w: 'full', minH: '44px', display: 'flex', alignItems: 'baseline', gap: '2', flexWrap: 'wrap', textAlign: 'left', cursor: 'pointer', _hover: { color: 'greenBright' }, _focusVisible: { outline: '2px solid', outlineColor: 'green' } })}>
-        <span className={css({ fontWeight: 'medium' })}>{slotLabel(entry.stage)}{entry.stage.caseName ? ` · ${entry.stage.caseName}` : ''}</span>
-        <span className={cx(mono, css({ fontSize: 'sm', color: tone === 'good' ? 'green' : 'error' }))}>{signed(entry.deltaMs ?? 0)}</span>
+      <button type="button" onClick={() => onSeek(entry.stage)} className={css({ w: 'full', minH: '44px', display: 'flex', alignItems: 'baseline', gap: '2', flexWrap: 'wrap', textAlign: 'left', cursor: 'pointer', _hover: { color: 'good' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}>
+        <span className={css({ fontWeight: 'medium' })}>{slotLabel(entry.stage)}{entry.stage.caseName ? `, ${entry.stage.caseName}` : ''}</span>
+        <span className={cx(mono, css({ fontSize: 'sm', color: tone === 'good' ? 'good' : 'error' }))}>{signed(entry.deltaMs ?? 0)}</span>
         <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{tone === 'good' ? gainReason(entry) : lossReason(entry)}</span>
       </button>
     </li>
@@ -548,12 +549,12 @@ function VerdictPanel({ verdict, onSeek }: { verdict: SolveVerdict; onSeek: (sta
   return (
     <section aria-label="How this solve went" className={css({ display: 'grid', gap: '4', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>
       <div className={cx(card, css({ p: '5', display: 'flex', flexDirection: 'column', gap: '2' }))}>
-        <h2 className={css({ fontSize: 'sm', fontWeight: 'semibold', color: 'error' })}>Where you lost time</h2>
+        <h2 className={css({ display: 'flex', alignItems: 'center', gap: '3', fontSize: 'lg', fontWeight: 'bold', _before: { content: '""', w: '5', h: '5', borderRadius: '6px', borderWidth: '3px', borderColor: 'body', bg: 'stop' } })}>Where you lost time</h2>
         {verdict.biggestLoss && <p>Biggest loss: <strong>{slotLabel(verdict.biggestLoss.stage)}</strong>, {secs(verdict.biggestLoss.deltaMs)}s over your usual {secs(verdict.biggestLoss.usualMs)}s, because {lossReason(verdict.biggestLoss)}.</p>}
         {verdict.bad.length ? <ul className={css({ listStyle: 'none', m: '0', p: '0' })}>{verdict.bad.map((entry) => row(entry, 'bad'))}</ul> : <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>No stage was slower than your usual.</p>}
       </div>
       <div className={cx(card, css({ p: '5', display: 'flex', flexDirection: 'column', gap: '2' }))}>
-        <h2 className={css({ fontSize: 'sm', fontWeight: 'semibold', color: 'green' })}>What went well</h2>
+        <h2 className={css({ display: 'flex', alignItems: 'center', gap: '3', fontSize: 'lg', fontWeight: 'bold', _before: { content: '""', w: '5', h: '5', borderRadius: '6px', borderWidth: '3px', borderColor: 'body', bg: 'go' } })}>What went well</h2>
         {verdict.good.length ? <ul className={css({ listStyle: 'none', m: '0', p: '0' })}>{verdict.good.map((entry) => row(entry, 'good'))}</ul> : <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>No stage beat your usual this time.</p>}
       </div>
     </section>

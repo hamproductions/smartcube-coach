@@ -2,12 +2,14 @@ import { describe, expect, it } from 'vitest'
 import { Alg } from 'cubing/alg'
 import { puzzles } from 'cubing/puzzles'
 import { casePattern, patternMeetsGoal } from '../components/train/cases/caseState'
-import type { TrainerAttempt } from '../domain/models'
+import type { SolveRecord, TrainerAttempt } from '../domain/models'
 import { caseLabel, listed } from './caseNames'
 import { composeSession, pickFocus } from './compose'
 import { gradeCase, gradeSolve } from './feedback'
 import { importAcubemyRows, parseAcubemyExport, type AcubemyRow } from './history/acubemy'
+import { countTurns, paceTarget } from './form'
 import { findLeaks } from './leaks'
+import { readRoad } from './road'
 import { mergeTurns, ownAlgorithm } from './ownAlgorithm'
 import { readableTurns } from './readableTurns'
 import { caseRecords } from './run/caseRecords'
@@ -171,6 +173,52 @@ describe('what the coach picks', () => {
     expect(pickFocus(skillProgress('cross', []), skillProgress('flow', []))).toBe('flow')
     const after = reps('coach:flow-1', '101', NOW)
     expect(composeSession({ solves: [], stages: [], attempts: after }, 'short', NOW).focus).toBe('cross')
+  })
+})
+
+describe('the road to sub-10', () => {
+  const solve = (id: number, options: { seconds: number; turns: number; pauses: number }): SolveRecord => {
+    const pauseMs = options.pauses * 1000
+    const step = (options.seconds * 1000 - pauseMs) / (options.turns - 1)
+    let at = 0
+    const moveOffsetsMs = Array.from({ length: options.turns }, (_, index) => {
+      if (index) at += step + (index === 10 ? pauseMs : 0)
+      return at
+    })
+    return { id: `s${id}`, startedAt: NOW - options.seconds * 1000, endedAt: NOW, moves: Array.from({ length: options.turns }, (_, index) => (index % 2 ? 'R' : 'U')), moveOffsetsMs, penalty: 'none' } as unknown as SolveRecord
+  }
+  const twenty = (options: Parameters<typeof solve>[1]) => Array.from({ length: 20 }, (_, index) => solve(index, options))
+
+  it('says nothing before there is enough to read', () => {
+    expect(readRoad(twenty({ seconds: 18, turns: 72, pauses: 7 }).slice(0, 5))).toBeUndefined()
+    expect(countTurns(['U', 'U', 'R', 'U', 'U', 'U'])).toBe(4)
+  })
+
+  it('names what costs most on the way to the next step and drops it once it is good enough', () => {
+    const stopping = readRoad(twenty({ seconds: 18.7, turns: 72, pauses: 7.2 }))!
+    expect(stopping.steps.map((step) => step.state)).toEqual(['done', 'now', 'ahead', 'ahead', 'ahead'])
+    expect(stopping.lever).toBe('pauses')
+    const long = readRoad(twenty({ seconds: 18.7, turns: 84, pauses: 5 }))!
+    expect(long.lever).toBe('turns')
+    expect(long.checks.find((check) => check.lever === 'pauses')).toMatchObject({ done: true, filled: 5 })
+    expect(readRoad(twenty({ seconds: 9.5, turns: 58, pauses: 1.5 }))).toMatchObject({ arrived: true, checks: [] })
+  })
+
+  it('asks for one step quicker than usual and never for more than the best algorithm', () => {
+    const book = { best: { caseId: 'pll-t', turnMs: 112 }, usual: new Map([['pll-aa', 240], ['pll-y', 113]]) }
+    expect(paceTarget(book, 'pll-aa')).toBeCloseTo(204)
+    expect(paceTarget(book, 'pll-aa', [150, 150, 150])).toBeCloseTo(128.8)
+    expect(paceTarget(book, 'pll-y')).toBeCloseTo(128.8)
+  })
+
+  it('puts the slow-to-spot cases in every session, without the ones seen well this week', () => {
+    const plan = (attempts: TrainerAttempt[]) => composeSession({ solves: [], stages: [], attempts }, 'short', NOW).blocks.find((block) => block.kind === 'look')!
+    const first = plan([])
+    expect(first.kind === 'look' && new Set(first.caseIds).size).toBe(5)
+    const seen = first.kind === 'look' ? first.caseIds[0] : ''
+    const next = plan([attempt(`coach:look:${seen}`, true, NOW - DAY)])
+    expect(next.kind === 'look' && next.caseIds).not.toContain(seen)
+    expect(caseProgress([attempt(`coach:look:${seen}`, true, NOW)]).size).toBe(0)
   })
 })
 

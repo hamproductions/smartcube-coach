@@ -149,13 +149,13 @@ export function MemoTrainer() {
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '6' })}>
       <Settings config={config} open={settingsOpen} onToggle={toggleSettings} onApply={applyConfig} />
-      <div className={css({ display: 'grid', columnGap: '10', rowGap: '6', gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) 28rem', xl: 'minmax(0, 1fr) 32rem' }, gridTemplateAreas: { base: '"scramble" "answer" "session"', lg: '"scramble answer" "session answer"' }, gridTemplateRows: { lg: 'auto 1fr' }, alignItems: 'start' })}>
-        <section aria-label="Scramble" className={css({ gridArea: 'scramble', display: 'flex', flexDirection: 'column', gap: '4', minW: '0' })}>
+      <div className={css({ display: 'grid', columnGap: '4', rowGap: '5', gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) 28rem', xl: 'minmax(0, 1fr) 32rem' }, gridTemplateAreas: { base: '"scramble" "answer" "session"', lg: '"scramble answer" "session answer"' }, gridTemplateRows: { lg: 'auto 1fr' }, alignItems: 'start' })}>
+        <section aria-label="Scramble" className={css({ gridArea: 'scramble', display: 'flex', flexDirection: 'column', gap: '5', minW: '0', p: { base: '4', md: '7' }, bg: 'container', borderRadius: 'card' })}>
           <div className={css({ display: 'grid', gap: '2' })}>
             <span className={labelClass}>{connected ? 'Scramble your cube to memo from it, white top and green front' : 'Scramble, white top and green front'}</span>
             {connected
               ? <div data-testid="bld-scramble"><CubeScramble target={drill.scramble} /></div>
-              : <p data-testid="bld-scramble" className={css({ fontFamily: 'mono', fontSize: { base: 'lg', md: '2xl' }, lineHeight: '1.5', letterSpacing: '0.04em', wordSpacing: '0.2em', overflowWrap: 'anywhere' })}>{drill.scramble}</p>}
+              : <p data-testid="bld-scramble" className={css({ fontSize: { base: 'lg', md: '26px' }, lineHeight: '1.4', fontWeight: 'semibold', wordSpacing: '0.18em', overflowWrap: 'anywhere' })}>{drill.scramble}</p>}
           </div>
           <div className={css({ display: 'grid', gap: '3', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', w: 'full', maxW: '42rem' })}>
             <figure className={css({ display: 'grid', gap: '1', m: '0', minW: '0' })}>
@@ -179,13 +179,13 @@ export function MemoTrainer() {
           <SessionStrip results={history} />
         </div>
 
-        <aside aria-label="Memo answer" className={css({ gridArea: 'answer', display: 'flex', flexDirection: 'column', gap: '5', minW: '0' })}>
+        <aside aria-label="Memo answer" className={css({ gridArea: 'answer', display: 'flex', flexDirection: 'column', gap: '5', minW: '0', p: { base: '4', md: '7' }, bg: 'container', borderRadius: 'card' })}>
           <MemoClock startedAt={startedAt} stoppedAt={result?.endedAt} />
           <ol aria-label="Steps" className={css({ display: 'flex', flexWrap: 'wrap', gap: '1', listStyle: 'none', p: '0', m: '0' })}>
             {STEPS.map((entry, index) => {
               const current = !result && index === stepIndex
               return (
-                <li key={entry.id} aria-current={current ? 'step' : undefined} data-done={!current && (result || answers[entry.id]) ? '' : undefined} className={css({ display: 'inline-flex', alignItems: 'center', gap: '1', minH: '8', px: '1.5', borderRadius: 'control', borderWidth: '1px', fontSize: 'xs', color: 'outline', borderColor: 'floating', '&[data-done]': { color: 'inkVariant' }, '&[aria-current=step]': { borderColor: 'green', color: 'ink' } })}>
+                <li key={entry.id} aria-current={current ? 'step' : undefined} data-done={!current && (result || answers[entry.id]) ? '' : undefined} className={css({ display: 'inline-flex', alignItems: 'center', gap: '1', minH: '8', px: '1.5', borderRadius: 'control', borderWidth: '1px', fontSize: 'xs', color: 'outline', borderColor: 'floating', '&[data-done]': { color: 'inkVariant' }, '&[aria-current=step]': { bg: 'face', borderColor: 'face', color: 'onFace', fontWeight: 'bold' } })}>
                   <span className={css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums' })}>{index + 1}</span>
                   {entry.short}
                 </li>

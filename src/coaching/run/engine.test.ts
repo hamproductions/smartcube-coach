@@ -35,6 +35,7 @@ class Hands {
   results: RepResult[] = []
   attempts: TrainerAttempt[] = []
   drilling: boolean[] = []
+  paceMs = 190
   engine: RunEngine
   private physical = toPhysical(HOLD)
 
@@ -52,7 +53,9 @@ class Hands {
       shortestCross: async () => ({ turns: 5 }),
       onRep: (result, attempt) => { this.results.push(result); this.attempts.push(attempt) },
       onDrilling: (active) => { this.drilling.push(active) },
-      usualSeeMs: () => 2000
+      usualSeeMs: () => 2000,
+      lookMs: () => 1000,
+      paceMs: () => this.paceMs
     })
   }
 
@@ -139,6 +142,41 @@ describe('coached session on a turned cube', () => {
     expect(lengths[3]).toBeLessThan(16)
   })
 
+  it('asks for more than one piece once a case has a goal of its own', async () => {
+    const run = async (id: string, goal: 'pace' | 'short', gap: number, extra: string[] = []) => {
+      const plan = cases([id])
+      const block = plan.blocks[0] as Extract<Block, { kind: 'cases' }>
+      const hands = new Hands({ ...plan, blocks: [{ ...block, goals: { [id]: goal } }] }, [id])
+      await hands.start()
+      const { record } = hands.engine.snapshot
+      hands.setup()
+      for (const move of [...extra, ...caseDisplay(puzzle, record!).replay]) hands.turn(move, gap)
+      await hands.until('finished')
+      return hands.results[0]
+    }
+    expect(await run('pll-aa', 'pace', 120)).toMatchObject({ clean: true, headline: 'Aa perm, quicker than usual.' })
+    expect(await run('pll-aa', 'pace', 260)).toMatchObject({ clean: false, stops: 0 })
+    expect(await run('f2l-fr-36', 'short', 200)).toMatchObject({ clean: true, headline: 'The short way, in one piece.' })
+    expect(await run('f2l-fr-36', 'short', 200, ['U', "U'", 'U', "U'"])).toMatchObject({ clean: false, headline: 'You took the long way.' })
+  })
+
+  it('judges only the start when a case comes without its name', async () => {
+    const look = async (waitMs: number, checks: string[] = []) => {
+      const plan: SessionPlan = { size: 'spot', focus: 'flow', headline: '', minutes: 1, blocks: [{ id: 'look', kind: 'look', caseIds: ['pll-t'], reps: 1, title: '', why: '', rule: '' }] }
+      const hands = new Hands(plan, ['pll-t'])
+      await hands.start()
+      hands.setup()
+      const solution = caseDisplay(puzzle, hands.engine.snapshot.record!).replay
+      for (const [index, move] of [...checks, ...solution].entries()) hands.turn(move, index ? 200 : waitMs)
+      await hands.until('finished')
+      expect(hands.attempts[0]).toMatchObject({ caseId: 'coach:look:pll-t', family: 'recognition' })
+      return hands.results[0]
+    }
+    expect(await look(600)).toMatchObject({ clean: true, headline: 'Straight in.' })
+    expect(await look(1500)).toMatchObject({ clean: false, headline: 'Too long a look.' })
+    expect(await look(600, ['U', "U'"])).toMatchObject({ clean: false, headline: 'You turned the top to check.' })
+  })
+
   it('gives the way back after a wrong turn and a new setup after several', async () => {
     const hands = new Hands(skill('coach:flow-1', 1), [])
     await hands.start()
@@ -175,7 +213,7 @@ describe('coached session on a turned cube', () => {
 
   it('composes a session that ends in real solves and a single drill from one case', () => {
     const plan = composeSession({ solves: [], stages: [], attempts: [] }, 'short', 1_800_000_000_000)
-    expect(plan.blocks.map((block) => block.kind)).toEqual(['skill', 'cases', 'solves'])
+    expect(plan.blocks.map((block) => block.kind)).toEqual(['skill', 'cases', 'look', 'solves'])
     expect(plan.blocks[0]).toMatchObject({ rung: { id: 'coach:flow-1' } })
     const spot = composeSpot({ attempts: [] }, { caseId: 'pll-aa' })
     expect(spot.blocks).toHaveLength(1)

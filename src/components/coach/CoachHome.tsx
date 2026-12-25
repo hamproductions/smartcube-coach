@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { css, cx } from 'styled-system/css'
+import { pickDemo } from '../../coaching/demo'
+import { readRoad } from '../../coaching/road'
 import { composeSession, type SessionPlan } from '../../coaching/compose'
 import { importLocalHistory, readHistoryReceipt } from '../../coaching/history/importHistory'
 import { caseRecords } from '../../coaching/run/caseRecords'
@@ -12,11 +14,17 @@ import { navigate, routeHref } from '../../app/route'
 import { subscribeResolvedMoves } from '../../device/CubeConnection'
 import type { AlgorithmRecord } from '../../domain/models'
 import { repositories } from '../../storage/database'
-import { Section, pageFrame, primaryRaw, secondaryButton } from '../ui/Page'
+import { useHoldRotation } from '../train/cases/hooks'
+import { Cube3D } from '../solve/Cube3D'
+import { Band, Section, bandPrimaryRaw, bandSecondaryRaw, pageFrame } from '../ui/Page'
 import { HistoryImport } from './HistoryImport'
-import { BlockRow, CasePicture, CaseTile, Ladder, NO_BLUETOOTH, PracticeWeek, useConnectCube } from './pieces'
+import { BlockTile, CasePicture, CaseTile, Ladder, NO_BLUETOOTH, PracticeWeek, tile, tray, useConnectCube } from './pieces'
+import { Road } from './Road'
+import { SolveDemo } from './SolveDemo'
+import { useLiveCube } from './useLiveCube'
 
-const bigPrimary = css(primaryRaw, { minH: '56px', px: '7', fontSize: 'md' })
+const bigPrimary = css(bandPrimaryRaw, { minH: '64px', px: '8', fontSize: 'lg' })
+const bigSecondary = css(bandSecondaryRaw, { minH: '64px', px: '6' })
 const WAITING_SHOWN = 8
 
 export function CoachHome() {
@@ -26,6 +34,8 @@ export function CoachHome() {
   const [doneToday, setDoneToday] = useState(false)
   const [history, setHistory] = useState<'checking' | 'reading' | 'missing' | 'ready'>('checking')
   const cube = useConnectCube()
+  const rotation = useHoldRotation()
+  const live = useLiveCube(cube.connected)
 
   useEffect(() => {
     let cancelled = false
@@ -49,8 +59,10 @@ export function CoachHome() {
   const full = useMemo(() => data && composeSession(data, 'full'), [data])
   const board = useMemo(() => (data ? caseBoard(data) : []), [data])
   const waiting = useMemo(() => (data ? casesWaiting(data).slice(0, WAITING_SHOWN) : []), [data])
+  const road = useMemo(() => data && readRoad(data.solves), [data])
+  const demo = useMemo(() => data && short && pickDemo(data, short.focus), [data, short])
   const records = useMemo(() => caseRecords([
-    ...[...(short?.blocks ?? []), ...(resume?.plan.blocks ?? [])].flatMap((block) => (block.kind === 'cases' ? block.caseIds : [])),
+    ...[...(short?.blocks ?? []), ...(resume?.plan.blocks ?? [])].flatMap((block) => ('caseIds' in block ? block.caseIds : [])),
     ...board.map((entry) => entry.caseId), ...waiting.map((leak) => leak.caseId)
   ], stored), [short, resume, board, waiting, stored])
 
@@ -77,7 +89,12 @@ export function CoachHome() {
 
   if (error) return <div className={pageFrame}><p role="alert" className={css({ color: 'error' })}>{error}. The coach needs local storage to keep your practice.</p></div>
   if (!data || !short || !full || history === 'checking' || history === 'reading') {
-    return <div className={pageFrame}><h1 className={css({ srOnly: true })}>Coach</h1><p role="status" className={css({ color: 'inkVariant' })}>{history === 'reading' ? 'Reading your solves. This happens once.' : 'Getting today ready.'}</p></div>
+    return (
+      <div className={css({ flex: '1', display: 'grid', placeItems: 'center', bg: 'face', color: 'onFace' })}>
+        <h1 className={css({ srOnly: true })}>Coach</h1>
+        <p role="status" className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{history === 'reading' ? 'Reading your solves. This happens once.' : 'Getting today ready.'}</p>
+      </div>
+    )
   }
 
   const shown = resume?.plan ?? short
@@ -87,41 +104,54 @@ export function CoachHome() {
 
   return (
     <div className={pageFrame}>
-      <header className={css({ display: 'grid', gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) auto' }, alignItems: 'end', columnGap: '12', rowGap: '8', pt: { md: '6' } })}>
-        <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', minW: '0' })}>
-          <p className={css({ color: 'inkVariant', fontSize: 'md' })}>{resume ? 'You stopped partway today.' : openingLine(data, doneToday)}</p>
-          <h1 className={css({ fontSize: { base: '34px', md: '52px' }, lineHeight: '1.05', fontWeight: 'semibold', letterSpacing: '-0.03em', textWrap: 'balance' })}>{resume ? 'Finish what you started' : short.headline}</h1>
-          <p className={css({ fontSize: 'md', lineHeight: '1.55', maxW: '58ch' })}>{resume ? resume.plan.blocks[resume.progress!.blockIndex]?.rule : short.blocks[0].rule}</p>
-          <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3', pt: '2' })}>
-            {resume ? (
-              <>
-                <button type="button" className={bigPrimary} disabled={cube.connecting} onClick={() => void carryOn()}>{verb('carry on')}</button>
-                <button type="button" className={secondaryButton} onClick={() => { void dropRun().then(() => setResume(undefined)) }}>Start fresh</button>
-              </>
-            ) : (
-              <>
-                <button type="button" className={bigPrimary} disabled={cube.connecting} onClick={() => void begin(short)}>{verb(`start, ${short.minutes} minutes`)}</button>
-                <button type="button" className={cx(secondaryButton, css({ minH: '56px' }))} disabled={cube.connecting} onClick={() => void begin(full)}>{`Long one, ${full.minutes} minutes`}</button>
-              </>
-            )}
+      <Band>
+        <header className={css({ display: 'grid', gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) minmax(0, 30rem)' }, alignItems: 'center', columnGap: '10', rowGap: '8', py: { base: '7', md: '10' }, minH: { lg: 'min(78dvh, 680px)' } })}>
+          <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '5', minW: '0' })}>
+            <p className={css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'semibold' })}>{resume ? 'You stopped partway today.' : openingLine(data, doneToday)}</p>
+            <h1 className={css({ fontSize: { base: '44px', md: 'clamp(56px, 6vw, 88px)' }, lineHeight: '0.95', fontWeight: 'heavy', letterSpacing: '-0.04em', textWrap: 'balance' })}>{resume ? 'Finish what you started' : short.headline}</h1>
+            <p className={css({ fontSize: { base: 'md', md: 'lg' }, lineHeight: '1.45', maxW: '36ch' })}>{resume ? resume.plan.blocks[resume.progress!.blockIndex]?.rule : short.blocks[0].rule}</p>
+            <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3', pt: '1' })}>
+              {resume ? (
+                <>
+                  <button type="button" className={bigPrimary} disabled={cube.connecting} onClick={() => void carryOn()}>{verb('carry on')}</button>
+                  <button type="button" className={bigSecondary} onClick={() => { void dropRun().then(() => setResume(undefined)) }}>Start fresh</button>
+                </>
+              ) : (
+                <>
+                  <button type="button" className={bigPrimary} disabled={cube.connecting} onClick={() => void begin(short)}>{verb(`start, ${short.minutes} minutes`)}</button>
+                  <button type="button" className={bigSecondary} disabled={cube.connecting} onClick={() => void begin(full)}>{`Long one, ${full.minutes} minutes`}</button>
+                </>
+              )}
+            </div>
+            <p role="status" className={css({ fontSize: { base: 'sm', md: 'md' }, fontWeight: 'medium', maxW: '44ch' })}>
+              {!cube.supported ? NO_BLUETOOTH
+                : cube.connected ? (turnStarts ? 'Hold your cube solved and start turning.' : 'Your cube is connected.')
+                  : cube.status !== 'No cube connected' ? `${cube.status.replace(/\.$/, '')}. Solve the cube before you connect.` : 'Have the cube solved in your hands. After this you never touch the keyboard.'}
+            </p>
+            <PracticeWeek days={practiceWeek(data.attempts)} />
           </div>
-          <p role="status" className={css({ fontSize: 'sm', color: 'inkVariant' })}>
-            {!cube.supported ? NO_BLUETOOTH
-              : cube.connected ? (turnStarts ? 'Your cube is connected. Hold it solved and start turning.' : 'Your cube is connected.')
-                : cube.status !== 'No cube connected' ? `${cube.status.replace(/\.$/, '')}. Solve the cube before you connect.` : 'Have the cube solved in your hands. After this you never touch the keyboard.'}
-          </p>
-        </div>
-        <PracticeWeek days={practiceWeek(data.attempts)} />
-      </header>
+          <div className={css({ display: 'grid', justifyItems: 'center' })}>
+            {!cube.connected && demo
+              ? <SolveDemo demo={demo} rotation={rotation} />
+              : <div className={css({ w: { base: '240px', md: 'min(48vh, 440px)' }, aspectRatio: '1' })}><Cube3D setupAlg={live} viewRotation={rotation} /></div>}
+          </div>
+        </header>
+      </Band>
 
-      <Section id="coach-session" title="In this session">
-        <ol className={css({ listStyle: 'none', p: '0', m: '0', borderBottomWidth: '1px', borderColor: 'floating' })}>
-          {shown.blocks.map((block, index) => <BlockRow key={block.id} block={block} records={records} done={at && (index < at.blockIndex ? block.reps : index === at.blockIndex ? at.rep : 0)} />)}
+      <Section id="coach-session" title="Today">
+        <ol className={cx(tray, css({ gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(auto-fit, minmax(12rem, 1fr))' } }))}>
+          {shown.blocks.map((block, index) => <BlockTile key={block.id} block={block} records={records} done={at && (index < at.blockIndex ? block.reps : index === at.blockIndex ? at.rep : 0)} />)}
         </ol>
       </Section>
 
-      <Section id="coach-steps" title="Where you are" description="Each step is one habit. The cube decides when you move up.">
-        <div className={css({ display: 'grid', gap: '8', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>
+      {road && (
+        <Section id="coach-road" title="The road to sub-10" description="Read from your last hundred solves.">
+          <Road road={road} data={data} />
+        </Section>
+      )}
+
+      <Section id="coach-steps" title="Two habits" description="One step at a time. The cube decides when you move up.">
+        <div className={css({ display: 'grid', gap: '4', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>
           <Ladder title="No stops between pairs" progress={skillProgress('flow', data.attempts)} />
           <Ladder title="Cross in one go" progress={skillProgress('cross', data.attempts)} />
         </div>
@@ -129,7 +159,7 @@ export function CoachHome() {
 
       {board.length > 0 && (
         <Section id="coach-cases" title="Cases you are fixing" description="A case closes after it holds together on three different days.">
-          <ul className={css({ listStyle: 'none', p: '0', m: '0', display: 'grid', gap: '5', gridTemplateColumns: { base: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } })}>
+          <ul className={cx(tray, css({ gridTemplateColumns: { base: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(4, minmax(0, 1fr))' } }))}>
             {board.map((entry) => <CaseTile key={entry.caseId} entry={entry} record={records.get(entry.caseId)} />)}
           </ul>
         </Section>
@@ -137,10 +167,10 @@ export function CoachHome() {
 
       {waiting.length > 0 && (
         <Section id="coach-waiting" title="Coming up" description={history === 'ready' ? 'The cases that cost you the most in your own solves, worst first.' : 'From the last review of your solves.'}>
-          <ul className={css({ listStyle: 'none', p: '0', m: '0', display: 'grid', gap: '5', gridTemplateColumns: { base: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))', lg: 'repeat(8, minmax(0, 1fr))' } })}>
+          <ul className={cx(tray, css({ gridTemplateColumns: { base: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))', xl: 'repeat(8, minmax(0, 1fr))' } }))}>
             {waiting.map((leak) => (
-              <li key={leak.caseId} className={css({ display: 'flex', flexDirection: 'column', gap: '2', fontSize: 'sm', color: 'inkVariant' })}>
-                <CasePicture record={records.get(leak.caseId)} size={64} />
+              <li key={leak.caseId} className={cx(tile, css({ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '3', p: '3', py: '4', fontSize: 'sm', lineHeight: '1.25', fontWeight: 'medium' }))}>
+                <CasePicture record={records.get(leak.caseId)} size={76} />
                 {sentence(caseLabel(leak.caseId, leak.name))}
               </li>
             ))}
@@ -150,8 +180,8 @@ export function CoachHome() {
 
       {history === 'missing' && <HistoryImport onImported={() => { setHistory('ready'); void refresh() }} />}
 
-      <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>
-        Want one drill on its own? <a href={routeHref({ section: 'train', detail: 'plan' })} className={css({ color: 'ink', textDecoration: 'underline', textUnderlineOffset: '3px' })}>Pick from the drill list</a>
+      <p className={css({ fontSize: 'md' })}>
+        Want one drill on its own? <a href={routeHref({ section: 'train', detail: 'plan' })} className={css({ fontWeight: 'semibold', textDecoration: 'underline', textUnderlineOffset: '4px' })}>Pick from the drill list</a>
       </p>
     </div>
   )

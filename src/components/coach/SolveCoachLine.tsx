@@ -8,7 +8,7 @@ import { startRun } from '../../coaching/run/savedRun'
 import { skillProgress } from '../../coaching/skills'
 import type { SolveRecord, StageRecord, TrainerAttempt } from '../../domain/models'
 import { repositories } from '../../storage/database'
-import { secondaryButton } from '../ui/Page'
+import { bandPrimary } from '../ui/Page'
 import { TurnTrace } from './TurnTrace'
 
 export function SolveCoachLine({ solve, stages }: { solve: SolveRecord; stages: StageRecord[] }) {
@@ -24,13 +24,13 @@ export function SolveCoachLine({ solve, stages }: { solve: SolveRecord; stages: 
   const target: SpotTarget | undefined = !verdict.clean ? { skill: focus } : broke ? { caseId: broke.stage.caseId! } : undefined
 
   return (
-    <section aria-label="Coach on this solve" className={css({ w: 'full', maxW: '40rem', mt: '8', display: 'flex', flexDirection: 'column', gap: '3' })}>
+    <section aria-label="Coach on this solve" className={css({ w: 'full', maxW: '46rem', borderRadius: 'card', p: { base: '4', md: '6' }, display: 'flex', flexDirection: 'column', gap: '4', color: 'body', bg: verdict.clean ? 'go' : 'stop', '& [data-join]': { color: 'body' } })}>
       <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '3' })}>
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '1', flex: '1', minW: '15rem' })}>
-          <h2 className={css({ fontSize: 'lg', fontWeight: 'semibold', letterSpacing: '-0.01em', color: verdict.clean ? 'green' : 'ink' })}>{verdict.headline}</h2>
-          <p className={css({ fontSize: 'sm', lineHeight: '1.5', color: 'inkVariant' })}>{verdict.cue}</p>
+          <h2 className={css({ fontSize: { base: 'xl', md: '30px' }, lineHeight: '1.05', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })}>{verdict.headline}</h2>
+          <p className={css({ fontSize: 'md', lineHeight: '1.45', fontWeight: 'medium' })}>{verdict.cue}</p>
         </div>
-        {target && <button type="button" className={secondaryButton} onClick={() => void startRun(composeSpot({ attempts }, target))}>{'caseId' in target ? `Drill ${caseLabel(target.caseId, broke?.stage.caseName)}` : 'Drill that now'}</button>}
+        {target && <button type="button" className={bandPrimary} onClick={() => void startRun(composeSpot({ attempts }, target))}>{'caseId' in target ? `Drill ${caseLabel(target.caseId, broke?.stage.caseName)}` : 'Drill that now'}</button>}
       </div>
       {trace && <TurnTrace trace={trace} />}
     </section>

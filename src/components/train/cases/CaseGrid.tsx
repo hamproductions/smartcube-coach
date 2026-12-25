@@ -119,21 +119,21 @@ function CaseTile({ record, attempts, selected, onToggle }: { record: AlgorithmR
       onClick={onToggle}
       className={cx(css({
         position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'stretch', gap: '2', p: '3', textAlign: 'left',
-        borderRadius: 'card', borderWidth: '2px', borderColor: 'floating', bg: 'container', cursor: 'pointer', minW: '0',
+        borderRadius: 'card', borderWidth: '2px', borderColor: 'transparent', bg: 'container', cursor: 'pointer', minW: '0',
         _hover: { borderColor: 'outline' },
-        _pressed: { borderColor: 'green', bg: 'floating' }
+        _pressed: { borderColor: 'ink' }
       }), focusRing)}
     >
       <span aria-hidden className={css({
         position: 'absolute', top: '2', left: '2', w: '6', h: '6', borderRadius: 'control', display: 'grid', placeItems: 'center',
-        borderWidth: '1px', borderColor: selected ? 'green' : 'outline', bg: selected ? 'green' : 'surface', color: 'onGreen', fontSize: 'xs', fontWeight: 'bold'
+        borderWidth: '1px', borderColor: selected ? 'body' : 'outline', bg: selected ? 'go' : 'surface', color: 'body', fontSize: 'xs', fontWeight: 'bold'
       })}>{selected ? '✓' : ''}</span>
       <span className={css({ display: 'grid', placeItems: 'center', h: '96px' })}>
         <CasePreview setup={record.setup} set={record.set} size={88} />
       </span>
       <span className={css({ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '2', minW: '0' })}>
         <span className={css({ fontSize: 'sm', fontWeight: 'semibold', color: 'ink', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' })}>{record.name}</span>
-        <span className={css({ fontSize: '2xs', flexShrink: '0', color: state === 'finished' ? 'green' : state === 'learning' ? 'amber' : 'inkVariant' })}>{STATE_LABEL[state]}</span>
+        <span className={css({ fontSize: '2xs', flexShrink: '0', color: state === 'finished' ? 'good' : state === 'learning' ? 'amber' : 'inkVariant' })}>{STATE_LABEL[state]}</span>
       </span>
       {stat.practiceCount > 0 && (
         <span className={cx(mono, css({ display: 'flex', flexWrap: 'wrap', gap: '2', fontSize: '2xs', color: 'inkVariant' }))}>

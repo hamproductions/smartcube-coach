@@ -5,7 +5,7 @@ import { DASH } from '../ui/Page'
 export type StagePoint = { solveId: string; values: Array<number | undefined> }
 export type StageSeries = { label: string; colour: string }
 
-const HEIGHT = 220
+const HEIGHT = 260
 const PAD = { top: 12, right: 12, bottom: 24, left: 40 }
 
 const axisText = css({ fill: 'outline', fontFamily: 'mono' })
@@ -78,14 +78,14 @@ export function StageTrendChart({ title, series, points, suffix = 's', higherIsB
           const change = changes[index]
           return (
             <li key={entry.label} className={css({ display: 'flex', flexDirection: 'column', gap: '0.5' })}>
-              <span className={css({ display: 'flex', alignItems: 'center', gap: '1.5', fontSize: 'xs', color: 'inkVariant' })}>
-                <span aria-hidden className={css({ w: '2.5', h: '2.5', borderRadius: 'pill', flexShrink: '0' })} style={{ background: entry.colour }} />
+              <span className={css({ display: 'flex', alignItems: 'center', gap: '1.5', fontSize: 'sm', fontWeight: 'medium' })}>
+                <span aria-hidden className={css({ w: '4', h: '1.5', borderRadius: 'pill', flexShrink: '0' })} style={{ background: entry.colour }} />
                 {entry.label}{changes[index] ? `, last ${changes[index]!.count}` : ''}
               </span>
-              <span className={css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums', fontSize: 'lg' })}>
+              <span className={css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums', fontSize: 'xl', fontWeight: 'bold' })}>
                 {change ? `${secs(change.recent)}${suffix}` : DASH}
                 {change?.delta !== undefined && Math.abs(change.delta) >= 5 && (
-                  <span className={(change.delta <= 0) !== higherIsBetter ? css({ ml: '1.5', fontSize: 'xs', color: 'green' }) : css({ ml: '1.5', fontSize: 'xs', color: 'error' })}>
+                  <span className={(change.delta <= 0) !== higherIsBetter ? css({ ml: '1.5', fontSize: 'xs', color: 'good' }) : css({ ml: '1.5', fontSize: 'xs', color: 'error' })}>
                     {change.delta <= 0 ? '-' : '+'}{secs(Math.abs(change.delta))}
                   </span>
                 )}
@@ -101,16 +101,16 @@ export function StageTrendChart({ title, series, points, suffix = 's', higherIsB
           {Array.from({ length: ticks + 1 }, (_, tick) => (
             <g key={tick}>
               <line x1={PAD.left} x2={width - PAD.right} y1={y(tick * step)} y2={y(tick * step)} strokeWidth={1} className={css({ stroke: 'floating' })} />
-              <text x={PAD.left - 8} y={y(tick * step)} dy="0.32em" textAnchor="end" fontSize={11} className={axisText}>{(tick * step / 1000).toFixed(0)}{suffix}</text>
+              <text x={PAD.left - 8} y={y(tick * step)} dy="0.32em" textAnchor="end" fontSize={12} className={axisText}>{(tick * step / 1000).toFixed(0)}{suffix}</text>
             </g>
           ))}
-          <text x={PAD.left} y={HEIGHT - 6} fontSize={11} className={axisLabel}>older</text>
-          <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" fontSize={11} className={axisLabel}>latest</text>
+          <text x={PAD.left} y={HEIGHT - 6} fontSize={12} className={axisLabel}>older</text>
+          <text x={width - PAD.right} y={HEIGHT - 6} textAnchor="end" fontSize={12} className={axisLabel}>latest</text>
           {paths.map((path, index) => path && (
-            <path key={series[index].label} d={path} fill="none" stroke={series[index].colour} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+            <path key={series[index].label} d={path} fill="none" style={{ stroke: series[index].colour }} strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
           ))}
           {points.length <= 24 && points.map((point, index) => point.values.map((value, seriesIndex) => value === undefined ? null : (
-            <circle key={`${point.solveId}-${seriesIndex}`} cx={x(index)} cy={y(value)} r={2.5} fill={series[seriesIndex].colour} />
+            <circle key={`${point.solveId}-${seriesIndex}`} cx={x(index)} cy={y(value)} r={2.5} style={{ fill: series[seriesIndex].colour }} />
           )))}
         </svg>
       </div>

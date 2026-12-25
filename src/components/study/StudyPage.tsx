@@ -14,7 +14,7 @@ const TABS = [
 export function StudyPage({ tab }: { tab?: string }) {
   const active = TABS.some((entry) => entry.id === tab) ? tab! : 'saved'
   return (
-    <div className={css(pageFrameRaw, { gap: { base: '6', md: '8' } })}>
+    <div className={css(pageFrameRaw, { rowGap: { base: '6', md: '8' } })}>
       <PageHeader title="Study" description="Read solves move by move: other people's, and your own." />
       <SectionTabs section="study" tabs={TABS} active={active} label="Study views" />
       {active === 'saved' && <StudyLibrary />}

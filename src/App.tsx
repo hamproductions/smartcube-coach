@@ -16,7 +16,8 @@ import { PlanPage } from './components/train/plan/PlanPage'
 import { CoachRoute } from './components/coach/CoachRoute'
 import { CoachSessionStrip } from './coaching/session/CoachSessionStrip'
 import { navigate, useRoute } from './app/route'
-import { CubeConnectionIndicator, CubeConnectionProvider } from './device/CubeConnection'
+import { CubeConnectionProvider } from './device/CubeConnection'
+import '@fontsource-variable/rubik/index.css'
 import './panda.css'
 
 function Trainer({ id }: { id: string }) {
@@ -37,7 +38,7 @@ function Shell() {
   const trainer = route.section === 'train' ? trainerById(route.detail) : undefined
 
   return (
-    <AppShell active={route.section} status={<CubeConnectionIndicator />}>
+    <AppShell active={route.section}>
       <CoachSessionStrip />
       <ErrorBoundary surface={`${route.section}/${route.detail ?? ''}`} key={`${route.section}/${route.detail ?? ''}`}>
         {route.section === 'coach' && <CoachRoute detail={route.detail} />}

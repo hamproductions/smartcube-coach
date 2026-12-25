@@ -15,6 +15,9 @@ import { SessionStrip } from '../cases/SessionStrip'
 import { useCaseAttempt, type AttemptState } from '../cases/useCaseAttempt'
 import { CasePreview } from '../../ui/CasePreview'
 import { Action, Chip, Notice, card, focusRing, labelText, mono } from '../cases/ui'
+import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
+import { SkipHint } from '../../ui/CubeCue'
+import { Stage, algorithm, big, clock, row, say } from '../Stage'
 
 type Saved = { set: CaseSet; order: string[]; targets: Record<string, number>; misses: string[] }
 
@@ -119,6 +122,11 @@ export function TimeAttackTrainer() {
     if (phase === 'execute' && key === '2') { attempt.finish(false); return true }
   })
 
+  const cubeOn = Boolean(cubeLink.handle)
+  useAnyTurn(cubeOn && library.loaded && current === 'targets' && ordered.length > 0, () => startRun(ordered))
+  useAnyTurn(cubeOn && current === 'summary', () => startRun(runMisses.length ? runMisses : queue))
+  useFullTurn(cubeOn && current === 'run' && attempt.state?.phase === 'execute', () => attempt.finish(false))
+
   if (library.error && !library.loaded) return <Notice tone="error">Local storage could not be opened: {library.error}. Close other tabs of this app and reload.</Notice>
   if (!library.loaded || !savedReady) return <Notice>Loading your cases.</Notice>
 
@@ -152,7 +160,7 @@ export function TimeAttackTrainer() {
       <div className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
         <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '3', alignItems: 'center' })}>
           <Action onClick={() => setScreen('pick')}>Change cases</Action>
-          <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{ordered.length} {ordered.length === 1 ? 'case' : 'cases'} · total target <span className={mono}>{seconds(total)}</span></span>
+          <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{ordered.length} {ordered.length === 1 ? 'case' : 'cases'}, total target <span className={mono}>{seconds(total)}</span></span>
         </div>
         <ol aria-label="Queue" className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
           {ordered.map((record, index) => (
@@ -172,7 +180,7 @@ export function TimeAttackTrainer() {
                     const value = Number(event.target.value)
                     if (Number.isFinite(value) && value > 0) remember((current) => ({ targets: { ...current.targets, [record.id]: Math.round(value * 1000) } }))
                   }}
-                  className={cx(mono, css({ w: '88px', minH: '44px', px: '2', borderRadius: 'control', bg: 'surface', color: 'ink', borderWidth: '1px', borderColor: 'floating', fontSize: 'sm' }), focusRing)}
+                  className={cx(mono, css({ w: '88px', minH: '44px', px: '2', borderRadius: 'control', bg: 'surface', color: 'ink', borderWidth: '2px', borderColor: 'outline', fontSize: 'sm' }), focusRing)}
                 />
               </label>
               <Action aria-label={`Move ${record.name} earlier`} disabled={index === 0} onClick={() => move(record.id, -1)} compact>↑</Action>
@@ -180,7 +188,7 @@ export function TimeAttackTrainer() {
             </li>
           ))}
         </ol>
-        <Action primary hotkey="Space" className={css({ alignSelf: { base: 'stretch', md: 'flex-start' } })} onClick={() => startRun(ordered)}>Start run</Action>
+        <Action primary turn hotkey="Space" className={css({ alignSelf: { base: 'stretch', md: 'flex-start' } })} onClick={() => startRun(ordered)}>Start run</Action>
       </div>
     )
   }
@@ -223,37 +231,37 @@ function RunScreen({ state, puzzle, position, total, targetMs, results, rotation
   const firstTurn = state.input === 'smart-cube' ? state.recognizedAt : state.startedAt
   const elapsed = state.phase === 'execute' && firstTurn !== undefined ? now - firstTurn : 0
   const over = elapsed > targetMs
+  const cube = state.input === 'smart-cube'
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', flex: '1' })}>
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
       <SessionStrip results={results.map((result) => ({ id: result.id, success: result.success && result.totalMs <= result.targetMs, totalMs: result.totalMs }))}>
-        <span className={cx(mono, css({ fontSize: 'sm' }))}>Case {position} / {total}</span>
-        <Action onClick={onStop}>Stop run</Action>
+        <span className={cx(mono, css({ fontSize: 'sm', fontWeight: 'semibold' }))}>Case {position} / {total}</span>
+        <Action compact onClick={onStop}>Stop run</Action>
       </SessionStrip>
-      <div aria-hidden className={css({ h: '1', borderRadius: 'pill', bg: 'floating', overflow: 'hidden' })}>
-        <div className={css({ h: 'full', bg: 'green' })} style={{ width: `${((position - 1) / total) * 100}%` }} />
+      <div aria-hidden className={css({ display: 'flex', gap: '3px', p: '4px', bg: 'body', borderRadius: 'control' })}>
+        {Array.from({ length: total }, (_, index) => {
+          const result = results[index]
+          return <span key={index} className={css({ flex: '1', h: '4', borderRadius: '6px', bg: 'key' }, index === position - 1 && { bg: 'onBody' }, result && { bg: result.success && result.totalMs <= result.targetMs ? 'go' : 'stop' })} />
+        })}
       </div>
       {error && <p role="alert" className={css({ color: 'error', fontSize: 'sm' })}>{error}</p>}
-      <div className={css({ display: 'grid', gap: { base: '4', lg: '8' }, gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1.1fr) minmax(0, 1fr)' }, alignItems: 'center', flex: '1' })}>
-        <CaseStage record={state.record} puzzle={puzzle} rotation={rotation} moves={state.moves} />
-        <div className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}>
-          <h2 className={css({ fontSize: 'xl', fontWeight: 'semibold' })}>{state.record.name}</h2>
-          <p className={cx(mono, css({ color: 'inkVariant', letterSpacing: '0.04em' }))}>{state.record.algorithm}</p>
-          {state.phase === 'setup' ? (
-            <>
-              <SetupPrompt state={state} puzzle={puzzle} onSkipSetup={onSkipSetup} onRestartSetup={onRestartSetup} />
-            </>
-          ) : (
-            <>
-              <p aria-label="Timer" className={cx(mono, css({ fontSize: { base: '6xl', md: '8xl' }, fontWeight: 'bold', lineHeight: '1', letterSpacing: '-0.04em', color: over ? 'error' : 'green' }))}>{seconds(elapsed)}</p>
-              <p className={cx(mono, css({ fontSize: 'sm', color: 'inkVariant' }))}>Target {seconds(targetMs)}{state.input === 'smart-cube' && firstTurn === undefined ? '. The clock starts on your first turn.' : ''}</p>
-              <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2' })}>
-                <Action primary hotkey="Space" className={css({ flex: { base: '1', lg: 'none' } })} onClick={onDone}>Done</Action>
-                <Action hotkey="2" onClick={onGiveUp}>Give up</Action>
-              </div>
-            </>
-          )}
+      <Stage label="Case" tone={state.phase === 'setup' ? 'calm' : over ? 'wrong' : 'turn'} cube={<CaseStage record={state.record} puzzle={puzzle} rotation={rotation} moves={state.moves} />}>
+        <div className={css({ display: 'grid', gap: '1' })}>
+          <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{state.record.name}</h2>
+          <p className={algorithm}>{state.record.algorithm}</p>
         </div>
-      </div>
+        {state.phase === 'setup' ? <SetupPrompt state={state} puzzle={puzzle} onSkipSetup={onSkipSetup} onRestartSetup={onRestartSetup} /> : (
+          <>
+            <p aria-label="Timer" className={clock}>{seconds(elapsed)}</p>
+            <p className={cx(mono, say)}>Target {seconds(targetMs)}{cube && firstTurn === undefined ? '. The clock starts on your first turn.' : ''}</p>
+            <div className={row}>
+              {!cube && <Action primary hotkey="Space" onClick={onDone}>Done</Action>}
+              <Action hotkey="2" onClick={onGiveUp}>Give up</Action>
+            </div>
+            <SkipHint />
+          </>
+        )}
+      </Stage>
     </div>
   )
 }
@@ -269,9 +277,9 @@ function Summary({ results, misses, onRunMisses, onAgain, onEdit, onNew }: {
   const met = results.filter((result) => result.success && result.totalMs <= result.targetMs).length
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
-      <div className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
-        <p aria-label="Run result" className={cx(mono, css({ fontSize: { base: '4xl', md: '6xl' }, fontWeight: 'bold', lineHeight: '1', color: met === results.length ? 'green' : 'ink' }))}>{met} / {results.length}</p>
-        <p className={css({ fontSize: 'lg' })}>{met === results.length ? 'Every target met.' : `${met} of ${results.length} targets met.`}</p>
+      <div className={cx('light', css({ borderRadius: 'card', p: { base: '5', md: '8' }, color: 'body', bg: met === results.length ? 'go' : 'stop', display: 'flex', flexDirection: 'column', gap: '3' }))}>
+        <p aria-label="Run result" className={clock}>{met} / {results.length}</p>
+        <p className={big}>{met === results.length ? 'Every target met.' : `${met} of ${results.length} targets met.`}</p>
       </div>
       <div className={cx(card, css({ overflowX: 'auto' }))}>
         <table className={cx(mono, css({ w: 'full', borderCollapse: 'collapse', fontSize: 'sm' }))}>
@@ -291,7 +299,7 @@ function Summary({ results, misses, onRunMisses, onAgain, onEdit, onNew }: {
                   <td className={css({ px: '3', py: '2', fontFamily: 'sans', whiteSpace: 'nowrap' })}>{result.record.name}</td>
                   <td className={css({ px: '3', py: '2', textAlign: 'right' })}>{result.success ? seconds(result.totalMs) : DASH}</td>
                   <td className={css({ px: '3', py: '2', textAlign: 'right' })}>{seconds(result.targetMs)}</td>
-                  <td className={css({ px: '3', py: '2', textAlign: 'right', fontFamily: 'sans', color: outcome === 'Met' ? 'green' : 'error' })}>{outcome}</td>
+                  <td className={css({ px: '3', py: '2', textAlign: 'right', fontFamily: 'sans', color: outcome === 'Met' ? 'good' : 'error' })}>{outcome}</td>
                 </tr>
               )
             })}
@@ -306,8 +314,8 @@ function Summary({ results, misses, onRunMisses, onAgain, onEdit, onNew }: {
       )}
       <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2' })}>
         {misses.length > 0
-          ? <Action primary hotkey="Space" onClick={onRunMisses}>Run the misses ({misses.length})</Action>
-          : <Action primary hotkey="Space" onClick={onAgain}>Run again</Action>}
+          ? <Action primary turn hotkey="Space" onClick={onRunMisses}>Run the misses ({misses.length})</Action>
+          : <Action primary turn hotkey="Space" onClick={onAgain}>Run again</Action>}
         {misses.length > 0 && <Action onClick={onAgain}>Run all again</Action>}
         <Action onClick={onEdit}>Edit targets</Action>
         <Action onClick={onNew}>New run</Action>

@@ -8,6 +8,10 @@ import { bestCross, goalReached } from '../../../domain/crossF2lPractice'
 import { heldFrame, optimalCrossFrom } from '../../../domain/crossPlan'
 import { patternToPlayerAlg } from '../../../domain/cubedex/scramble'
 import { useRoutedScramble } from '../useRoutedScramble'
+import { useAnyTurn } from '../../../device/cubeRemote'
+import { Cue } from '../../ui/CubeCue'
+import { Moves } from '../../ui/Moves'
+import { Stage, algorithm, big, clock as clockText, cubeBox, row, say, type StageTone } from '../Stage'
 
 const PAUSE_MS = 500
 
@@ -91,6 +95,8 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
     return () => window.removeEventListener('keydown', onKey)
   }, [phase, nextScramble])
 
+  useAnyTurn(phase === 'done' && result !== undefined, nextScramble)
+
   const clock = phase === 'solving' && run.current.turns[0] ? now - run.current.turns[0].at : phase === 'done' && result ? result.ms : 0
   const inspecting = phase === 'inspecting' ? now - run.current.readyAt : undefined
   const solved = history.length
@@ -104,71 +110,78 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
     try { return live ? patternToPlayerAlg(live) : '' } catch { return '' }
   })()
 
+  const lost = Boolean(scramble?.offTrack) && phase === 'scrambling'
+  const planned = result?.pauses === 0
+  const verdict = phase === 'done' || (phase === 'scrambling' && result) ? result : undefined
+  const tone: StageTone = phase === 'inspecting' || phase === 'solving' ? 'turn' : phase === 'done' && result ? (planned ? 'right' : 'wrong') : 'calm'
   return (
-    <div className={css({ display: 'grid', gap: '8', gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1fr) 20rem' }, alignItems: 'start' })}>
-      <section aria-label="Plan on the cube" className={css({ display: 'flex', flexDirection: 'column', gap: '5', minW: '0' })}>
-        <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
-          <span className={css({ fontSize: 'xs', color: 'inkVariant' })}>{phase === 'scrambling' ? 'Turn this from where your cube is, white top and green front' : 'Scramble'}</span>
-          <p aria-label="Scramble" className={css({ fontFamily: 'mono', fontSize: { base: '20px', md: '24px' }, lineHeight: '1.5', minH: '9', display: 'flex', flexWrap: 'wrap', columnGap: '2.5' })}>
-            {scramble ? scramble.moves.map((move, index) => (
-              <span key={`${move}-${index}`} className={css({ opacity: phase === 'scrambling' && index < scramble.done ? '0.3' : '1', color: phase === 'scrambling' && index === scramble.done && !scramble.offTrack ? 'green' : 'ink' })}>{move}</span>
-            )) : <span className={css({ color: 'inkVariant', fontSize: 'md' })}>Working out a scramble from your cube...</span>}
-          </p>
-          <p role="status" className={css({ fontSize: 'sm', color: scramble?.offTrack && phase === 'scrambling' ? 'amber' : 'inkVariant' })}>
-            {phase === 'scrambling' ? (scramble?.offTrack ? 'Off the scramble. Undo the last turn.' : 'Scramble the cube. Nothing is timed yet.')
-              : phase === 'inspecting' ? `Hold it with the ${bottomColour} cross on the bottom. Plan the whole cross, then turn it without stopping. The clock starts on your first turn.`
-                : phase === 'solving' ? 'Turning. The clock stops when the cross is solved.'
-                  : 'Done. Space for the next scramble.'}
-          </p>
-        </div>
-
-        <div className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
-          <span className={css({ fontSize: 'xs', color: 'inkVariant' })}>Time</span>
-          <strong data-testid="cross-plan-clock" className={css({ fontFamily: 'mono', fontSize: { base: '64px', md: '96px' }, fontWeight: 'semibold', lineHeight: '0.9', letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums', color: phase === 'done' ? 'green' : 'ink' })}>{seconds(clock)}</strong>
-          {inspecting !== undefined && <span className={css({ fontFamily: 'mono', fontSize: 'sm', color: inspecting > 15_000 ? 'amber' : 'inkVariant' })}>Inspecting {Math.floor(inspecting / 1000)}s</span>}
-        </div>
-
-        {phase === 'done' && result && (
-          <section aria-label="Verdict" aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '3', p: '5', borderRadius: 'card', bg: 'container', borderWidth: '1px', borderColor: 'floating' })}>
-            <div className={css({ display: 'grid', gap: '4', gridTemplateColumns: { base: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' } })}>
-              <Stat title="Your turns" value={String(result.turns)} tone={result.shortest !== undefined && result.turns <= result.shortest ? 'good' : undefined} />
-              <Stat title="Shortest" value={result.shortest === undefined ? '–' : String(result.shortest)} />
-              <Stat title="Pauses" value={String(result.pauses)} tone={result.pauses === 0 ? 'good' : 'bad'} />
-              <Stat title="Inspection" value={`${seconds(result.inspectionMs)}s`} tone={result.inspectionMs > 15_000 ? 'bad' : undefined} />
-            </div>
-            <p className={css({ fontSize: 'sm' })}>
-              {result.pauses === 0
-                ? (result.shortest !== undefined && result.turns > result.shortest + 2 ? `Planned all the way, but ${result.turns - result.shortest} turns over the shortest. Look for a shorter cross in inspection.` : 'Planned all the way through with no stops.')
-                : `You stopped ${result.pauses} time${result.pauses === 1 ? '' : 's'} (longest ${seconds(result.longestPauseMs)}s), so part of the cross was found while turning, not planned.`}
-            </p>
-            {result.shortestCross && result.shortestCross.length > 0 && (
-              <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>Shortest cross, playing on the cube: <span className={css({ fontFamily: 'mono', color: 'ink' })}>{result.shortestCross.join(' ')}</span></p>
-            )}
-            <div><Button variant="solid" onClick={nextScramble}>Next scramble <kbd className={css({ fontFamily: 'mono', fontSize: 'xs', opacity: '0.7' })}>Space</kbd></Button></div>
-          </section>
-        )}
-        {phase !== 'done' && <div><Button variant="ghost" onClick={nextScramble}>New scramble</Button></div>}
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
+      <section aria-label="Session" className={css({ display: 'flex', flexWrap: 'wrap', gap: '6' })}>
+        <Stat title="Crosses" value={String(solved)} />
+        <Stat title="No-pause crosses" value={solved ? `${Math.round((history.filter((entry) => entry.pauses === 0).length / solved) * 100)}%` : '–'} />
+        <Stat title="Extra turns" value={averageExtra === undefined ? '–' : averageExtra.toFixed(1)} />
       </section>
 
-      <aside aria-label="Cube and session" className={css({ display: 'flex', flexDirection: 'column', gap: '6', order: { base: '-1', lg: '0' } })}>
-        <div className={css({ aspectRatio: '1', w: 'full', maxW: { base: '13rem', lg: '20rem' }, mx: 'auto' })}>
-          <Cube3D gyro viewRotation={rotation} setupAlg={cubeAlg} />
+      <Stage label="Plan on the cube" tone={tone} cube={<div className={cubeBox}><Cube3D gyro viewRotation={rotation} setupAlg={cubeAlg} /></div>}>
+        {phase !== 'done' && (
+          <div className={css({ minH: '3rem' })}>
+            {scramble
+              ? <Moves label="Scramble" moves={scramble.moves} done={scramble.done} offTrack={lost} faded={phase !== 'scrambling'} align="flex-start" size={{ base: '22px', md: '34px' }} />
+              : <span className={say}>Working out a scramble from your cube.</span>}
+          </div>
+        )}
+        <p role="status" className={phase === 'inspecting' || phase === 'solving' ? big : lost ? css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'semibold' }) : say}>
+          {phase === 'scrambling' ? (lost ? 'Off the scramble. Undo the last turn.' : 'Scramble with white on top and green in front. Nothing is timed yet.')
+            : phase === 'inspecting' ? 'Plan the whole cross. Then go.'
+              : phase === 'solving' ? 'Do not stop.' : ''}
+        </p>
+        {phase === 'inspecting' && <p className={say}>Hold it with the {bottomColour} cross on the bottom. The clock starts on your first turn.</p>}
+        {(phase === 'inspecting' || phase === 'solving') && (
+          <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '5' })}>
+            <strong data-testid="cross-plan-clock" className={clockText}>{seconds(clock)}</strong>
+            {inspecting !== undefined && <span className={css({ fontSize: 'lg', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums' })}>Inspecting {Math.floor(inspecting / 1000)}s</span>}
+          </div>
+        )}
+
+        {verdict && (
+          <section aria-label="Verdict" aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '4', w: 'full' }, phase !== 'done' && { bg: 'surface', borderRadius: 'control', p: '4' })}>
+            {phase === 'done' && <h2 className={big}>{planned ? 'In one go.' : `You stopped ${verdict.pauses === 1 ? 'once' : `${verdict.pauses} times`}.`}</h2>}
+            <div className={css({ display: 'flex', flexWrap: 'wrap', columnGap: '7', rowGap: '3' })}>
+              <Stat title="Time" value={seconds(verdict.ms)} />
+              <Stat title="Your turns" value={String(verdict.turns)} />
+              <Stat title="Shortest" value={verdict.shortest === undefined ? '–' : String(verdict.shortest)} />
+              <Stat title="Pauses" value={String(verdict.pauses)} />
+              <Stat title="Inspection" value={`${seconds(verdict.inspectionMs)}s`} />
+            </div>
+            {phase === 'done' && (
+              <>
+                <p className={say}>
+                  {planned
+                    ? (verdict.shortest !== undefined && verdict.turns > verdict.shortest + 2 ? `Planned all the way, but ${verdict.turns - verdict.shortest} turns over the shortest. Look for a shorter cross in inspection.` : 'Planned all the way through with no stops.')
+                    : `The longest stop was ${seconds(verdict.longestPauseMs)}s, so part of the cross was found while turning, not planned.`}
+                </p>
+                {verdict.shortestCross && verdict.shortestCross.length > 0 && (
+                  <div className={css({ display: 'grid', gap: '1' })}><span className={css({ fontSize: 'sm' })}>Shortest cross, playing on the cube</span><span className={algorithm}>{verdict.shortestCross.join(' ')}</span></div>
+                )}
+              </>
+            )}
+          </section>
+        )}
+        <div className={row}>
+          {phase === 'done'
+            ? <Button variant="solid" onClick={nextScramble}>Next scramble <Cue hotkey="Space" /></Button>
+            : <Button onClick={nextScramble}>New scramble</Button>}
         </div>
-        <section aria-label="Session" className={css({ display: 'flex', gap: '6' })}>
-          <Stat title="Crosses" value={String(solved)} />
-          <Stat title="No-pause crosses" value={solved ? `${Math.round((history.filter((entry) => entry.pauses === 0).length / solved) * 100)}%` : '–'} />
-          <Stat title="Extra turns" value={averageExtra === undefined ? '–' : averageExtra.toFixed(1)} />
-        </section>
-      </aside>
+      </Stage>
     </div>
   )
 }
 
-function Stat({ title, value, tone }: { title: string; value: string; tone?: 'good' | 'bad' }) {
+function Stat({ title, value }: { title: string; value: string }) {
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
-      <span className={css({ fontSize: 'xs', color: 'inkVariant' })}>{title}</span>
-      <strong className={css({ fontFamily: 'mono', fontSize: 'xl', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums', color: tone === 'good' ? 'green' : tone === 'bad' ? 'amber' : 'ink' })}>{value}</strong>
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '0.5' })}>
+      <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{title}</span>
+      <strong className={css({ fontSize: 'xl', lineHeight: '1.1', fontWeight: 'bold', fontVariantNumeric: 'tabular-nums' })}>{value}</strong>
     </div>
   )
 }

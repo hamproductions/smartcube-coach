@@ -27,10 +27,10 @@ export function SetupSteps({ steps, step, onStep, onChoose, children }: {
             onClick={() => onStep(step === entry.id ? 'ready' : entry.id)}
             className={cx(
               css({
-                display: 'inline-flex', alignItems: 'center', gap: '2', minH: '44px', px: '3', borderRadius: 'control',
-                bg: 'container', color: 'ink', cursor: 'pointer', fontSize: 'sm', borderWidth: '1px', borderColor: 'floating',
+                display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', justifyContent: 'center', gap: '0', minH: '60px', minW: '8rem', px: '4', borderRadius: 'sticker',
+                bg: 'container', color: 'ink', cursor: 'pointer', fontSize: 'md', borderWidth: '3px', borderColor: 'transparent',
                 _hover: { borderColor: 'outline' },
-                '&[aria-current=step]': { borderColor: 'green', bg: 'container' }
+                '&[aria-current=step]': { borderColor: 'ink' }
               }),
               focusRing
             )}

@@ -1,11 +1,12 @@
 import type { SolveRecord, StageRecord } from '../domain/models'
-import { caseLabel } from './caseNames'
+import { caseLabel, sentence } from './caseNames'
 import { crossAlignment, readSolve, stopsIn } from './reading'
 import type { Rung, SkillId } from './skills'
 
 export type Verdict = { clean: boolean; stops: number; headline: string; cue: string }
 
 const PAIRS = ['first', 'second', 'third', 'fourth']
+const SPARE_TURNS = 2
 const turns = (count: number) => `${count} turn${count === 1 ? '' : 's'}`
 
 export function gradeCross(rung: Rung, times: number[], shortest?: number): Verdict {
@@ -46,19 +47,40 @@ export function gradeFlow(rung: Rung, times: number[], reached: Milestone[]): Ve
   }
 }
 
-export function gradeCase(caseId: string, times: number[], seeMs: number, usualSeeMs: number): Verdict {
+export type CaseAim = { goal: 'whole' } | { goal: 'pace'; turnMs: number } | { goal: 'short'; turns: number }
+
+export function gradeCase(caseId: string, times: number[], seeMs: number, usualSeeMs: number, aim: CaseAim = { goal: 'whole' }): Verdict {
   const name = caseLabel(caseId)
   const stops = stopsIn(times)
-  if (stops.length) return { clean: false, stops: stops.length, headline: `${name} broke after ${turns(stops[0].after)}.`, cue: 'Go slower than feels natural, all the way through.' }
+  if (stops.length) return { clean: false, stops: stops.length, headline: `${sentence(name)} broke after ${turns(stops[0].after)}.`, cue: 'Go slower than feels natural, all the way through.' }
+  if (aim.goal === 'short') {
+    const extra = times.length - aim.turns
+    if (extra > SPARE_TURNS) return { clean: false, stops: 0, headline: 'You took the long way.', cue: 'Use the one on screen, every time. One pair, one solution.' }
+    return { clean: true, stops: 0, headline: 'The short way, in one piece.', cue: 'Same solution next time.' }
+  }
+  if (aim.goal === 'pace') {
+    const turnMs = times.length > 1 ? (times.at(-1)! - times[0]) / (times.length - 1) : 0
+    if (turnMs > aim.turnMs) return { clean: false, stops: 0, headline: 'In one piece, at your old speed.', cue: 'Push it a little. A messy fast one teaches more here than a safe one.' }
+    return { clean: true, stops: 0, headline: `${sentence(name)}, quicker than usual.`, cue: 'Hold that speed.' }
+  }
   if (seeMs > usualSeeMs) return { clean: false, stops: 0, headline: 'In one piece, but you hesitated first.', cue: 'Look at the shape as you do the last setup turn, then start at once.' }
-  return { clean: true, stops: 0, headline: `${name} in one piece.`, cue: 'Same solution next time.' }
+  return { clean: true, stops: 0, headline: `${sentence(name)} in one piece.`, cue: 'Same solution next time.' }
+}
+
+/** Only the start counts: seeing it in time, without turning the top layer to check. */
+export function gradeLook(caseId: string, times: number[], topTurns: number, seeMs: number, lookMs: number): Verdict {
+  const name = sentence(caseLabel(caseId))
+  const stops = stopsIn(times).length
+  if (topTurns > 1) return { clean: false, stops, headline: 'You turned the top to check.', cue: `That was ${name}. Read it from where it sits, then start.` }
+  if (seeMs > lookMs) return { clean: false, stops, headline: 'Too long a look.', cue: `That was ${name}. Look for it while the last setup turn is still moving.` }
+  return { clean: true, stops, headline: 'Straight in.', cue: stops ? `${name}. It broke in the middle, but here only the start counts.` : `${name}. Next one.` }
 }
 
 export type Trace = { at: number[]; joins: Milestone[] }
 
 export function solveTrace(solve: Pick<SolveRecord, 'moveOffsetsMs' | 'moves'>, stages: StageRecord[]): Trace | undefined {
   if (!solve.moveOffsetsMs?.length) return undefined
-  const aligned = crossAlignment(solve.moves, stages.find((stage) => stage.name === 'F2L 1'))
+  const aligned = crossAlignment(solve, stages.find((stage) => stage.name === 'F2L 1'))
   const f2l = stages.filter((stage) => stage.moveCount > 0 && (stage.name === 'Cross' || stage.name.startsWith('F2L')))
   return {
     at: solve.moveOffsetsMs,

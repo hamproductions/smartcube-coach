@@ -91,7 +91,7 @@ export function SettingsHub() {
           <p className={note}>
             {bluetooth ? 'Reset tracking tells the app the cube in your hands is solved. Use it when the cube on screen no longer matches yours.' : 'This browser has no Web Bluetooth, so a smart cube cannot connect here. Chrome or Edge on desktop or Android can.'}
           </p>
-          {notice && <p role="status" className={css({ fontSize: 'sm', color: 'green' })}>{notice}</p>}
+          {notice && <p role="status" className={css({ fontSize: 'sm', color: 'good' })}>{notice}</p>}
         </div>
       </Section>
 
@@ -108,7 +108,7 @@ export function SettingsHub() {
               type="checkbox"
               checked={prefs?.wcaInspection ?? false}
               onChange={(event) => setPref('wcaInspection', event.target.checked)}
-              className={css({ w: '5', h: '5', flexShrink: '0', accentColor: 'green', cursor: 'pointer', _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' } })}
+              className={css({ w: '5', h: '5', flexShrink: '0', accentColor: 'ink', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } })}
             />
           </label>
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '3', pt: '4', borderTopWidth: '1px', borderColor: 'floating' })}>
@@ -140,7 +140,7 @@ export function SettingsHub() {
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
             <div className={css({ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '3' })}>
               <label htmlFor="playback-speed">Case playback speed</label>
-              <span className={cx(mono, css({ fontSize: 'sm', color: 'green' }))}>{(prefs?.playbackSpeed ?? 1).toFixed(1)}x</span>
+              <span className={cx(mono, css({ fontSize: 'sm', color: 'good' }))}>{(prefs?.playbackSpeed ?? 1).toFixed(1)}x</span>
             </div>
             <input
               id="playback-speed"
@@ -150,7 +150,7 @@ export function SettingsHub() {
               step="0.1"
               value={prefs?.playbackSpeed ?? 1}
               onChange={(event) => setPref('playbackSpeed', Number(event.target.value))}
-              className={css({ w: 'full', minH: '44px', accentColor: 'green', cursor: 'pointer' })}
+              className={css({ w: 'full', minH: '44px', accentColor: 'ink', cursor: 'pointer' })}
             />
             <span className={note}>How fast algorithm cases play back in the trainers.</span>
           </div>
@@ -199,7 +199,7 @@ export function SettingsHub() {
         >
           <summary className={css({
             display: 'flex', alignItems: 'center', minH: '44px', px: '4', cursor: 'pointer', fontSize: 'sm', fontWeight: 'medium', listStyle: 'none',
-            _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '-2px' },
+            _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-2px' },
             '&::-webkit-details-marker': { display: 'none' }
           })}>
             {diagnostics ? 'Hide developer tools' : 'Show developer tools'}

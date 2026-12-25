@@ -6,6 +6,7 @@ import { LookaheadDrill, type LookaheadRound } from '../lookahead/LookaheadDrill
 import { roundSeed } from '../lookahead/remember'
 
 const ORIENTATIONS = ['oriented', 'flipped'] as const
+const ORIENTATION_SIDES = ['R', 'F'] as const
 const LABEL: Record<string, string> = { oriented: 'Oriented', flipped: 'Flipped' }
 
 function createRound(round: number): LookaheadRound {
@@ -43,8 +44,8 @@ export function EdgeOrientationTrainer() {
       createRound={createRound}
       renderAnswer={({ round, active, verdict, onAnswer }) => (
         <div className={css({ display: 'grid', gap: '2' })}>
-          <ChoiceRow label="Edge orientation" choices={ORIENTATIONS} active={active} onPick={onAnswer} expected={verdict ? round.expected : undefined} picked={verdict?.answer} render={(choice) => <span className={css({ fontFamily: 'sans' })}>{LABEL[choice]}</span>} />
-          <span className={css({ fontSize: 'xs', color: 'inkVariant' })}>Oriented means it solves with R, L, U and D turns only. F and B quarter turns flip edges.</span>
+          <ChoiceRow label="Edge orientation" choices={ORIENTATIONS} sides={ORIENTATION_SIDES} active={active} onPick={onAnswer} expected={verdict ? round.expected : undefined} picked={verdict?.answer} render={(choice) => <span className={css({ fontFamily: 'sans' })}>{LABEL[choice]}</span>} />
+          <span className={css({ fontSize: 'sm', color: 'inkVariant', maxW: '46ch' })}>Oriented means it solves with R, L, U and D turns only. F and B quarter turns flip edges.</span>
         </div>
       )}
     />

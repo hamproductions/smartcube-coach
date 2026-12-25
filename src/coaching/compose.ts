@@ -1,25 +1,30 @@
 import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { caseLabel, listed, sentence } from './caseNames'
-import { leakQueue, leakReason, type Leak } from './leaks'
+import { isSlow, readPace, type PaceBook } from './form'
+import { leakQueue, leakReason, slowToSee, type Leak } from './leaks'
 import { CLOSED_LEVEL, caseProgress, dayOf, type CaseProgress } from './mastery'
+import { readRoad, type Lever } from './road'
 import { skillProgress, type Rung, type SkillId, type SkillProgress } from './skills'
+
+export type CaseGoal = 'whole' | 'pace' | 'short'
 
 export type SessionSize = 'short' | 'full' | 'spot'
 
 export type Block =
   | { id: string; kind: 'skill'; rung: Rung; reps: number; title: string; why: string; rule: string }
-  | { id: string; kind: 'cases'; caseIds: string[]; reps: number; title: string; why: string; rule: string }
+  | { id: string; kind: 'cases'; caseIds: string[]; goals?: Record<string, CaseGoal>; reps: number; title: string; why: string; rule: string }
+  | { id: string; kind: 'look'; caseIds: string[]; reps: number; title: string; why: string; rule: string }
   | { id: string; kind: 'solves'; reps: number; focus: SkillId; title: string; why: string; rule: string }
 
-export type SessionPlan = { size: SessionSize; focus: SkillId; headline: string; blocks: Block[]; minutes: number }
+export type SessionPlan = { size: SessionSize; focus: SkillId; headline: string; blocks: Block[]; minutes: number; lever?: Lever }
 
 export type CoachData = { solves: SolveRecord[]; stages: StageRecord[]; attempts: TrainerAttempt[] }
 
-const SECONDS = { skill: 35, cases: 15, solves: 60 }
+const SECONDS = { skill: 35, cases: 15, look: 15, solves: 60 }
 const SPOT_REPS = 5
 const SIZES = {
-  short: { focus: 6, other: 0, cases: 2, perCase: 3, solves: 5 },
-  full: { focus: 10, other: 6, cases: 3, perCase: 4, solves: 5 }
+  short: { focus: 5, other: 0, cases: 2, perCase: 3, look: 5, solves: 4 },
+  full: { focus: 8, other: 5, cases: 3, perCase: 3, look: 8, solves: 5 }
 }
 
 const WHY: Record<SkillId, string> = {
@@ -32,14 +37,17 @@ const SOLVE_RULE: Record<SkillId, string> = {
   flow: 'One rule: look for the next pair before the last one is in.'
 }
 
-export function pickFocus(cross: SkillProgress, flow: SkillProgress): SkillId {
+export function pickFocus(cross: SkillProgress, flow: SkillProgress, lever?: Lever): SkillId {
+  if (lever === 'turns' && !cross.finished) return 'cross'
   if (cross.finished !== flow.finished) return cross.finished ? 'flow' : 'cross'
   return (cross.lastAt ?? 0) < (flow.lastAt ?? 0) ? 'cross' : 'flow'
 }
 
 type PickedCase = { caseId: string; leak?: Leak; back: boolean }
 
-function pickCases(leaks: Leak[], progress: Map<string, CaseProgress>, count: number, now: number): PickedCase[] {
+const LEVER_KIND: Record<Lever, Leak['kind']> = { pauses: 'stops', turns: 'long', pace: 'slow' }
+
+function pickCases(leaks: Leak[], progress: Map<string, CaseProgress>, count: number, now: number, lever?: Lever): PickedCase[] {
   const today = dayOf(now)
   const due = [...progress.values()].filter((entry) => entry.level > 0 && entry.dueAt <= today).sort((left, right) => left.dueAt - right.dueAt)
   const picked: PickedCase[] = due.slice(0, Math.max(1, Math.floor(count / 2))).map((entry) => ({ caseId: entry.caseId, leak: leaks.find((leak) => leak.caseId === entry.caseId), back: true }))
@@ -50,11 +58,16 @@ function pickCases(leaks: Leak[], progress: Map<string, CaseProgress>, count: nu
     return !known || known.level === 0 || (known.level < CLOSED_LEVEL && known.dueAt <= today)
   })
   const usedSets = new Map<string, number>()
-  while (picked.length < count && open.length) {
-    const least = Math.min(...open.map((leak) => usedSets.get(leak.set) ?? 0))
-    const [leak] = open.splice(open.findIndex((entry) => (usedSets.get(entry.set) ?? 0) === least), 1)
+  const take = (index: number) => {
+    const [leak] = open.splice(index, 1)
     usedSets.set(leak.set, (usedSets.get(leak.set) ?? 0) + 1)
     picked.push({ caseId: leak.caseId, leak, back: false })
+  }
+  const wanted = lever ? open.findIndex((leak) => leak.kind === LEVER_KIND[lever]) : -1
+  if (wanted >= 0 && picked.length < count) take(wanted)
+  while (picked.length < count && open.length) {
+    const least = Math.min(...open.map((leak) => usedSets.get(leak.set) ?? 0))
+    take(open.findIndex((entry) => (usedSets.get(entry.set) ?? 0) === least))
   }
   return picked
 }
@@ -88,39 +101,92 @@ function caseWhy(picked: PickedCase[]) {
   ].filter(Boolean).join(' ')
 }
 
-const caseBlock = (picked: PickedCase[], perCase: number, why = caseWhy(picked)): Block => {
+/** First in one piece, then quicker. A pair with a known short answer is about using that answer. */
+function goalFor(entry: PickedCase, progress: Map<string, CaseProgress>, pace: PaceBook): CaseGoal {
+  if (entry.leak?.kind === 'long') return 'short'
+  if (entry.leak?.kind === 'slow') return 'pace'
+  return (progress.get(entry.caseId)?.level ?? 0) > 0 && isSlow(pace, entry.caseId) ? 'pace' : 'whole'
+}
+
+const CASE_RULE: Record<CaseGoal, string> = {
+  whole: 'Same solution every time, in one piece. Slow down until it does not stop.',
+  pace: 'You already have it in one piece. Now quicker than usual, every time.',
+  short: 'Use the one on screen, every time. One pair, one solution.'
+}
+
+const caseBlock = (picked: PickedCase[], perCase: number, goals: Record<string, CaseGoal>, why = caseWhy(picked)): Block => {
   const caseIds = caseSequence(picked.map((entry) => entry.caseId), perCase)
   return {
-    id: 'cases', kind: 'cases', caseIds, reps: caseIds.length, why,
+    id: 'cases', kind: 'cases', caseIds, goals, reps: caseIds.length, why,
     title: sentence(listed(picked.map((entry) => caseLabel(entry.caseId, entry.leak?.name)))),
-    rule: 'Same solution every time, in one piece. Slow down until it does not stop.'
+    rule: CASE_RULE[goals[picked[0].caseId] ?? 'whole']
+  }
+}
+
+const LOOK_REST = 3 * 86_400_000
+export const LOOK_ID = 'coach:look:'
+
+function lookBlock(leaks: Leak[], attempts: TrainerAttempt[], count: number, now: number): Block {
+  const seenWell = new Set<string>()
+  for (const attempt of [...attempts].sort((left, right) => (left.recordedAt ?? 0) - (right.recordedAt ?? 0))) {
+    if (!attempt.caseId.startsWith(LOOK_ID)) continue
+    const caseId = attempt.caseId.slice(LOOK_ID.length)
+    if (attempt.clean && now - (attempt.recordedAt ?? 0) < LOOK_REST) seenWell.add(caseId)
+    else seenWell.delete(caseId)
+  }
+  const all = slowToSee(leaks)
+  const caseIds = [...all.filter((id) => !seenWell.has(id)), ...all.filter((id) => seenWell.has(id))].slice(0, count)
+  const day = dayOf(now) / 86_400_000
+  const mixed = caseIds.map((id, index) => ({ id, at: ((index + 1) * 7919 + day * 104729) % 9973 })).sort((left, right) => left.at - right.at).map((entry) => entry.id)
+  return {
+    id: 'look', kind: 'look', caseIds: mixed, reps: mixed.length, title: 'Spot it and go',
+    why: 'These take you longest to recognise. Nobody tells you which one is coming.',
+    rule: 'See it, then start. Do not turn the top layer to check.'
   }
 }
 
 const minutesOf = (blocks: Block[]) => Math.round(blocks.reduce((total, block) => total + block.reps * SECONDS[block.kind], 0) / 60)
 
-export type SpotTarget = { caseId: string } | { skill: SkillId }
+export type SpotTarget = { caseId: string; goal?: CaseGoal } | { skill: SkillId } | { lever: Lever }
 
-export function composeSpot(data: Pick<CoachData, 'attempts'>, target: SpotTarget): SessionPlan {
+const spot = (block: Block, focus: SkillId): SessionPlan => ({ size: 'spot', focus, headline: block.title, blocks: [block], minutes: Math.max(1, minutesOf([block])) })
+
+export function composeSpot(data: Pick<CoachData, 'attempts'> & Partial<CoachData>, target: SpotTarget): SessionPlan {
   const flow = skillProgress('flow', data.attempts)
-  const skill = 'skill' in target ? skillProgress(target.skill, data.attempts) : undefined
-  const block = skill
-    ? { ...skillBlock(skill, SPOT_REPS), why: 'Straight from your last solve.' }
-    : caseBlock([{ caseId: (target as { caseId: string }).caseId, back: false }], SPOT_REPS, 'It broke in your last solve.')
-  return { size: 'spot', focus: skill?.skill ?? flow.skill, headline: block.title, blocks: [block], minutes: Math.max(1, minutesOf([block])) }
+  if ('lever' in target) return leverSpot({ solves: [], stages: [], ...data }, target.lever)
+  if ('skill' in target) return spot({ ...skillBlock(skillProgress(target.skill, data.attempts), SPOT_REPS), why: 'Straight from your last solve.' }, target.skill)
+  return spot(caseBlock([{ caseId: target.caseId, back: false }], SPOT_REPS, { [target.caseId]: target.goal ?? 'whole' }, 'It broke in your last solve.'), flow.skill)
+}
+
+function leverSpot(data: CoachData, lever: Lever): SessionPlan {
+  const cross = skillProgress('cross', data.attempts)
+  const flow = skillProgress('flow', data.attempts)
+  if (lever === 'pauses') return spot(skillBlock(flow.finished ? cross : flow, SPOT_REPS), flow.skill)
+  const leaks = leakQueue(data.solves, data.stages)
+  const kind = LEVER_KIND[lever]
+  const picked = leaks.filter((leak) => leak.kind === kind).slice(0, 2).map((leak): PickedCase => ({ caseId: leak.caseId, leak, back: false }))
+  if (!picked.length) return spot(skillBlock(cross, SPOT_REPS), cross.skill)
+  const goal: CaseGoal = lever === 'turns' ? 'short' : 'pace'
+  return spot(caseBlock(picked, picked.length > 1 ? 3 : SPOT_REPS, Object.fromEntries(picked.map((entry) => [entry.caseId, goal]))), flow.skill)
 }
 
 export function composeSession(data: CoachData, size: Exclude<SessionSize, 'spot'>, now = Date.now()): SessionPlan {
   const shape = SIZES[size]
   const cross = skillProgress('cross', data.attempts)
   const flow = skillProgress('flow', data.attempts)
-  const focus = pickFocus(cross, flow)
+  const lever = readRoad(data.solves)?.lever
+  const focus = pickFocus(cross, flow, lever)
   const main = focus === 'cross' ? cross : flow
   const other = focus === 'cross' ? flow : cross
-  const picked = pickCases(leakQueue(data.solves, data.stages), caseProgress(data.attempts), shape.cases, now)
+  const leaks = leakQueue(data.solves, data.stages)
+  const progress = caseProgress(data.attempts)
+  const pace = readPace(data.solves, data.stages)
+  const picked = pickCases(leaks, progress, shape.cases, now, lever)
+  const goals = Object.fromEntries(picked.map((entry) => [entry.caseId, goalFor(entry, progress, pace)]))
   const blocks: Block[] = [skillBlock(main, shape.focus)]
   if (shape.other) blocks.push(skillBlock(other, shape.other))
-  if (picked.length) blocks.push(caseBlock(picked, shape.perCase))
+  if (picked.length) blocks.push(caseBlock(picked, shape.perCase, goals))
+  blocks.push(lookBlock(leaks, data.attempts, shape.look, now))
   blocks.push({ id: 'solves', kind: 'solves', reps: shape.solves, focus, title: `${shape.solves} real solves`, why: 'This is where the drills have to show up.', rule: SOLVE_RULE[focus] })
-  return { size, focus, blocks, minutes: minutesOf(blocks), headline: main.rung.title }
+  return { size, focus, blocks, minutes: minutesOf(blocks), headline: main.rung.title, lever }
 }

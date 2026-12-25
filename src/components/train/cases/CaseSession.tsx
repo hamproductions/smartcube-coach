@@ -11,7 +11,11 @@ import { seconds, useKeys, useNow } from './hooks'
 import { caseRunning } from './ReviewTable'
 import { SessionStrip, type SessionResult } from './SessionStrip'
 import { useCaseAttempt, type AttemptState } from './useCaseAttempt'
-import { Action, Stat, card, labelText, mono } from './ui'
+import { Action, Stat, card, mono } from './ui'
+import { SkipHint } from '../../ui/CubeCue'
+import { Moves } from '../../ui/Moves'
+import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
+import { Stage, algorithm, big, clock, row, say, type StageTone } from '../Stage'
 
 export type SessionMode = 'Learn' | 'Drill' | 'Review'
 
@@ -25,8 +29,6 @@ type Props = {
   onRecord: (attempt: TrainerAttempt, updated: AlgorithmRecord) => Promise<void>
   onEnd: () => void
 }
-
-const PHASE_LABEL = { setup: 'Set up', recognize: 'Ready', execute: 'Solving', done: '' } as const
 
 export function CaseSession({ pool, attempts, mode, puzzle, rotation, cube, onRecord, onEnd }: Props) {
   const [results, setResults] = useState<SessionResult[]>([])
@@ -79,6 +81,12 @@ export function CaseSession({ pool, attempts, mode, puzzle, rotation, cube, onRe
     if (state.phase === 'execute' && (key === 'Space' || key === 'Enter' || key === '1')) { finish(true); return true }
   })
 
+  useAnyTurn(Boolean(cube) && state?.phase === 'done', next)
+  useFullTurn(Boolean(cube) && state !== undefined && state.phase !== 'done', () => {
+    if (state?.phase === 'setup') next()
+    else finish(false)
+  })
+
   if (!state) {
     return <p className={css({ color: 'inkVariant' })}>No case to drill. Go back and widen the selection.</p>
   }
@@ -86,22 +94,20 @@ export function CaseSession({ pool, attempts, mode, puzzle, rotation, cube, onRe
   const { record } = state
   const named = mode !== 'Drill' || state.hintLevel > 0 || state.phase === 'done'
 
+  const tone: StageTone = state.phase === 'done' ? (state.success ? 'right' : 'wrong') : state.phase === 'setup' ? 'calm' : 'turn'
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', flex: '1' })}>
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
       <SessionStrip results={results}>
-        <span className={css({ fontSize: 'xs', color: 'inkVariant', display: { base: 'none', md: 'inline' } })}>{cube ? `${cube.name} verifies each case` : 'Keyboard timing'}</span>
+        <span className={css({ fontSize: 'sm', color: 'inkVariant', display: { base: 'none', md: 'inline' } })}>{cube ? `${cube.name} verifies each case` : 'Keyboard timing'}</span>
         <Action compact onClick={onEnd}>End session</Action>
       </SessionStrip>
       {error && <p role="alert" className={css({ color: 'error', fontSize: 'sm' })}>{error}</p>}
-      {last && state.phase !== 'done' && <LastResult state={last} />}
-      <div className={css({ display: 'grid', gap: { base: '3', lg: '8' }, gridTemplateColumns: { base: '1fr', lg: 'minmax(0, 1.1fr) minmax(0, 1fr)' }, alignItems: 'center', flex: '1' })}>
-        <CaseStage record={record} puzzle={puzzle} rotation={rotation} moves={state.moves} replay={state.phase === 'done' && !state.moves.length} />
-        <div className={css({ display: 'flex', flexDirection: 'column', gap: { base: '2', md: '4' }, alignItems: { base: 'stretch', lg: 'flex-start' } })}>
-          {state.phase === 'done'
-            ? <Verdict state={state} attempts={attempts} mode={mode} onNext={next} />
-            : <Running state={state} puzzle={puzzle} named={named} onRecognize={recognize} onFinish={finish} onHint={hint} onSkipSetup={skipSetup} onRestartSetup={restartSetup} />}
-        </div>
-      </div>
+      <Stage tone={tone} label="Case" cube={<CaseStage record={record} puzzle={puzzle} rotation={rotation} moves={state.moves} replay={state.phase === 'done' && !state.moves.length} />}>
+        {last && state.phase !== 'done' && <LastResult state={last} />}
+        {state.phase === 'done'
+          ? <Verdict state={state} attempts={attempts} mode={mode} onNext={next} />
+          : <Running state={state} puzzle={puzzle} named={named} onRecognize={recognize} onFinish={finish} onHint={hint} onSkipSetup={skipSetup} onRestartSetup={restartSetup} />}
+      </Stage>
     </div>
   )
 }
@@ -129,27 +135,23 @@ function Running({ state, puzzle, named, onRecognize, onFinish, onHint, onSkipSe
   const goal = GOAL_LABEL[goalFor(record)]
   return (
     <>
-      <div className={css({ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: '3', w: 'full', flexDirection: { base: 'row', lg: 'column-reverse' }, lg: { alignItems: 'flex-start' } })}>
-        <h2 className={css({ fontSize: 'xl', fontWeight: 'semibold' })}>{named ? record.name : `${record.set} case`}</h2>
-        <span className={css({ fontSize: 'sm', fontWeight: 'semibold', color: state.phase === 'execute' ? 'green' : 'inkVariant' })}>{PHASE_LABEL[state.phase]}</span>
-      </div>
-      <p aria-label="Timer" className={cx(mono, css({ fontSize: { base: '6xl', md: '8xl' }, fontWeight: 'bold', lineHeight: '1', letterSpacing: '-0.04em', color: state.phase === 'execute' ? 'green' : 'ink' }))}>{seconds(elapsed)}</p>
-      {recognitionMs !== undefined && <p className={cx(mono, css({ fontSize: 'sm', color: 'inkVariant' }))}>Recognition {seconds(recognitionMs)}</p>}
-      {state.hintLevel > 0 && (
-        <p aria-label="Hint" className={cx(card, mono, css({ px: '4', py: '3', fontSize: { base: 'md', md: 'xl' }, letterSpacing: '0.04em', color: 'greenBright' }))}>{progressiveHint(record, state.hintLevel)}</p>
-      )}
-      <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>
+      <h2 className={css({ fontSize: 'xl', lineHeight: '1.1', fontWeight: 'bold' })}>{named ? record.name : `${record.set} case`}</h2>
+      <p aria-label="Timer" className={clock}>{seconds(elapsed)}</p>
+      {recognitionMs !== undefined && <p className={css({ fontSize: 'md', fontVariantNumeric: 'tabular-nums' })}>Recognition {seconds(recognitionMs)}</p>}
+      {state.hintLevel > 0 && <p aria-label="Hint" className={cx(card, algorithm, css({ px: '4', py: '3' }))}>{progressiveHint(record, state.hintLevel)}</p>}
+      <p className={say}>
         {state.phase === 'recognize'
           ? (cube ? 'Look, then turn. The clock starts on your first turn.' : 'Press Space the moment you know the case.')
           : (cube ? `The cube stops the clock at ${goal}.` : 'Press Space when the algorithm is done.')}
       </p>
-      <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2', w: { base: 'full', lg: 'auto' } })}>
-        {state.phase === 'recognize'
-          ? <Action primary hotkey="Space" className={css({ flex: { base: '1', lg: 'none' } })} onClick={onRecognize}>Recognised</Action>
-          : <Action primary hotkey="Space" className={css({ flex: { base: '1', lg: 'none' } })} onClick={() => onFinish(true)}>Done</Action>}
+      <div className={row}>
+        {!cube && (state.phase === 'recognize'
+          ? <Action primary hotkey="Space" onClick={onRecognize}>Recognised</Action>
+          : <Action primary hotkey="Space" onClick={() => onFinish(true)}>Done</Action>)}
         <Action hotkey="2" onClick={() => onFinish(false)}>Missed</Action>
         {state.hintLevel < 3 && <Action hotkey="H" onClick={onHint}>Hint</Action>}
       </div>
+      <SkipHint />
     </>
   )
 }
@@ -162,12 +164,12 @@ function Verdict({ state, attempts, mode, onNext }: { state: AttemptState; attem
   const stat = caseRunning(attempts, record.id)
   return (
     <>
-      <p aria-label="Verdict" className={css({ fontSize: { base: '4xl', md: '6xl' }, fontWeight: 'bold', lineHeight: '1', color: state.success ? 'green' : 'error' })}>{state.success ? 'Solved' : 'Missed'}</p>
+      <p aria-label="Verdict" className={big}>{state.success ? 'Solved' : 'Missed'}</p>
       <div className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
-        <h2 className={css({ fontSize: 'xl', fontWeight: 'semibold' })}>{record.name}</h2>
-        <p className={cx(mono, css({ fontSize: { base: 'md', md: 'lg' }, color: 'inkVariant', letterSpacing: '0.04em' }))}>{record.algorithm}</p>
+        <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{record.name}</h2>
+        <p className={algorithm}>{record.algorithm}</p>
       </div>
-      <Action primary hotkey="Space" className={css({ w: { base: 'full', lg: 'auto' } })} onClick={onNext}>Next case</Action>
+      <Action primary turn hotkey="Space" onClick={onNext}>Next case</Action>
       <div className={cx(card, css({ p: '4', display: 'grid', gap: '4', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', w: 'full', maxW: '480px' }))}>
         <Stat label="Recognition" value={seconds(recognitionMs)} />
         <Stat label="Execution" value={seconds(executionMs)} />
@@ -190,18 +192,18 @@ export function SetupPrompt({ state, puzzle, onSkipSetup, onRestartSetup }: { st
   const route = cube ? state.setupRoute : caseDisplay(puzzle, state.record).setup
   return (
     <>
-      <span className={labelText}>Set up</span>
-      <h2 className={css({ fontSize: 'xl', fontWeight: 'semibold' })}>{cube ? 'Turn this from where your cube is' : 'Turn this onto a solved cube'}</h2>
-      <p aria-live="polite" className={cx(mono, css({ fontSize: { base: 'lg', md: '2xl' }, letterSpacing: '0.06em', lineHeight: '1.4', minH: '1.4em' }))}>
-        {route === undefined ? <span className={css({ color: 'inkVariant', fontSize: 'md' })}>Working out the turns from your cube...</span> : route.join(' ')}
+      <h2 className={css({ fontSize: { base: 'lg', md: 'xl' }, lineHeight: '1.15', fontWeight: 'bold' })}>{cube ? 'Set it up from where your cube is' : 'Turn this onto a solved cube'}</h2>
+      <div aria-live="polite" className={css({ minH: '3rem' })}>
+        {route === undefined ? <span className={say}>Working out the turns from your cube...</span> : <Moves label="Setup turns" moves={route} done={0} align="flex-start" />}
+      </div>
+      <p className={cx(say, css({ color: 'inkVariant' }))}>
+        {cube ? 'A wrong turn just updates the moves. When it matches, the clock waits for your first turn.' : 'The clock waits until you press Space.'}
       </p>
-      <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>
-        {cube ? 'A wrong turn just updates the moves. When the cube matches the case, the clock waits for your first turn.' : 'The clock waits until you press Space.'}
-      </p>
-      <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2' })}>
-        <Action primary hotkey="Space" onClick={onSkipSetup}>It is set up</Action>
+      <div className={row}>
+        <Action primary={!cube} hotkey="Space" onClick={onSkipSetup}>It is set up</Action>
         <Action hotkey="R" onClick={onRestartSetup}>{cube ? 'Re-read my cube' : 'Restart setup'}</Action>
       </div>
+      <SkipHint />
     </>
   )
 }
@@ -210,11 +212,11 @@ function LastResult({ state }: { state: AttemptState }) {
   const recognitionMs = state.recognizedAt === undefined ? undefined : state.recognizedAt - state.startedAt
   const executionMs = state.recognizedAt === undefined || state.endedAt === undefined ? undefined : state.endedAt - state.recognizedAt
   return (
-    <p className={cx(card, css({ px: '4', py: '3', display: 'flex', flexWrap: 'wrap', gap: '3', alignItems: 'baseline', fontSize: 'sm' }))}>
-      <span className={css({ color: state.success ? 'green' : 'error', fontWeight: 'semibold' })}>{state.success ? 'Solved' : 'Missed'}</span>
+    <p className={cx('light', css({ px: '4', py: '3', w: 'full', borderRadius: 'control', display: 'flex', flexWrap: 'wrap', columnGap: '4', rowGap: '1', alignItems: 'baseline', fontSize: 'sm', color: 'body', bg: state.success ? 'go' : 'stop' }))}>
+      <strong className={css({ fontSize: 'md', fontWeight: 'bold' })}>{state.success ? 'Solved' : 'Missed'}</strong>
       <span className={css({ fontWeight: 'semibold' })}>{state.record.name}</span>
-      <span className={cx(mono, css({ color: 'inkVariant' }))}>{state.record.algorithm}</span>
-      <span className={cx(mono, css({ ml: 'auto' }))}>{seconds(recognitionMs)} look · {seconds(executionMs)} turn</span>
+      <span className={css({ wordSpacing: '0.15em' })}>{state.record.algorithm}</span>
+      <span className={cx(mono, css({ ml: 'auto' }))}>{seconds(recognitionMs)} look, {seconds(executionMs)} turn</span>
     </p>
   )
 }

@@ -23,6 +23,7 @@ const stubAudioContext = () => {
 }
 
 afterEach(() => {
+  window.localStorage.clear()
   oscillators.length = 0
   vi.useRealTimers()
 })

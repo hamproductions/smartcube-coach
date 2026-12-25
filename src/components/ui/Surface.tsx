@@ -18,7 +18,7 @@ export const Panel = styled('article', {
     alignContent: 'start',
     pt: '6',
     borderTopWidth: '1px',
-    borderColor: 'rule'
+    borderColor: 'floating'
   }
 })
 
@@ -28,13 +28,13 @@ export const Eyebrow = styled('span', {
     fontSize: '2xs',
     letterSpacing: '0.18em',
     textTransform: 'uppercase',
-    color: 'inkMuted'
+    color: 'inkVariant'
   },
   variants: {
     tone: {
-      accent: { color: 'green' },
-      warn: { color: 'green' },
-      good: { color: 'green' }
+      accent: { color: 'good' },
+      warn: { color: 'good' },
+      good: { color: 'good' }
     }
   }
 })
@@ -51,7 +51,7 @@ export const PanelTitle = styled('h2', {
 })
 
 export const PanelNote = styled('p', {
-  base: { fontSize: 'sm', lineHeight: '1.6', color: 'inkMuted', maxW: 'reading' }
+  base: { fontSize: 'sm', lineHeight: '1.6', color: 'inkVariant', maxW: 'reading' }
 })
 
 export const Actions = styled('div', {
@@ -70,26 +70,26 @@ export function MetricStrip({ label, metrics }: { label: string; metrics: Metric
   return (
     <section aria-label={label} className={css({ display: 'grid', gap: '8' })}>
       <div className={css({ display: 'grid', gap: '1' })}>
-        <span className={css({ fontFamily: 'mono', fontSize: '2xs', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'inkMuted' })}>{lead.label}</span>
+        <span className={css({ fontFamily: 'mono', fontSize: '2xs', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'inkVariant' })}>{lead.label}</span>
         <strong className={css({
           fontFamily: 'mono',
           fontSize: { base: '6xl', md: '8xl' },
           fontWeight: 'normal',
           lineHeight: '0.85',
           letterSpacing: '-0.05em',
-          color: 'green',
+          color: 'good',
           fontVariantNumeric: 'tabular-nums'
         })}>{lead.value}</strong>
-        {lead.note ? <small className={css({ fontFamily: 'mono', fontSize: 'xs', color: 'inkMuted' })}>{lead.note}</small> : null}
+        {lead.note ? <small className={css({ fontFamily: 'mono', fontSize: 'xs', color: 'inkVariant' })}>{lead.note}</small> : null}
       </div>
 
       {rest.length > 0 && (
-        <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '10', pt: '2', borderTopWidth: '1px', borderColor: 'rule' })}>
+        <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '10', pt: '2', borderTopWidth: '1px', borderColor: 'floating' })}>
           {rest.map((metric) => (
             <div key={metric.label} className={css({ display: 'grid', gap: '1', pt: '4' })}>
-              <span className={css({ fontFamily: 'mono', fontSize: '2xs', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'inkMuted' })}>{metric.label}</span>
+              <span className={css({ fontFamily: 'mono', fontSize: '2xs', letterSpacing: '0.18em', textTransform: 'uppercase', color: 'inkVariant' })}>{metric.label}</span>
               <strong className={css({ fontFamily: 'mono', fontSize: '2xl', fontWeight: 'normal', lineHeight: '1', color: 'ink', fontVariantNumeric: 'tabular-nums' })}>{metric.value}</strong>
-              {metric.note ? <small className={css({ fontSize: 'xs', color: 'inkMuted' })}>{metric.note}</small> : null}
+              {metric.note ? <small className={css({ fontSize: 'xs', color: 'inkVariant' })}>{metric.note}</small> : null}
             </div>
           ))}
         </div>

@@ -3,18 +3,17 @@ import { routeHref, type Section } from '../../app/route'
 
 export function SectionTabs({ section, tabs, active, label }: { section: Section; tabs: Array<{ id: string; label: string }>; active: string; label: string }) {
   return (
-    <nav aria-label={label} className={css({ display: 'flex', gap: '1', overflowX: 'auto', borderBottomWidth: '1px', borderColor: 'floating' })}>
+    <nav aria-label={label} className={css({ justifySelf: 'start', maxW: 'full', display: 'flex', gap: '3px', p: '4px', overflowX: 'auto', bg: 'body', borderRadius: 'sticker' })}>
       {tabs.map((tab) => (
         <a
           key={tab.id}
           href={routeHref({ section, detail: tab.id })}
           aria-current={tab.id === active ? 'page' : undefined}
           className={css({
-            display: 'inline-flex', alignItems: 'center', minH: '11', px: '3', mb: '-1px', whiteSpace: 'nowrap', fontSize: 'sm', fontWeight: 'medium',
-            color: 'inkVariant', textDecoration: 'none', borderBottomWidth: '2px', borderColor: 'transparent',
-            _hover: { color: 'ink' },
-            _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '-2px' },
-            '&[aria-current=page]': { color: 'ink', borderColor: 'green' }
+            display: 'inline-flex', alignItems: 'center', minH: '48px', px: '5', whiteSpace: 'nowrap', fontSize: 'sm', fontWeight: 'semibold', borderRadius: '9px',
+            bg: 'key', color: 'onBodyDim', textDecoration: 'none', _hover: { color: 'onBody' },
+            _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' },
+            '&[aria-current=page]': { bg: 'face', color: 'onFace' }
           })}
         >{tab.label}</a>
       ))}

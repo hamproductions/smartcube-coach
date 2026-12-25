@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
 import { DASH } from '../../ui/Page'
 import { Cube3D } from '../../solve/Cube3D'
+import { cubeBox } from '../Stage'
 
-export const focusRing = { _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' } } as const
+export const focusRing = { _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } } as const
 
 export const numberClass = css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums' })
 
@@ -14,17 +15,17 @@ export const seconds = (ms: number | undefined) => ms === undefined ? DASH : (ms
 export function CubeStage({ setupAlg, caption }: { setupAlg: string; caption?: ReactNode }) {
   return (
     <figure className={css({ display: 'grid', gap: '2', justifyItems: 'center', m: '0', w: 'full' })}>
-      <div className={css({ w: 'full', maxW: { base: '220px', md: '360px', xl: '420px' }, aspectRatio: '1', mx: 'auto' })}>
+      <div className={cubeBox}>
         <Cube3D setupAlg={setupAlg} />
       </div>
-      {caption ? <figcaption className={css({ display: { base: 'none', md: 'block' }, fontSize: 'sm', color: 'inkVariant', textAlign: 'center' })}>{caption}</figcaption> : null}
+      {caption ? <figcaption className={css({ display: { base: 'none', md: 'block' }, fontSize: 'sm', fontWeight: 'medium', textAlign: 'center' })}>{caption}</figcaption> : null}
     </figure>
   )
 }
 
 export function Segmented<T extends string>({ label, options, value, onChange, labels }: { label: string; options: readonly T[]; value: T; onChange: (value: T) => void; labels: Record<T, string> }) {
   return (
-    <div role="group" aria-label={label} className={css({ display: 'inline-flex', p: '1', gap: '1', borderRadius: 'card', bg: 'container', borderWidth: '1px', borderColor: 'floating', flexWrap: 'wrap' })}>
+    <div role="group" aria-label={label} className={css({ display: 'inline-flex', p: '4px', gap: '3px', borderRadius: 'sticker', bg: 'body', flexWrap: 'wrap' })}>
       {options.map((option) => (
         <button
           key={option}
@@ -32,8 +33,8 @@ export function Segmented<T extends string>({ label, options, value, onChange, l
           aria-pressed={value === option}
           onClick={() => onChange(option)}
           className={css(
-            { minH: '44px', minW: '44px', px: '3', borderRadius: 'control', fontSize: 'sm', fontWeight: 'medium', cursor: 'pointer', color: 'inkVariant', bg: 'transparent', _hover: { color: 'ink' }, ...focusRing },
-            value === option && { bg: 'floating', color: 'ink' }
+            { minH: '44px', minW: '44px', px: '3', borderRadius: '9px', fontSize: 'sm', fontWeight: 'semibold', cursor: 'pointer', color: 'onBodyDim', bg: 'key', _hover: { color: 'onBody' }, ...focusRing },
+            value === option && { bg: 'face', color: 'onFace', _hover: { color: 'onFace' } }
           )}
         >
           {labels[option]}
@@ -50,19 +51,17 @@ export function Toggle({ pressed, onChange, children }: { pressed: boolean; onCh
       aria-pressed={pressed}
       onClick={() => onChange(!pressed)}
       className={css(
-        { display: 'inline-flex', alignItems: 'center', gap: '2', minH: 'touch', px: '3', borderRadius: 'card', borderWidth: '1px', borderColor: 'floating', bg: 'container', color: 'inkVariant', fontSize: 'sm', fontWeight: 'medium', cursor: 'pointer', _hover: { color: 'ink' }, ...focusRing },
-        pressed && { color: 'ink', borderColor: 'green' }
+        { display: 'inline-flex', alignItems: 'center', gap: '2', minH: 'touch', px: '3', borderRadius: 'control', borderWidth: '2px', borderColor: 'transparent', bg: 'surface', color: 'ink', fontSize: 'sm', fontWeight: 'medium', cursor: 'pointer', _hover: { borderColor: 'outline' }, ...focusRing },
+        pressed && { color: 'ink', borderColor: 'ink' }
       )}
     >
-      <span aria-hidden className={css({ w: '3', h: '3', borderRadius: 'pill', borderWidth: '2px', borderColor: 'outline' }, pressed && { bg: 'green', borderColor: 'green' })} />
+      <span aria-hidden className={css({ w: '4', h: '4', borderRadius: '5px', borderWidth: '2px', borderColor: 'outline' }, pressed && { bg: 'go', borderColor: 'body' })} />
       {children}
     </button>
   )
 }
 
-export function Key({ children }: { children: ReactNode }) {
-  return <kbd className={css({ fontFamily: 'mono', fontSize: '2xs', px: '1.5', py: '0.5', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', color: 'inkVariant', bg: 'surface' })}>{children}</kbd>
-}
+export { Key } from '../cases/ui'
 
 export function LiveClock({ since, className }: { since: number; className?: string }) {
   const [now, setNow] = useState(() => performance.now())
@@ -82,7 +81,7 @@ export type StripStat = { label: string; value: ReactNode }
 
 export function SessionStrip({ stats, recent }: { stats: StripStat[]; recent: Array<{ success: boolean; label: string; text: string }> }) {
   return (
-    <section aria-label="Session" className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: '6', rowGap: '3', pt: '4', borderTopWidth: '1px', borderColor: 'rule' })}>
+    <section aria-label="Session" className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', columnGap: '6', rowGap: '3' })}>
       {stats.map((stat) => (
         <div key={stat.label} className={css({ display: 'grid' })}>
           <span className={labelClass}>{stat.label}</span>
@@ -98,7 +97,7 @@ export function SessionStrip({ stats, recent }: { stats: StripStat[]; recent: Ar
               className={cx(
                 numberClass,
                 css({ fontSize: 'xs', px: '1.5', py: '0.5', borderRadius: 'control', borderWidth: '1px' }),
-                entry.success ? css({ borderColor: 'green', color: 'green' }) : css({ borderColor: 'error', color: 'error' })
+                entry.success ? css({ borderColor: 'good', color: 'good' }) : css({ borderColor: 'error', color: 'error' })
               )}
             >
               {entry.text}

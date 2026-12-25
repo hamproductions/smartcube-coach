@@ -13,7 +13,7 @@ export function repAttempt({ result, record, scramble, moves, readyAt, startedAt
     caseId: result.caseId,
     caseVersion: 1,
     algorithmVariantId: record?.id,
-    family: record ? 'algorithm' : 'inspection',
+    family: !record ? 'inspection' : result.caseId === record.id ? 'algorithm' : 'recognition',
     protocol: record ? 'state-success' : 'inspection-execution',
     curriculumMode: 'drill',
     setup: { seed: result.id, generatorId: 'coach-session', generatorVersion: '1', caseId: result.caseId, scramble, constraintHash: result.caseId },

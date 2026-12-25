@@ -15,10 +15,10 @@ export function MemoClock({ startedAt, stoppedAt }: { startedAt: number; stopped
   const elapsed = Math.max(0, (stoppedAt ?? now) - startedAt)
   return (
     <div className={css({ display: 'flex', alignItems: 'baseline', gap: '3' })}>
-      <span aria-label="Memo time" data-testid="memo-time" className={css({ fontFamily: 'mono', fontSize: { base: '4xl', md: '6xl' }, fontWeight: 'semibold', lineHeight: '1', fontVariantNumeric: 'tabular-nums', color: 'ink' })}>
+      <span aria-label="Memo time" data-testid="memo-time" className={css({ fontFamily: 'mono', fontSize: { base: '4xl', md: '6xl' }, fontWeight: 'heavy', letterSpacing: '-0.04em', lineHeight: '1', fontVariantNumeric: 'tabular-nums', color: 'ink' })}>
         {formatSeconds(elapsed)}
       </span>
-      <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>{stoppedAt === undefined ? 'seconds memo' : 'seconds, stopped'}</span>
+      <span className={css({ fontSize: 'md', color: 'inkVariant' })}>{stoppedAt === undefined ? 'seconds memo' : 'seconds, stopped'}</span>
     </div>
   )
 }

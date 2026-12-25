@@ -5,6 +5,7 @@ import { clearPlanHandoff, setPlanHandoff } from '../../../coaching/handoff'
 import { PLAN, drillProgress, presetCaseIds, startOfToday, type PlanDrill } from '../../../coaching/plan'
 import type { TrainerAttempt } from '../../../domain/models'
 import { repositories } from '../../../storage/database'
+import { Face } from '../../ui/Face'
 import { PageHeader, Section, card, mono, pageFrame, secondaryButton } from '../../ui/Page'
 import { writeChoice, writeIdList } from '../f2l/remember'
 import { trainerById } from '../trainers'
@@ -44,21 +45,21 @@ function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: Tra
     void launch(drill).catch(() => navigate({ section: 'train', detail: drill.trainer }))
   }
   return (
-    <article className={cx(card, css({ p: { base: '4', md: '5' }, display: 'flex', flexDirection: 'column', gap: '3' }))}>
+    <article className={cx(card, css({ p: { base: '5', md: '6' }, display: 'flex', flexDirection: 'column', gap: '4' }))}>
       <div className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
-        <h3 className={css({ fontSize: 'md', fontWeight: 'semibold' })}>{drill.title}</h3>
+        <span className={css({ display: 'flex', alignItems: 'center', gap: '4' })}>{trainer && <Face stickers={trainer.face} size={52} />}<h3 className={css({ fontSize: 'lg', lineHeight: '1.2', fontWeight: 'bold' })}>{drill.title}</h3></span>
         <p className={css({ fontSize: 'sm', color: 'inkVariant', lineHeight: '1.5' })}>{drill.problem}</p>
       </div>
       <ol className={css({ display: 'flex', flexDirection: 'column', gap: '1', pl: '5', fontSize: 'sm', lineHeight: '1.6', listStyleType: 'decimal' })}>
         {drill.steps.map((step) => <li key={step}>{step}</li>)}
       </ol>
-      {drill.counts && <p className={css({ fontSize: 'sm', lineHeight: '1.6', pl: '3', borderLeftWidth: '2px', borderColor: 'green' })}>{drill.counts}</p>}
+      {drill.counts && <p className={css({ fontSize: 'sm', lineHeight: '1.5', fontWeight: 'semibold' })}>{drill.counts}</p>}
       {ids.length > 0 && ids.length <= 12 && (
         <ul aria-label="Cases in this drill" className={css({ display: 'flex', flexWrap: 'wrap', gap: '1.5', listStyle: 'none', p: '0', m: '0' })}>
           {ids.map((id) => {
             const clean = progress?.cleanCases.has(id) ?? false
             return (
-              <li key={id} title={clean ? 'Solved clean today' : 'Not done today'} className={cx(mono, css({ minW: '9', px: '2', py: '1', textAlign: 'center', fontSize: 'sm', borderRadius: 'control', borderWidth: '1px', borderColor: clean ? 'green' : 'floating', color: clean ? 'ink' : 'inkVariant', bg: clean ? 'floating' : 'transparent' }))}>
+              <li key={id} title={clean ? 'Solved clean today' : 'Not done today'} className={cx(mono, css({ minW: '9', px: '2', py: '1', textAlign: 'center', fontSize: 'sm', borderRadius: 'control', fontWeight: 'semibold', bg: clean ? 'go' : 'surface', color: clean ? 'body' : 'inkVariant' }))}>
                 {caseLabel(id)}
               </li>
             )
@@ -77,6 +78,10 @@ function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: Tra
   )
 }
 
+function BackLink() {
+  return <a href={routeHref({ section: 'train' })} className={css({ display: 'inline-flex', alignItems: 'center', alignSelf: 'flex-start', minH: '44px', fontSize: 'sm', fontWeight: 'semibold', textDecoration: 'underline', textUnderlineOffset: '4px' })}>All training</a>
+}
+
 export function PlanPage() {
   const [attempts, setAttempts] = useState<TrainerAttempt[]>([])
   const since = startOfToday()
@@ -85,9 +90,7 @@ export function PlanPage() {
   }, [])
   return (
     <div className={pageFrame}>
-      <PageHeader title="Your plan" description="Built from your last 1000 solves. Each drill opens its trainer already set to your weak cases, and the cube counts the reps.">
-        <a href={routeHref({ section: 'train' })} className={css({ display: 'inline-flex', alignItems: 'center', alignSelf: 'flex-start', minH: '44px', fontSize: 'sm', color: 'inkVariant', textDecoration: 'none', _hover: { color: 'ink' } })}>All training</a>
-      </PageHeader>
+      <PageHeader title="Your plan" description="Built from your last 1000 solves. Each drill opens its trainer already set to your weak cases, and the cube counts the reps." back={<BackLink />} />
       {PLAN.map((group) => (
         <Section key={group.id} id={`plan-${group.id}`} title={group.title} description={group.problem}>
           <div className={css({ display: 'grid', gap: '3', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>

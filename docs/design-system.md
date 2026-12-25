@@ -1,50 +1,55 @@
-# Design system
+# Design system: Stickerless
 
-Binding rules for this app's interface. The tokens live in `panda.config.ts` (the owner's Kinetic Logic system, exported from Stitch into `docs/design/stitch/kinetic_logic/`); this file describes how they are used. Direction and references are in `docs/design/moodboard.md`. The previous version of this file described a blue-accent cubedex palette in `src/styles.css`; that sheet is legacy and nothing new may use it.
+Binding rules for this app's interface. Tokens live in `panda.config.ts`, the six page colours in `src/app/look.ts`. The interface is made of the cube's own parts: black plastic that holds coloured stickers. It replaced the near-black look with one green accent on 2026-12-25.
 
 ## Rules
 
-1. **The cube is the brightest thing on screen.** Dark ground, tonal surfaces, one accent. The product is used with a cube in both hands, often in a dim room, so the cube colours and the clock carry the screen.
-2. **One accent: green** (`green`, hover `greenBright`, text on it `onGreen`). It marks the one primary action on a screen, the active choice in a group, the next move to turn, and success. `amber` is for warnings and over-time; `error` is for wrong answers and failures. Nothing else gets colour, except the CFOP stage colours in splits.
-3. **Numbers are mono and tabular**: times, scrambles, moves, TPS, counts. `fontFamily: 'mono'` with `fontVariantNumeric: 'tabular-nums'`. Prose is the sans stack.
-4. **No wide-tracked uppercase labels and no em dash characters in UI copy.** Labels are sentence case, `xs` or `sm`, `inkVariant`.
-5. **Every colour, radius and space comes from a token.** Use Panda `css()`; no new rules in `src/styles.css`, no legacy class names.
-6. **Cards only where grouping helps.** Surfaces that hold one task (the solve stage, the stat rails) sit flat; a verdict, a scramble block or a setting group may be a `container` card with a `floating` hairline border. No shadows for elevation.
-7. **Never call a screen done without looking at it** at 1440x900 and 390x844 in a real browser.
+1. **Six pages, six faces.** Coach yellow, Solve green, Train orange, Stats blue, Study red, Settings white. The page colour (`face`, text on it `onFace`) fills the page band, the active key in the rail, the active choice in a group, the next turn to make and the one main button.
+2. **Colour is read from the corner of an eye.** The solver looks at the cube, not the screen, so state fills an area: yellow (`cube.d`) is "your turn", green (`go`) is right or clean, orange (`stop`) is wrong or stopped, plain is setting up. It is always said in words too.
+3. **Black plastic groups things that belong together.** A `tray` (`body` ground, 4 to 6px gaps) holds stickers: the rail, segmented choices, the session tiles, the week, progress marks. No outlines around everything, no drop shadows, no hard offset shadows.
+4. **Read from arm's length.** Instructions and verdicts use `big` or `spoken`, the clock uses `clock`, turns are 26px or more. Body text is 15px or more.
+5. **One typeface: Rubik**, drawn for Chrome Cube Lab so each letter sits in one cubelet. Weights 400 to 800. Numbers use the same face with tabular figures; turns line up by spacing, not by a monospace font.
+6. **Hands stay on the cube.** With a cube connected, anything done during practice has a turn that does it. See "The cube as a remote" in `docs/redesign/trainer-flows.md`. A button that a turn also fires says so (`Cue`).
+7. **Every colour, radius and space comes from a token.** Panda `css()` only. Text on a flood uses the light tokens: put `light` on the flooded element, and `onFlood` on green or orange.
+8. **Never call a screen done without looking at it** at 1440x900, 1280x680, 820x1180 and 390x844, in light and dark.
 
-## Tokens (`panda.config.ts`)
+## Tokens
 
-| Token | Value | Use |
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| `surface` | `#e6e8ec` | `#1d1f24` | Page ground |
+| `container` | `#ffffff` | `#2a2d33` | Cards, tiles, stages |
+| `floating` | `#d3d7de` | `#40444d` | Hairlines, hover |
+| `ink` / `inkVariant` | `#101114` / `#4a4f59` | `#f5f6f8` / `#bcc1ca` | Text |
+| `outline` | `#5d636f` | `#9aa0ab` | Control borders, placeholders |
+| `good` / `amber` / `error` | text-safe green, brown, red | lighter versions | Status text on plain ground only |
+| `body` / `key` / `onBody` / `onBodyDim` | same in both | | Black plastic, unlit sticker, text on them |
+| `go` / `stop` | `#12b65a` / `#ff7a1f` | same | Verdict floods, always with `body` text |
+| `cube.u d f b r l` | the six stickers | same | Pictograms, page colours |
+| `look` / `turn`, `lineCross` to `linePll` | darkened to pass on white | lighter | Chart lines |
+
+Radii: 18px cards, 13px stickers, 10px controls. All text pairs above pass WCAG AA.
+
+The look is light unless the solver picks dark (rail, or the moon on phones). It is kept in this browser (`smartcube.look`) and set before the first paint in `index.html`.
+
+## Parts
+
+| Part | File | Note |
 |---|---|---|
-| `surface` | `#09090b` | Page ground |
-| `container` | `#18181b` | Cards, inputs, mobile tab bar |
-| `floating` | `#27272a` | Hairline borders, hover, pressed chips |
-| `ink` | `#e5e1e4` | Primary text |
-| `inkVariant` | `#bccbb9` | Secondary text and labels |
-| `outline` | `#869585` | Hover borders, dashed add buttons |
-| `green` / `greenBright` / `onGreen` | `#22c55e` / `#4be277` / `#003915` | The accent (rule 2) |
-| `amber` | `#f59e0b` | Warnings, over inspection |
-| `error` | `#ffb4ab` | Wrong, failed, destructive |
-| radii `control` / `card` / `pill` | 4px / 8px / 9999px | Controls / cards / dots and rings |
-| spacing | 4px scale, plus `touch` 48px | Every interactive target is at least 44px tall |
+| Shell: rail on desktop, black bar and bottom tray on phones | `src/components/shell/` | Holds connect, reset and battery. A connection failure is a line across the top of the page |
+| `Band`, `PageHeader`, `pageFrame`, buttons | `src/components/ui/Page.tsx` | The band is full width; children of `pageFrame` sit in one centred column |
+| `Stage`, `big`, `clock`, `say` | `src/components/train/Stage.tsx` | Every trainer happens in one stage: cube on the left, words on the right |
+| `Moves`, `WayBack` | `src/components/ui/Moves.tsx` | The only way a run of turns is drawn |
+| `Cue`, `SideKey`, `SkipHint` | `src/components/ui/CubeCue.tsx` | What a turn does |
+| `Face` | `src/components/ui/Face.tsx` | Nine stickers as a pictogram. Each trainer has one in `trainers.ts` |
+| `tray`, `tile`, `TurnTrace` | `src/components/coach/` | The trace is white while turning, a thin orange line where it stopped |
 
-## Layout grammar
-
-- **Shell** (`src/components/shell/AppShell.tsx`): one 56px top bar with the brand, the six destinations (Coach, Solve, Train, Stats, Study, Settings) and the cube connection status. On phones the destinations move to a bottom tab bar. Only `<main>` scrolls. Routes are hash routes (`src/app/route.ts`), so back and links work.
-- **Page frame**: centred column up to about 1280px, side padding 16px on phones and 32px from `md`, an `h1` with one line of `inkVariant` description, then the work.
-- **Coach**: one headline, one primary action, then the session as a plain list. During a session the instruction or setup turns fill the stage and the coach's words sit beside it (above it on phones).
-- **Solve**: session times rail, then the stage (scramble, live cube, clock, actions), then the averages rail. On phones the stage comes first.
-- **Train**: the hub groups trainers by solve stage. Every trainer is a page in `TrainerPage` with a back link, and follows the loop in `docs/redesign/trainer-flows.md`: setup, prompt on the cube, answer, verdict, next with Space.
-- **Choices** are chips: `floating` border, pressed state `green` border on `floating` fill with `aria-pressed`.
-
-## The cube
-
-`Cube3D` (`src/components/solve/Cube3D.tsx`) renders every 3D cube with the three.js renderer in `src/components/cube/CubeRenderer.ts`: rounded black cubies, inset stickers, animated layer turns, optional gyro orientation and piece highlighting. It fills its parent unless given a `size`. Each one holds a WebGL context, so case grids use `CasePreview` thumbnails instead, and flat case diagrams (`LastLayerDiagram`, `ScramblePreview`) stay 2D on purpose.
+`Cube3D` renders every full-size cube. Each one holds a WebGL context, so grids use `CasePreview` and `LastLayerDiagram`.
 
 ## Copy
 
-Active voice, sentence case, the same verb through a flow. A control says what happens ("Check plan", "Next scramble"). Empty states say why they are empty and the one action that fills them. Errors say what happened and what to do. No marketing register.
+Active voice, sentence case, the same verb through a flow. No uppercase labels, no em dashes, no middle dots between facts. A control says what happens. Empty states say why and the one action that fills them. Errors say what happened and what to do.
 
 ## Quality floor
 
-Works at 390px with no horizontal scroll, visible focus on every control, `prefers-reduced-motion` respected, zero console errors, verified by screenshot in a real browser.
+No horizontal scroll at 390px, targets 44px or more, a visible 3px focus ring, `prefers-reduced-motion` respected (the solve replay on Coach stands still at the stop), zero console errors.

@@ -34,8 +34,8 @@ export function CornerDiagram({ stickers, reveal, size }: { stickers: CornerStic
         const covered = sticker.hidden && !reveal
         return (
           <g key={index}>
-            <polygon points={face.points} className={cx(covered ? css({ fill: 'floating' }) : COLOUR_FILL[sticker.colour], css({ stroke: 'surface' }))} strokeWidth={2.5} strokeLinejoin="round" />
-            {covered ? <text x={face.label.x} y={face.label.y} textAnchor="middle" dominantBaseline="middle" className={css({ fill: 'ink', fontFamily: 'mono', fontSize: 'md', fontWeight: 'bold' })}>?</text> : null}
+            <polygon points={face.points} className={cx(covered ? css({ fill: 'key' }) : COLOUR_FILL[sticker.colour], css({ stroke: 'body' }))} strokeWidth={4} strokeLinejoin="round" />
+            {covered ? <text x={face.label.x} y={face.label.y} textAnchor="middle" dominantBaseline="middle" className={css({ fill: 'onBody', fontSize: '22px', fontWeight: 'heavy' })}>?</text> : null}
           </g>
         )
       })}

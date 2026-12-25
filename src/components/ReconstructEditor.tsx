@@ -186,7 +186,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
     display: 'inline-flex', alignItems: 'baseline', gap: '2', minH: '44px', px: '3', borderRadius: 'control',
     borderWidth: '1px', borderColor: 'floating', bg: 'container', color: 'ink', fontSize: 'xs', cursor: 'pointer', textAlign: 'left',
     _hover: { borderColor: 'outline' },
-    _focusVisible: { outline: '2px solid', outlineColor: 'green', outlineOffset: '2px' }
+    _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' }
   }))
   const chipName = css({ fontFamily: 'sans', fontWeight: 'semibold', fontSize: 'sm' })
 

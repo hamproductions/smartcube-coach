@@ -52,7 +52,7 @@ export function CasePicker({ records, selection, onClose }: { records: Algorithm
   })
 
   return (
-    <div className={css({ position: 'fixed', inset: '0', zIndex: '50', display: 'grid', placeItems: { base: 'end stretch', md: 'center' }, bg: 'rgba(0, 0, 0, 0.6)' })} onClick={(event) => { if (event.target === event.currentTarget) finish() }}>
+    <div className={css({ position: 'fixed', inset: '0', zIndex: '50', display: 'grid', placeItems: { base: 'end stretch', md: 'center' }, bg: 'scrim' })} onClick={(event) => { if (event.target === event.currentTarget) finish() }}>
       <div ref={dialog} role="dialog" aria-modal="true" aria-label="Cases to drill" className={css({ display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr) auto', w: 'full', maxW: '760px', maxH: { base: '88dvh', md: '80dvh' }, bg: 'container', borderWidth: '1px', borderColor: 'floating', borderRadius: 'card', overflow: 'hidden' })}>
         <header className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '3', p: '4', borderBottomWidth: '1px', borderColor: 'floating' })}>
           <div>
@@ -91,7 +91,7 @@ export function CasePicker({ records, selection, onClose }: { records: Algorithm
                           /^\d+$/.test(short) && numberClass,
                           css(
                             { minW: '44px', minH: '44px', px: '2', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', bg: 'surface', color: 'inkVariant', fontSize: 'sm', cursor: 'pointer', _hover: { borderColor: 'outline' }, ...focusRing },
-                            on && { bg: 'floating', borderColor: 'green', color: 'ink' }
+                            on && { bg: 'go', borderColor: 'body', color: 'body', fontWeight: 'bold' }
                           )
                         )}
                       >

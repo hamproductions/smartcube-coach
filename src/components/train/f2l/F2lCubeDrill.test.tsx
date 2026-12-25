@@ -143,7 +143,7 @@ describe('F2L on the cube', () => {
 
     await turn(state, solveOf(record))
     await waitFor(async () => expect((await repositories.attempts.all()).some((attempt) => attempt.protocol === 'state-success' && attempt.outcome === 'success' && attempt.caseId === record.id && attempt.dataQuality.setupVerifiedByState)).toBe(true), { timeout: 5_000 })
-    expect(await screen.findByText(/^Recognition \d+\.\d{2} s · Execution \d+\.\d{2} s/)).toBeInTheDocument()
+    expect(await screen.findByText(/^Recognition \d+\.\d{2} s, execution \d+\.\d{2} s/)).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Verdict' })).getByText(record.algorithm)).toBeInTheDocument()
   }, 90_000)
 

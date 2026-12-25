@@ -143,7 +143,7 @@ export function StudyLibrary() {
                       <dt className={css({ color: 'inkVariant', fontSize: 'xs', pt: '0.5' })}>Scramble</dt>
                       <dd className={cx(mono, css({ m: '0', wordBreak: 'break-word', mb: '2' }))}>{study.scramble}</dd>
                       <dt className={css({ color: 'inkVariant', fontSize: 'xs', pt: '0.5' })}>Solution</dt>
-                      <dd className={cx(mono, css({ m: '0', wordBreak: 'break-word', lineHeight: '1.6', color: 'greenBright' }))}>{study.moves.join(' ')}</dd>
+                      <dd className={cx(mono, css({ m: '0', wordBreak: 'break-word', lineHeight: '1.6', color: 'good' }))}>{study.moves.join(' ')}</dd>
                       {study.notes && (
                         <>
                           <dt className={css({ color: 'inkVariant', fontSize: 'xs', pt: '2' })}>Notes</dt>

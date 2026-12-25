@@ -15,7 +15,7 @@ export function SessionStrip({ results, children }: { results: SessionResult[]; 
       aria-label="Session"
       className={css({
         display: 'flex', alignItems: 'center', gap: { base: '2', md: '6' }, flexWrap: 'wrap',
-        px: { base: '3', md: '4' }, py: '2', minH: '48px', borderRadius: 'card', bg: 'container', borderWidth: '1px', borderColor: 'floating', fontSize: { base: 'xs', md: 'sm' }
+        py: '1', minH: '48px', fontSize: { base: 'xs', md: 'sm' }
       })}
     >
       <span className={css({ color: 'inkVariant' })}>Attempts <span className={cx(mono, css({ color: 'ink', fontWeight: 'semibold' }))}>{results.length}</span></span>
