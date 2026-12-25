@@ -4,7 +4,7 @@ import { casePattern, goalFor, patternMeetsGoal } from '../components/train/case
 import { remapMoveForPlayer } from '../domain/cubedex/smartcubeParity'
 import { holdPermutation } from '../domain/cubeHold'
 import type { AlgorithmRecord, SolveRecord, StageRecord } from '../domain/models'
-import { readableTurns } from './readableTurns'
+import { readableTurns, withSlices } from './readableTurns'
 
 export type OwnAlgorithm = { algorithm: string; uses: number; others: number }
 
@@ -53,7 +53,7 @@ const familiar = (shown: string) => shown.split("R U R'").length
 function mostReadable(puzzle: KPuzzle, starts: KPattern[], record: AlgorithmRecord, readings: string[]) {
   const options = readings.flatMap((reading) => {
     const { moves, effort } = readableTurns(reading.split(' '))
-    const shown = moves.join(' ')
+    const shown = withSlices(moves).join(' ')
     const first = AUF.find((_, index) => patternMeetsGoal(puzzle, starts[index].applyAlg(new Alg(shown)), goalFor(record)))
     return first === undefined ? [] : [{ shown: [first, shown].filter(Boolean).join(' '), effort: effort + (first ? ALIGNING : 0) }]
   })

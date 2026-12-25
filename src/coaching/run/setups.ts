@@ -1,6 +1,7 @@
 import type { KPattern, KPuzzle } from 'cubing/kpuzzle'
 import { caseDisplay, goalFor, patternMeetsGoal, routeToCase } from '../../components/train/cases/caseState'
 import type { AlgorithmRecord } from '../../domain/models'
+import { mergeTurns } from '../ownAlgorithm'
 
 const AXES = [['U', 'D'], ['R', 'L'], ['F', 'B']]
 const SUFFIXES = ['', "'", '2']
@@ -20,5 +21,5 @@ export function mixingTurns(random: () => number = Math.random, count = MIX_TURN
 
 /** A cube that already meets the case's goal needs only the case's own setup: whatever is left above it stays, so the setup is short and the position varies. */
 export async function setupForCase(puzzle: KPuzzle, record: AlgorithmRecord, from: KPattern) {
-  return patternMeetsGoal(puzzle, from, goalFor(record)) ? caseDisplay(puzzle, record).setup : routeToCase(puzzle, record, from)
+  return mergeTurns(patternMeetsGoal(puzzle, from, goalFor(record)) ? caseDisplay(puzzle, record).setup : await routeToCase(puzzle, record, from))
 }

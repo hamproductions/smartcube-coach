@@ -12,7 +12,7 @@ import { paceTarget } from './form'
 import { findLeaks } from './leaks'
 import { readRoad } from './road'
 import { mergeTurns, ownAlgorithm } from './ownAlgorithm'
-import { readableTurns } from './readableTurns'
+import { readableTurns, withSlices } from './readableTurns'
 import { caseRecords } from './run/caseRecords'
 import { usualLooks } from './run/useCoachRun'
 import { caseProgress, dayOf } from './mastery'
@@ -128,6 +128,11 @@ describe('what the coach picks', () => {
     expect(patternMeetsGoal(puzzle, casePattern(puzzle, record).applyAlg(new Alg(own!.algorithm)), 'solved')).toBe(true)
     expect(own?.algorithm).toBe("l' U R' D2 R U' R' D2 R2")
     expect(readableTurns("B U L U' L' B'".split(' ')).moves.join(' ')).toBe("f R U R' U' f'")
+    expect(withSlices("r R2 U' R U' R' U2 R U' r' R".split(' ')).join(' ')).toBe("M' R' U' R U' R' U2 R U' M")
+    for (const pair of ["r R'", "R2 r", "l L'", "L' l2", "r2 R2", "l' L2"]) {
+      const same = puzzle.defaultPattern().applyAlg(new Alg(pair)).isIdentical(puzzle.defaultPattern().applyAlg(new Alg(withSlices(pair.split(' ')).join(' '))))
+      expect(same, pair).toBe(true)
+    }
     expect(mergeTurns(['R', 'R', 'U', "U'", "F'", "F'"])).toEqual(['R2', 'F2'])
   })
 

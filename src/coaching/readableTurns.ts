@@ -37,3 +37,22 @@ export function readableTurns(turns: string[]): { moves: string[]; effort: numbe
   }
   return { moves: paths[0].shown, effort: paths[0].effort }
 }
+
+const quarters = (move: string) => (move.endsWith("'") ? 3 : move.endsWith('2') ? 2 : 1)
+const named = (face: string, turns: number) => `${face}${['', '', '2', "'"][turns]}`
+
+/** A wide turn next to a turn of the same side is a slice: "r R2" is what hands know as "M' R'". */
+export function withSlices(moves: string[]) {
+  const shown: string[] = []
+  for (const move of moves) {
+    const previous = shown.at(-1)
+    const wide = [previous, move].find((entry) => entry && 'rl'.includes(entry[0]))
+    const narrow = [previous, move].find((entry) => entry && 'RL'.includes(entry[0]))
+    if (!previous || !wide || !narrow || wide[0].toUpperCase() !== narrow[0]) { shown.push(move); continue }
+    const turned = quarters(wide)
+    const left = (turned + quarters(narrow)) % 4
+    shown.pop()
+    shown.push(named('M', wide[0] === 'r' ? 4 - turned : turned), ...(left ? [named(narrow[0], left)] : []))
+  }
+  return shown
+}
