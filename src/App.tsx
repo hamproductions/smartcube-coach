@@ -4,7 +4,8 @@ import { reanalyseStoredSolves } from './storage/reanalyseSolves'
 import { announceSolveUpdated } from './device/recordCapture'
 import { HistoryRoute } from './components/history/HistoryRoute'
 import { SettingsHub } from './components/settings/SettingsHub'
-import { StudyPage } from './components/study/StudyPage'
+import { BrowsePage } from './components/browse/BrowsePage'
+import { SheetsPage } from './components/sheets/SheetsPage'
 import { SolveRoute } from './components/solve/SolveRoute'
 import { TRAINER_VIEWS } from './components/train/views'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
@@ -36,16 +37,18 @@ function Shell() {
   }, [])
 
   const trainer = route.section === 'train' ? trainerById(route.detail) : undefined
+  const place = [route.section, route.detail, route.item].filter(Boolean).join('/')
 
   return (
-    <AppShell active={route.section} focused={route.section === 'coach' && Boolean(route.detail)}>
+    <AppShell active={route.section} focused={route.section === 'coach' && Boolean(route.detail)} deep={Boolean(trainer)}>
       <CoachSessionStrip />
-      <ErrorBoundary surface={`${route.section}/${route.detail ?? ''}`} key={`${route.section}/${route.detail ?? ''}`}>
+      <ErrorBoundary surface={place} key={place}>
         {route.section === 'coach' && <CoachRoute detail={route.detail} />}
         {route.section === 'solve' && <SolveRoute onOpenStatistics={() => navigate({ section: 'stats' })} />}
         {route.section === 'stats' && <HistoryRoute />}
         {route.section === 'train' && (trainer ? <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage> : route.detail === 'plan' ? <PlanPage /> : <TrainHub />)}
-        {route.section === 'study' && <StudyPage tab={route.detail} />}
+        {route.section === 'sheets' && <SheetsPage id={route.detail} />}
+        {route.section === 'browse' && <BrowsePage tab={route.detail} item={route.item} />}
         {route.section === 'settings' && <SettingsHub />}
       </ErrorBoundary>
     </AppShell>

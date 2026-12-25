@@ -80,9 +80,9 @@ const buildAttempt = (caseId: string, totalMs: number, startedAt: number): Train
 
 const caseOnScreen = async () => {
   const shown = [...(await screen.findByLabelText('Setup moves')).children].map((move) => move.textContent).join(' ')
-  const record = (await repositories.algorithms.all()).find((item) => item.set === 'F2L' && faceMoves(item.setup).join(' ') === shown)
+  const heading = screen.getByRole('heading', { level: 2 }).textContent
+  const record = (await repositories.algorithms.all()).find((item) => item.set === 'F2L' && faceMoves(item.setup).join(' ') === shown && displayCaseName(item) === heading)
   if (!record) throw new Error(`No record is set up with ${shown}`)
-  expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(displayCaseName(record))
   expect(screen.getByRole('img', { name: 'The case to set up' })).toBeInTheDocument()
   return record
 }

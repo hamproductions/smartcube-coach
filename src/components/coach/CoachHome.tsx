@@ -10,7 +10,7 @@ import { skillProgress } from '../../coaching/skills'
 import { caseBoard, casesWaiting, openingLine, practiceWeek } from '../../coaching/today'
 import { caseLabel, sentence } from '../../coaching/caseNames'
 import { useCoachData } from '../../coaching/useCoachData'
-import { navigate, routeHref } from '../../app/route'
+import { caseHref, navigate, routeHref } from '../../app/route'
 import { subscribeResolvedMoves } from '../../device/CubeConnection'
 import type { AlgorithmRecord } from '../../domain/models'
 import { repositories } from '../../storage/database'
@@ -19,7 +19,7 @@ import { Cube3D } from '../solve/Cube3D'
 import { Band, Section, bandPrimaryRaw, bandSecondaryRaw, pageFrame } from '../ui/Page'
 import { HistoryImport } from './HistoryImport'
 import { CasePicture } from '../ui/CaseTag'
-import { BlockTile, CaseTile, Ladder, NO_BLUETOOTH, PracticeWeek, tile, tray, useConnectCube } from './pieces'
+import { BlockTile, CaseTile, Ladder, NO_BLUETOOTH, PracticeWeek, caseLink, tile, tray, useConnectCube } from './pieces'
 import { Road } from './Road'
 import { SolveDemo } from './SolveDemo'
 import { useLiveCube } from './useLiveCube'
@@ -170,9 +170,11 @@ export function CoachHome() {
         <Section id="coach-waiting" title="Coming up" description={history === 'ready' ? 'The cases that cost you the most in your own solves, worst first.' : 'A starting set. Import your solves and the coach picks from your own.'}>
           <ul className={cx(tray, css({ gridTemplateColumns: { base: 'repeat(2, minmax(0, 1fr))', sm: 'repeat(4, minmax(0, 1fr))', xl: 'repeat(8, minmax(0, 1fr))' } }))}>
             {waiting.map((leak) => (
-              <li key={leak.caseId} className={cx(tile, css({ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '3', p: '3', py: '4', fontSize: 'sm', lineHeight: '1.25', fontWeight: 'medium' }))}>
-                <CasePicture record={records.get(leak.caseId)} size={76} silent />
-                {sentence(caseLabel(leak.caseId, leak.name))}
+              <li key={leak.caseId} className={css({ display: 'grid' })}>
+                <a href={caseHref(leak.caseId)} className={cx(tile, caseLink, css({ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '3', p: '3', py: '4', fontSize: 'sm', lineHeight: '1.25', fontWeight: 'medium' }))}>
+                  <CasePicture record={records.get(leak.caseId)} size={76} silent />
+                  {sentence(caseLabel(leak.caseId, leak.name))}
+                </a>
               </li>
             ))}
           </ul>

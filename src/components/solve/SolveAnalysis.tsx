@@ -17,7 +17,7 @@ import { conjugateQuaternion, gyroDisplayQuaternion, gyroSensorQuaternion, holdQ
 import { gainReason, lossReason, solveVerdict, type SolveVerdict, type StageVerdict } from '../../domain/solveVerdict'
 import { turnMetrics } from '../../domain/turnMetrics'
 import { setSharedScramble } from '../../device/CubeConnection'
-import { navigate, routeHref } from '../../app/route'
+import { caseHref, navigate, routeHref } from '../../app/route'
 import { CaseTag } from '../ui/CaseTag'
 import { Icon, IC } from '../ui/Icon'
 import { DASH, card, mono, plain, sectionTitle } from '../ui/Page'
@@ -354,7 +354,7 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
 }
 
 function StageCase({ stage, record }: { stage: StageRecord; record: AlgorithmRecord | undefined }) {
-  if (record) return <CaseTag record={record} size={56} className={css({ fontSize: 'sm', fontWeight: 'semibold' })} />
+  if (record) return <a href={caseHref(record.id)} className={css({ color: 'ink', borderRadius: 'control', textUnderlineOffset: '3px', _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}><CaseTag record={record} size={56} className={css({ fontSize: 'sm', fontWeight: 'semibold' })} /></a>
   const title = caseTitle(stage.caseName)
   return title ? <span className={css({ px: '2', py: '0.5', borderRadius: '6px', bg: 'floating', fontSize: 'xs', fontWeight: 'medium' })}>{title}</span> : null
 }

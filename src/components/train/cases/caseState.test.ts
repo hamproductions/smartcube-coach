@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import { Alg } from 'cubing/alg'
 import { puzzles } from 'cubing/puzzles'
 import { cmllCases, collCases, eollCases, toAlgorithmRecord } from '../../../domain/algorithmCatalogue'
-import { reorientToSolvedCenters } from '../../../domain/lastLayer'
 import { defaultAlgorithms } from '../../../domain/training'
 import { caseDisplay, faceTurns, goalFor, matchesCase, patternMeetsGoal, reachesGoal, solverMove } from './caseState'
 import { cubedexRecords } from './catalogue'
@@ -16,24 +15,23 @@ const catalogue = [
 ]
 
 describe('case state', () => {
-  it('draws every catalogued case with its centres home, and replays its algorithm back to solved', async () => {
+  it('holds every catalogued case the way its algorithm starts, and replays that algorithm to solved', async () => {
     const puzzle = await puzzles['3x3x3'].kpuzzle()
     const solved = puzzle.defaultPattern()
     const wrong = catalogue.filter((record) => {
       const display = caseDisplay(puzzle, record)
       const shown = solved.applyAlg(new Alg(display.setup.join(' ')))
-      const expected = reorientToSolvedCenters(solved.applyAlg(new Alg(record.setup)))
       const replayed = shown.applyAlg(new Alg(display.replay.join(' ')))
       const centresHome = shown.patternData.CENTERS.pieces.every((piece, index) => piece === index)
-      return !expected || !centresHome || !shown.isIdentical(expected) || !patternMeetsGoal(puzzle, replayed, 'solved')
+      return !centresHome || display.replay.join(' ') !== faceTurns(record.algorithm).join(' ') || !patternMeetsGoal(puzzle, replayed, 'solved')
     })
-    expect(wrong.map((record) => record.name)).toEqual(['Basic right insert', 'Basic left insert'])
+    expect(wrong.map((record) => record.name)).toEqual([])
   })
 
   it('accepts the catalogued algorithm, turned as face turns from the shown frame, as solving its own case', async () => {
     const puzzle = await puzzles['3x3x3'].kpuzzle()
     const failing = catalogue.filter((record) => !reachesGoal(puzzle, record, caseDisplay(puzzle, record).replay))
-    expect(failing.map((record) => record.name)).toEqual(['Basic right insert', 'Basic left insert'])
+    expect(failing.map((record) => record.name)).toEqual([])
   })
 
   it('accepts any OLL algorithm that orients the last layer, and rejects one that does not', async () => {

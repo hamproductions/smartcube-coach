@@ -6,8 +6,10 @@ Binding rules for this app's interface. Tokens live in `panda.config.ts`, the si
 
 Reading this as: practice app for one speedcuber holding a cube at arm's length, in a stickerless cube-plastic language, dial ENERGY 3 / RHYTHM 2 / MOTION 2.
 
+The app has three parts. **Coach** is practice with the cube in both hands (today, solve, train, stats). **Sheets** are cheat sheets: one look, then back to the cube. **Browse** is the knowledge base: guides, every case, words, and solves to read. Coach is read past a moving cube, Sheets at a glance from the desk or on paper, Browse sitting still.
+
 - **ENERGY 3.** The page has to be readable past a moving cube, so colour fills areas and headings are heavy.
-- **RHYTHM 2.** Every page opens with one full colour band, then differs by what it holds: a replay and a lead card on Coach, a clock on Solve, uneven cards on Train, charts on Stats. All trainers share one stage on purpose, so a solver learns the layout once.
+- **RHYTHM 2.** Every page opens with one full colour band, then differs by what it holds: a replay and a lead card on Coach, a clock on Solve, uneven cards on Train, charts on Stats, dense tables of pictures on Sheets, running text on Browse. All trainers share one stage on purpose, so a solver learns the layout once.
 - **MOTION 2.** Two motions only: a flood when the state changes, and one replay of the solver's own solve that plays once and rests on the stop. Nothing loops and nothing fades in on scroll.
 
 One thing leads each screen: the start button on Coach, the clock on Solve, the cube in a trainer, the averages on Stats.
@@ -16,7 +18,8 @@ One thing leads each screen: the start button on Coach, the clock on Solve, the 
 
 | Decision | Reason |
 |---|---|
-| Six hues | They are the cube's own six, one per page. A page shows its own hue plus the state colours and, on Stats, the chart lines. All six meet only on the cube, in pictograms and in the rail |
+| Three parts in the menu | They match three moments: turning, a quick look, reading. On a phone they are the whole bottom bar, big enough for a thumb |
+| Six hues | They are the cube's own six, one per page. Settings is not a page to go to, so it is the grey plastic inside. A page shows its own hue plus the state colours and, on Stats, the chart lines. All six meet only on the cube, in pictograms and in the rail |
 | Nine-sticker signs in the rail | A cuber reads a face pattern faster than a generic icon, and they come from the same part as the trainer signs |
 | Rubik | Drawn for a cube project, and its heavy weights stay legible from a metre away |
 | 18, 13 and 10px corners | Three levels: a card, a sticker, a control. Taken from how a stickerless cube's pieces are rounded. No pills |
@@ -25,14 +28,14 @@ One thing leads each screen: the start button on Coach, the clock on Solve, the 
 
 ## Rules
 
-1. **Six pages, six faces.** Coach yellow, Solve green, Train orange, Stats blue, Study red, Settings white. The page colour (`face`, text on it `onFace`) fills the page band, the active key in the rail, the active choice in a group, the next turn to make and the one main button.
+1. **Six pages, six faces.** Coach yellow, Solve green, Train orange, Stats blue, Sheets white, Browse red. Settings is grey, the colour of the plastic inside. The page colour (`face`, text on it `onFace`) fills the page band, the active key in the rail, the active choice in a group, the next turn to make and the one main button.
 2. **Colour is read from the corner of an eye.** The solver looks at the cube, not the screen, so state fills an area: yellow (`cube.d`) is "your turn", green (`go`) is right or clean, orange (`stop`) is wrong or stopped, plain is setting up. It is always said in words too.
 3. **Black plastic groups things that belong together.** A `tray` (`body` ground, 4 to 6px gaps) holds stickers: the rail, segmented choices, the session tiles, the week, progress marks. No outlines around everything, no drop shadows, no hard offset shadows.
 4. **Read from arm's length.** Instructions and verdicts use `big` or `spoken`, the clock uses `clock`, turns are 26px or more. Body text is 15px or more.
 5. **One typeface: Rubik**, drawn for Chrome Cube Lab so each letter sits in one cubelet. Weights 400 to 800. Numbers use the same face with tabular figures; turns line up by spacing, not by a monospace font.
 6. **Hands stay on the cube.** With a cube connected, anything done during practice has a turn that does it. See "The cube as a remote" in `docs/redesign/trainer-flows.md`. A button that a turn also fires says so (`Cue`).
 7. **Every colour, radius and space comes from a token.** Panda `css()` only. Text on a flood uses the light tokens: put `light` on the flooded element, and `onFlood` on green or orange.
-8. **A case is a picture.** Lists, filters, tips and plans show it. Numbers next to a set or stage are always counts or seconds and say so.
+8. **A case is a picture.** Lists, filters, tips and plans show it. Numbers next to a set or stage are always counts or seconds and say so. It is seen from the side its algorithm starts from (`heldSetup`).
 9. **Never call a screen done without looking at it** at 1440x900, 1280x680, 820x1180 and 390x844, in light and dark.
 
 ## Tokens
@@ -60,6 +63,11 @@ The look is light unless the solver picks dark (rail, or the moon on phones). It
 |---|---|---|
 | Shell: rail on desktop, black bar and bottom tray on phones | `src/components/shell/` | Holds connect, reset and battery. A connection failure is a line across the top of the page |
 | `Band`, `PageHeader`, `pageFrame`, buttons | `src/components/ui/Page.tsx` | The band is full width; children of `pageFrame` sit in one centred column |
+| `SheetFrame` | `src/components/sheets/SheetFrame.tsx` | Title, print and the way back on every sheet |
+| `AlgText` | `src/components/ui/AlgText.tsx` | An algorithm to read, with a gap between the runs a hand does in one motion |
+| `Filmstrip` | `src/components/ui/Filmstrip.tsx` | An algorithm to picture in the head: the cube after each motion of the hands, what left its place, and which finger does each turn (`Hands`) |
+| `CubePicture` | `src/components/ui/SlotDiagram.tsx` | The cube from above one slot, with nothing behind it. A far sticker lies loose beside the top edge, and only when it says something about the case |
+| `MindMap`, `FlowChart` | `src/components/browse/maps/` | A set as families round its name with each case's relatives, and as questions with picture answers. Lines are measured from the page by `useLinks` |
 | `Stage`, `big`, `clock`, `say` | `src/components/train/Stage.tsx` | Every trainer happens in one stage: cube on the left, words on the right |
 | `Moves`, `WayBack` | `src/components/ui/Moves.tsx` | The only way a run of turns is drawn |
 | `Cue`, `SideKey`, `SkipHint` | `src/components/ui/CubeCue.tsx` | What a turn does |
@@ -67,7 +75,7 @@ The look is light unless the solver picks dark (rail, or the moon on phones). It
 | `Face` | `src/components/ui/Face.tsx` | Nine stickers as a pictogram. Each trainer has one in `trainers.ts` |
 | `tray`, `tile`, `TurnTrace` | `src/components/coach/` | The trace is white while turning, a thin orange line where it stopped |
 
-`Cube3D` renders every full-size cube. Each one holds a WebGL context, so case pictures are SVG (`LastLayerDiagram`, `SlotDiagram`), yellow on top and green in front like the cube in the hand. Only the Roux edge sets still use a rendered cube.
+`Cube3D` renders every full-size cube. Each one holds a WebGL context, so case pictures are SVG (`LastLayerDiagram`, `SlotDiagram`, `LastSixDiagram`), yellow on top and green in front like the cube in the hand.
 
 ## Copy
 

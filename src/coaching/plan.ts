@@ -1,7 +1,7 @@
-import type { TrainerAttempt, TrainerFamily } from '../domain/models'
+import type { AlgorithmRecord, TrainerAttempt, TrainerFamily } from '../domain/models'
 
 export type PlanPreset =
-  | { kind: 'cases'; set: 'PLL' | 'OLL'; mode: 'Learn' | 'Drill' | 'Recognize'; ids: string[] }
+  | { kind: 'cases'; set: AlgorithmRecord['set']; mode: 'Learn' | 'Drill' | 'Recognize'; ids: string[] }
   | { kind: 'time-attack'; set: 'PLL' | 'OLL'; ids: string[] }
   | { kind: 'f2l'; ids: string[] }
   | { kind: 'cross-goal'; pairs: number }

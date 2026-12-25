@@ -45,6 +45,13 @@ describe('trainer learning states', () => {
     expect(new Set(defaultAlgorithms.map((entry) => entry.id)).size).toBe(defaultAlgorithms.length)
   })
 
+  it('refreshes a stored built-in case whose setup was corrected, and keeps its progress', () => {
+    const current = defaultAlgorithms.find((record) => record.id === 'f2l-insert-right')!
+    const stored = defaultAlgorithms.map((record) => (record === current ? { ...record, setup: "R U R'", mastery: 3 } : record))
+    expect(planDefaultAlgorithmSync(stored).missing).toEqual([{ ...current, mastery: 3 }])
+    expect(planDefaultAlgorithmSync([{ ...stored[0], id: current.id, algorithm: "R U R'", setup: "R U' R'" }, ...stored.filter((record) => record.id !== current.id)]).missing).toEqual([])
+  })
+
   it('backfills missing catalogue cases and retires untouched starter duplicates', () => {
     const stored = [
       { ...record, id: 'oll-sune', set: 'OLL' as const, mastery: 0 },
@@ -109,10 +116,10 @@ describe('case-library grammar', () => {
   })
 
   it('groups COLL cases by their corner-orientation family', () => {
-    const antiSune1 = toAlgorithmRecord(collCases.find((entry) => entry.id === 'coll-as-1')!)
-    const pi3 = toAlgorithmRecord(collCases.find((entry) => entry.id === 'coll-pi-3')!)
-    const h1 = toAlgorithmRecord(collCases.find((entry) => entry.id === 'coll-h-1')!)
-    expect(caseSubset(antiSune1)).toBe('Anti-Sune')
+    const sune1 = toAlgorithmRecord(collCases.find((entry) => entry.id === 'coll-as-1')!)
+    const pi3 = toAlgorithmRecord(collCases.find((entry) => entry.name === 'COLL Pi 3')!)
+    const h1 = toAlgorithmRecord(collCases.find((entry) => entry.name === 'COLL H 1')!)
+    expect(caseSubset(sune1)).toBe('Sune')
     expect(caseSubset(pi3)).toBe('Pi')
     expect(caseSubset(h1)).toBe('H')
     expect(new Set(subsetsFor(collCases.map((entry) => toAlgorithmRecord(entry)))).size).toBe(7)

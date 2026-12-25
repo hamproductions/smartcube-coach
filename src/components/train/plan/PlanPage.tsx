@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { css, cx } from 'styled-system/css'
-import { navigate, routeHref } from '../../../app/route'
-import { clearPlanHandoff, setPlanHandoff } from '../../../coaching/handoff'
+import { routeHref } from '../../../app/route'
 import { PLAN, drillProgress, presetCaseIds, startOfToday, type PlanDrill } from '../../../coaching/plan'
 import type { TrainerAttempt } from '../../../domain/models'
 import { repositories } from '../../../storage/database'
@@ -10,28 +9,8 @@ import { caseTitle, hasOwnName } from '../../../domain/caseTitle'
 import { CasePicture } from '../../ui/CaseTag'
 import { Face } from '../../ui/Face'
 import { PageHeader, Section, card, mono, pageFrame, secondaryButton } from '../../ui/Page'
-import { writeChoice, writeIdList } from '../f2l/remember'
+import { launchDrill } from '../launch'
 import { trainerById } from '../trainers'
-
-async function launch(drill: PlanDrill) {
-  const preset = drill.preset
-  clearPlanHandoff()
-  if (preset?.kind === 'cases') {
-    await repositories.settings.put({ key: 'trainer-cases', value: { set: preset.set, subset: 'All', learning: 'All', mode: preset.mode, chosen: true } })
-    setPlanHandoff({ trainer: 'cases', caseIds: preset.ids })
-  }
-  if (preset?.kind === 'time-attack') {
-    const stored = await repositories.settings.get('trainer-time-attack')
-    const previous = stored && typeof stored.value === 'object' && stored.value ? stored.value : {}
-    await repositories.settings.put({ key: 'trainer-time-attack', value: { ...previous, set: preset.set, order: preset.ids } })
-  }
-  if (preset?.kind === 'f2l') {
-    writeIdList('f2l-cube:cases', preset.ids)
-    writeChoice('f2l-cube:order', 'slow')
-  }
-  if (preset?.kind === 'cross-goal') setPlanHandoff({ trainer: 'cross-goal', pairs: preset.pairs })
-  navigate({ section: 'train', detail: drill.trainer })
-}
 
 function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: TrainerAttempt[]; since: number }) {
   const [starting, setStarting] = useState(false)
@@ -41,7 +20,7 @@ function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: Tra
   const records = useMemo(() => caseRecords(shown.map(({ id }) => id), []), [drill.id])
   const start = () => {
     setStarting(true)
-    void launch(drill).catch(() => navigate({ section: 'train', detail: drill.trainer }))
+    void launchDrill(drill.trainer, drill.preset)
   }
   return (
     <article className={cx(card, css({ p: { base: '5', md: '6' }, display: 'flex', flexDirection: 'column', gap: '4' }))}>

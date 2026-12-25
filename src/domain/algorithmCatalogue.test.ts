@@ -3,7 +3,7 @@ import type { KPattern } from 'cubing/kpuzzle'
 import { puzzles } from 'cubing/puzzles'
 import { describe, expect, it } from 'vitest'
 import { cmllCases, collCases, eollCases, ollCases, pllCases, toAlgorithmRecord } from './algorithmCatalogue'
-import { caseStateOf, classifyLastLayerAlgorithm, reorientToSolvedCenters } from './lastLayer'
+import { caseStateOf, classifyLastLayerAlgorithm, orientationClassOf, reorientToSolvedCenters } from './lastLayer'
 
 const quarters = [0, 1, 2, 3]
 
@@ -133,6 +133,16 @@ describe('algorithm catalogue', () => {
       expect(edgeOrientationF2L.every((value) => value === 0), `${entry.id} setup flips F2L edges`).toBe(true)
     }
   }, 60_000)
+
+  it('names every COLL and CMLL case after the shape its corners make', async () => {
+    const like: Record<string, string> = { H: 'oll-21', Pi: 'oll-22', U: 'oll-23', T: 'oll-24', L: 'oll-25', 'Anti-Sune': 'oll-26', 'Anti-S': 'oll-26', Sune: 'oll-27', S: 'oll-27', O: 'solved' }
+    const corners = async (algorithm: string) => orientationClassOf(await caseStateOf(algorithm)).split(':')[0]
+    const shapes = new Map(await Promise.all(ollCases.map(async (entry) => [entry.id, await corners(entry.algorithm)] as const)))
+    for (const entry of [...collCases, ...cmllCases]) {
+      const family = entry.name.replace(/^\w+ /, '').replace(/ \d+$/, '')
+      expect(await corners(entry.algorithm), entry.id).toBe(like[family] === 'solved' ? '0000' : shapes.get(like[family]))
+    }
+  })
 
   it('covers all 40 verified COLL cases with distinct corner-solving states and intact F2L', async () => {
     const signatures = new Map<string, string>()

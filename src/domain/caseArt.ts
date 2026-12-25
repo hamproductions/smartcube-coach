@@ -1,5 +1,5 @@
 /** Which stickers a case picture shows, so that the picture alone tells one case from another. */
-export type ArtStyle = 'orientation' | 'corners' | 'full' | 'pair' | 'pair-edges' | 'pair-corners'
+export type ArtStyle = 'orientation' | 'corners' | 'full' | 'pair' | 'pair-edges' | 'pair-corners' | 'last-six' | 'last-six-flips'
 
 /** Facelets in Kociemba order (U R F D L B, nine each), grouped by the piece they sit on. */
 const CORNERS = [[8, 9, 20], [6, 18, 38], [0, 36, 47], [2, 45, 11], [29, 26, 15], [27, 44, 24], [33, 53, 42], [35, 17, 51]]
@@ -9,12 +9,22 @@ const STYLES: Record<string, ArtStyle> = {
   OLL: 'orientation', OCLL: 'orientation', '2-Look OLL': 'orientation',
   PLL: 'full', '2-Look PLL': 'full', ZBLL: 'full',
   COLL: 'corners', CMLL: 'corners', OLLCP: 'corners',
-  F2L: 'pair', VHLS: 'pair-edges', ZBLS: 'pair-edges', WVLS: 'pair-corners'
+  F2L: 'pair', VHLS: 'pair-edges', ZBLS: 'pair-edges', WVLS: 'pair-corners',
+  'L6E-EO': 'last-six-flips', 'L6E-EOLR': 'last-six'
 }
 
 export const artStyleFor = (set: string): ArtStyle | undefined => STYLES[set]
 
 export const isSlotStyle = (style: ArtStyle) => style.startsWith('pair')
+
+export const isLastSixStyle = (style: ArtStyle) => style.startsWith('last-six')
+
+/** The facelets a last-six picture draws: the top, one sticker on each side, the bottom from front to back. */
+export const LAST_SIX = {
+  top: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+  sides: { front: 19, right: 10, back: 46, left: 37 },
+  bottom: [25, 28, 31, 34, 52]
+}
 
 /** The facelets with every sticker that says nothing about the case blanked to a dot. */
 export function shownStickers(facelets: string, style: ArtStyle): string[] {

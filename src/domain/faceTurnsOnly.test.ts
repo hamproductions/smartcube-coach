@@ -42,6 +42,14 @@ describe('faceTurnsOnly', () => {
     }
   })
 
+  it('keeps the frame through turns of the cube about different axes', () => {
+    for (const alg of ["R' U' R y U' R U' R' U R l U' R' U l'", "x R y U z' F M' U r E' R S L'", "z2 y' f R x' u L' M2 B y l U'"]) {
+      const { moves, rotations, rotation } = faceTurnsOnly(alg)
+      expect(solved.applyAlg([...moves, ...rotations].join(' ')), alg).toEqual(solved.applyAlg(alg))
+      expect(solved.applyAlg([...moves, rotation].join(' ')), alg).toEqual(solved.applyAlg(alg))
+    }
+  })
+
   it('leaves an algorithm that is already face turns untouched', () => {
     const { moves, rotations } = faceTurnsOnly("R U R' U'")
     expect(moves).toEqual(['R', 'U', "R'", "U'"])

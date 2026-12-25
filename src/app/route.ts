@@ -1,18 +1,32 @@
 import { useEffect, useState } from 'react'
 
-export type Section = 'coach' | 'solve' | 'train' | 'stats' | 'study' | 'settings'
-export type Route = { section: Section; detail?: string }
+export type Section = 'coach' | 'solve' | 'train' | 'stats' | 'sheets' | 'browse' | 'settings'
+export type Route = { section: Section; detail?: string; item?: string }
 
-const SECTIONS: Section[] = ['coach', 'solve', 'train', 'stats', 'study', 'settings']
+const SECTIONS: Section[] = ['coach', 'solve', 'train', 'stats', 'sheets', 'browse', 'settings']
+
+/** Addresses that were handed out before Study became part of Browse. */
+const MOVED: Record<string, Route> = {
+  study: { section: 'browse', detail: 'saved' },
+  'study/saved': { section: 'browse', detail: 'saved' },
+  'study/read': { section: 'browse', detail: 'read' },
+  'study/reconstruct': { section: 'browse', detail: 'reconstruct' }
+}
 
 export function parseRoute(hash: string): Route {
-  const [section, detail] = hash.replace(/^#\/?/, '').split('/')
-  return SECTIONS.includes(section as Section) ? { section: section as Section, detail: detail || undefined } : { section: 'coach' }
+  const path = hash.replace(/^#\/?/, '')
+  if (MOVED[path]) return MOVED[path]
+  const [section, detail, item] = path.split('/')
+  if (!SECTIONS.includes(section as Section)) return { section: 'coach' }
+  return { section: section as Section, detail: detail || undefined, item: item || undefined }
 }
 
 export function routeHref(route: Route) {
-  return `#/${route.section}${route.detail ? `/${route.detail}` : ''}`
+  return `#/${[route.section, route.detail, route.detail && route.item].filter(Boolean).join('/')}`
 }
+
+/** The page about one case: its picture, its algorithms and what the solver's own solves say. */
+export const caseHref = (caseId: string) => routeHref({ section: 'browse', detail: 'cases', item: caseId })
 
 export function navigate(route: Route) {
   window.location.hash = routeHref(route)

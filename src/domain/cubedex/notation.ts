@@ -2,10 +2,13 @@
  * Ported from poliva/cubedex (MIT licensed).
  * Source: src/lib/storage.ts (expandNotation)
  * Copyright (c) 2024 Pau Oliva Fora
+ *
+ * Added here: a wide turn written `Rw`, which upstream's own data uses twice, is read as `r`.
  */
 
 export function expandNotation(input: string): string {
-  let output = input.replace(/["´`‘]/g, "'")
+  let output = input.replace(/([RLFBUD])w/g, (_, face: string) => face.toLowerCase())
+    .replace(/["´`‘]/g, "'")
     .replace(/\[/g, '(')
     .replace(/\]/g, ')')
     .replace(/XYZ/g, 'xyz')

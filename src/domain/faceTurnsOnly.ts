@@ -12,6 +12,8 @@ import { applyRotationToMove, combineRotations, decomposeAlgorithmMove } from '.
 // a face turn plus an implied rotation, and how a rotation rewrites the moves that follow
 // it. This module only walks the sequence and accumulates.
 
+const backwards = (rotation: string) => rotation.split(' ').reverse().join(' ')
+
 export type FaceTurnFold = { moves: string[]; rotations: string[]; rotation: string }
 
 // Reduces an algorithm to the face turns a cube would have reported, plus the whole-cube
@@ -29,20 +31,21 @@ export type FaceTurnFold = { moves: string[]; rotations: string[]; rotation: str
 // `startRotation` carries the frame across a boundary, so a multi-stage solve can be folded
 // one stage at a time without a rotation at the end of one stage being lost before the next.
 export function faceTurnsOnly(alg: string, startRotation = ''): FaceTurnFold {
-  let rotation = startRotation
+  // Newest turn of the cube first: that is the order moveFrame reads a move back through.
+  let frame = backwards(startRotation)
   const moves: string[] = []
   const rotations: string[] = []
 
   for (const token of alg.split(/\s+/).filter(Boolean)) {
     const { rotation: implied, faceMoves } = decomposeAlgorithmMove(token)
     for (const faceMove of faceMoves) {
-      moves.push(applyRotationToMove(faceMove, rotation))
+      moves.push(applyRotationToMove(faceMove, frame))
     }
     if (implied) {
-      rotation = combineRotations([rotation, implied])
+      frame = combineRotations([implied, frame])
       rotations.push(implied)
     }
   }
 
-  return { moves, rotations, rotation }
+  return { moves, rotations, rotation: backwards(frame) }
 }

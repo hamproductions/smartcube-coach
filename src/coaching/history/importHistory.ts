@@ -37,7 +37,15 @@ export async function importHistoryText(text: string): Promise<HistoryReceipt> {
   return receipt
 }
 
-export async function importLocalHistory(): Promise<HistoryReceipt | undefined> {
+let reading: Promise<HistoryReceipt | undefined> | undefined
+
+/** Coach, Sheets and Browse can all ask at once on a first visit. They share one reading. */
+export function importLocalHistory(): Promise<HistoryReceipt | undefined> {
+  reading ??= readLocalHistory().finally(() => { reading = undefined })
+  return reading
+}
+
+async function readLocalHistory(): Promise<HistoryReceipt | undefined> {
   if (!['127.0.0.1', 'localhost'].includes(globalThis.location?.hostname) || await readHistoryReceipt()) return undefined
   const response = await fetch(LOCAL_HISTORY_URL).catch(() => undefined)
   if (!response?.ok || !response.headers.get('content-type')?.includes('application/json')) return undefined

@@ -17,13 +17,14 @@ export function caseTitle(name = ''): string {
   const family = name.match(/^(?:EOLL|COLL|CMLL) (.+?)(?: \d+)?$/)
   if (family) return family[1]
   if (/^Stuck edge \d+$/.test(name)) return 'Stuck edge'
+  if (LAST_SIX_NAME.test(name)) return ''
   return name.replace(/^(\w+) Perm$/, '$1 perm')
 }
 
 /** A subset's name, or nothing when it is a number the picture has to stand in for. */
 export function subsetTitle(subset: string): string {
   if (/^OLL \d+$/.test(subset)) return caseTitle(subset)
-  if (/^(Case \d+|(AS|H|L|Pi|S|T|U)\d)$/.test(subset)) return ''
+  if (/^(Case \d+|(AS|H|L|Pi|S|T|U)\d|\d+-mover)$/.test(subset) || LAST_SIX_NAME.test(subset)) return ''
   return SLOT_NAMES[subset] ?? subset
 }
 
@@ -31,8 +32,11 @@ const SLOT_NAMES: Record<string, string> = { FR: 'Front right', FL: 'Front left'
 
 const SHARED_NAME = /^(F2L|WV|VHLS|OLLCP|ZBLL|ZBLS|COLL|CMLL|Stuck edge)\b|^OLLCP|^ZBLS/
 
+/** Counts of flipped edges, top and bottom, which upstream uses as names for the last six edges. */
+const LAST_SIX_NAME = /^((Front |Back )?\d \/ \d|\d (Adj|Opp) \/ \d|All 6|Arrow)( \(\w+ \w+\))?$/
+
 /** Whether the name on its own says which case it is. */
-export const hasOwnName = (name: string) => !SHARED_NAME.test(name)
+export const hasOwnName = (name: string) => !SHARED_NAME.test(name) && !LAST_SIX_NAME.test(name)
 
 /** A case in words for a screen reader or a list of answers, where a picture cannot go. */
 export function caseInWords({ name, algorithm }: { name: string; algorithm: string }): string {

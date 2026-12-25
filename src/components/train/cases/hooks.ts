@@ -18,6 +18,13 @@ async function seedMissing(prefix: string, build: () => AlgorithmRecord[] | Prom
   return true
 }
 
+/** Built-in names that were corrected after a browser had already saved them. */
+async function renameStored(current: AlgorithmRecord[]) {
+  const names = new Map(current.map((record) => [record.id, record.name]))
+  const outdated = (await repositories.algorithms.all()).filter((record) => names.has(record.id) && names.get(record.id) !== record.name)
+  await Promise.all(outdated.map((record) => repositories.algorithms.put({ ...record, name: names.get(record.id)! })))
+}
+
 export function useCaseLibrary(set: CaseSet | undefined) {
   const [algorithms, setAlgorithms] = useState<AlgorithmRecord[]>([])
   const [attempts, setAttempts] = useState<TrainerAttempt[]>([])
@@ -33,7 +40,7 @@ export function useCaseLibrary(set: CaseSet | undefined) {
       await Promise.all(missing.map(repositories.algorithms.put))
       await Promise.all(superseded.map(repositories.algorithms.remove))
       await seedMissing('eoll-', () => eollCases.map((entry) => toAlgorithmRecord(entry)))
-      await seedMissing('coll-', () => collCases.map((entry) => toAlgorithmRecord(entry)))
+      if (!await seedMissing('coll-', () => collCases.map((entry) => toAlgorithmRecord(entry)))) await renameStored(collCases.map((entry) => toAlgorithmRecord(entry)))
       await seedMissing('cmll-', () => cmllCases.map((entry) => toAlgorithmRecord(entry)))
       const [stored, storedAttempts] = await Promise.all([repositories.algorithms.all(), repositories.attempts.all()])
       if (cancelled) return

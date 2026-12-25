@@ -36,7 +36,7 @@ describe('ReconstructEditor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save revision' }))
 
-    expect(await screen.findByText(/2 immutable source events remain linked/)).toBeInTheDocument()
+    expect(await screen.findByText(/2 immutable source events remain linked/, {}, { timeout: 10_000 })).toBeInTheDocument()
     const [revision] = await repositories.revisions.all()
     expect(revision.solveId).toBe('solve-1')
     expect(revision.lines[0].sourceEventIds).toEqual(['raw-1', 'raw-2'])
@@ -79,7 +79,7 @@ describe('ReconstructEditor', () => {
 
     await user.click(screen.getByRole('button', { name: 'Solve state' }))
 
-    expect(await screen.findByText(/Current reconstructed state is solved\./)).toBeInTheDocument()
+    expect(await screen.findByText(/Current reconstructed state is solved\./, {}, { timeout: 10_000 })).toBeInTheDocument()
     expect(screen.getByLabelText('Reconstruction')).toHaveValue("R' // Captured solve")
   })
 

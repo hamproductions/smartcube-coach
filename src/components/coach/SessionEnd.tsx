@@ -7,7 +7,8 @@ import { practiceWeek, sessionChanges } from '../../coaching/today'
 import { useCoachData } from '../../coaching/useCoachData'
 import type { TrainerAttempt } from '../../domain/models'
 import { Band, pageFrame, primaryButton, secondaryButton } from '../ui/Page'
-import { PracticeWeek, tile, tray } from './pieces'
+import { readingFor } from '../../knowledge/forCoach'
+import { PracticeWeek, ReadingLinks, tile, tray } from './pieces'
 
 const DAY = 86_400_000
 
@@ -46,9 +47,12 @@ export function SessionEnd({ plan, results, before }: { plan: SessionPlan; resul
         </ul>
       )}
       {next && (
-        <p className={css({ fontSize: 'lg', lineHeight: '1.5', maxW: '58ch' })}>
-          Next time: <strong className={css({ fontWeight: 'bold' })}>{next.headline.toLowerCase()}</strong>{cases && <>, then <strong className={css({ fontWeight: 'bold' })}>{cases.title}</strong></>}.
-        </p>
+        <div className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
+          <p className={css({ fontSize: 'lg', lineHeight: '1.5', maxW: '58ch' })}>
+            Next time: <strong className={css({ fontWeight: 'bold' })}>{next.headline.toLowerCase()}</strong>{cases && <>, then <strong className={css({ fontWeight: 'bold' })}>{cases.title}</strong></>}.
+          </p>
+          <ReadingLinks reading={{ guide: readingFor(next.blocks[0]).guide, sheet: cases && readingFor(cases).sheet }} />
+        </div>
       )}
       <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '3' })}>
         <a href={routeHref({ section: 'solve' })} className={primaryButton}>Keep solving</a>

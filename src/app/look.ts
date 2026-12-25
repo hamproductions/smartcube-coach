@@ -35,8 +35,9 @@ export const FACES: Record<Section, Face> = {
   solve: { face: '#12b65a', onFace: '#101114', tint: '#2fd277' },
   train: { face: '#ff7a1f', onFace: '#101114', tint: '#ff8f42' },
   stats: { face: '#0b5bd3', onFace: '#ffffff', tint: '#6ea8ff' },
-  study: { face: '#d1202a', onFace: '#ffffff', tint: '#ff7a80' },
-  settings: { face: '#ffffff', onFace: '#101114', tint: '#ffffff' }
+  sheets: { face: '#ffffff', onFace: '#101114', tint: '#ffffff' },
+  browse: { face: '#d1202a', onFace: '#ffffff', tint: '#ff7a80' },
+  settings: { face: '#b4b9c2', onFace: '#101114', tint: '#b4b9c2' }
 }
 
 export function paintFace(section: Section) {

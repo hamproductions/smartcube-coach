@@ -1,7 +1,33 @@
-# Current task: new interface, hands on the cube, fuller coaching
+# Current task: coach, sheets and browse
 
 ## Outcome wanted
 The coach app should look and feel like a real app: a full interface redesign (the first coach release kept the old look), every feature usable with a cube in both hands, and coaching that covers what sub-10 needs. Design choices were delegated. Push to `main` is authorised for this job once checked.
+
+## Three parts
+The app is organised as coaching, cheat sheets and a knowledge base to browse. Go given, helpers allowed, one push at the end.
+
+| Piece | Where | State |
+|---|---|---|
+| Menu, addresses, colours, old Study addresses redirected | `src/app/`, `src/components/shell/` | Done, looked at on desktop and phone |
+| Case seen from the side its algorithm starts | `src/domain/heldSetup.ts` | Done. V perm, 12 COLL, 6 ZBLL, 8 OLLCP, 10 VHLS and 1 ZBLS case were turned round before |
+| Roux edge sets drawn, number names dropped, two repeated ZBLS cases removed, two starter inserts corrected | `LastSixDiagram`, `defaultAlgs.ts`, `training.ts` | Done |
+| Guides and words | `src/knowledge/` | Done: 26 guides, 69 words, each guide with sources, checked by `knowledge.test.ts` |
+| Algorithm sheets (PLL, OLL, F2L, COLL, winter) | `src/components/sheets/algorithms/`, `src/sheets/algorithm*.ts` | Done. PLL prints on one page, drills open with the right cases |
+| Skill sheets (inserts, PLL from two sides as a two-sided sheet, cross, triggers) | `src/components/sheets/skills/`, `src/sheets/skill*.ts` | Done. The two-sided sheet prints on exactly two pages, each case in the same place on both |
+| Browse: front page with search, guides, cases, words, saved solves | `src/components/browse/` | Done |
+| Maps: mind map and flowchart for PLL, OLL, F2L, COLL, winter | `src/components/browse/maps/`, `src/domain/caseRelatives.ts` | Done |
+| Filmstrip and finger tricks on every case page | `src/domain/filmstrip.ts`, `src/domain/hands/` | Built. Not tried with real hands |
+| Coach, trainers and solve breakdown link to sheets, guides and cases | `src/knowledge/forCoach.ts`, `trainers.ts`, `pieces.tsx` | Done |
+| COLL names corrected to the real shape (28 of 40 were wrong), `Rw` notation read, combined cube turns read in the right order | `algorithmCatalogue.ts`, `notation.ts`, `faceTurnsOnly.ts` | Done, each with a test |
+| Independent review | brief in `data/briefs/review.md` | One round: 10 findings. Fixed: drills of sets that were not built yet opened empty, filmstrips of back and left slots turned the cube round, PLL filmstrips did not show what moves, two finger tricks against the cited guide, one instruction for all slice turns, one false line in a guide, no reaction for seconds after a Drill press, a source that did not cover its guide, one misdescribed source, two names for the same PLL groups. Left: `handModel.ts` stays one file of 723 lines because it is a port |
+
+Open:
+- Summer variation is not in the app. The case lists it uses have none, so it needs a source first. ZBLS and ZBLL have pictures, filmstrip, finger tricks and drills, but no sheet and no map.
+- Finger tricks follow a model and one written guide. Nobody has tried them by hand.
+- Not measured: contrast on the new pages. Seen in dark: the maps, Browse, one guide and the sheets. Keyboard tried on one map only.
+- `F2lCubeDrill.test.tsx`, "blocks completion on give-up", depends on timing and fails when the machine is overloaded.
+
+Decision: solver's own algorithm first. Sheets and case pages show the algorithm read from the solver's solves next to the book one, because a sheet that shows a different one than the hands know is no use at a glance.
 
 ## State
 - Interface: "Stickerless", `docs/design-system.md`. All six pages and 13 trainers rebuilt, light and dark.

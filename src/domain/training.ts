@@ -1,4 +1,5 @@
 import { Alg } from 'cubing/alg'
+import { heldSetup } from './heldSetup'
 import { puzzles } from 'cubing/puzzles'
 import { catalogueCases, toAlgorithmRecord } from './algorithmCatalogue'
 import type { AlgorithmRecord, SolveRecord, TrainerAttempt } from './models'
@@ -14,8 +15,8 @@ const now = Date.now()
 const supersededStarterIds = ['oll-sune', 'oll-antisune']
 
 export const defaultAlgorithms: AlgorithmRecord[] = [
-  { id: 'f2l-insert-right', set: 'F2L', name: 'Basic right insert', algorithm: "U R U' R'", setup: "R U R'", targetMs: 900, mastery: 0, dueAt: now, orientations: ['FR'] },
-  { id: 'f2l-insert-left', set: 'F2L', name: 'Basic left insert', algorithm: "U' L' U L", setup: "L' U' L", targetMs: 900, mastery: 0, dueAt: now, orientations: ['FL'] },
+  { id: 'f2l-insert-right', set: 'F2L', name: 'Basic right insert', algorithm: "U R U' R'", setup: "R U R' U'", targetMs: 900, mastery: 0, dueAt: now, orientations: ['FR'] },
+  { id: 'f2l-insert-left', set: 'F2L', name: 'Basic left insert', algorithm: "U' L' U L", setup: "L' U' L U", targetMs: 900, mastery: 0, dueAt: now, orientations: ['FL'] },
   { id: 'f2l-sledge', set: 'F2L', name: 'Sledge insert', algorithm: "R' F R F'", setup: "F R' F' R", targetMs: 850, mastery: 0, dueAt: now, orientations: ['FR'] },
   ...stuckEdgeRecords(now),
   ...catalogueCases.map((entry) => toAlgorithmRecord(entry, now))
@@ -45,9 +46,17 @@ export function f2lCatalogueRecords(cases: Array<{ id: string; name: string; slo
   }))
 }
 
+const builtInById = new Map(defaultAlgorithms.map((record) => [record.id, record]))
+
 export function planDefaultAlgorithmSync(stored: AlgorithmRecord[], timestamp = Date.now()) {
   const storedIds = new Set(stored.map((record) => record.id))
-  const missing = defaultAlgorithms.filter((record) => !storedIds.has(record.id)).map((record) => ({ ...record, dueAt: timestamp }))
+  const missing = [
+    ...defaultAlgorithms.filter((record) => !storedIds.has(record.id)).map((record) => ({ ...record, dueAt: timestamp })),
+    ...stored.flatMap((record) => {
+      const current = builtInById.get(record.id)
+      return current && record.algorithm === current.algorithm && record.setup !== current.setup ? [{ ...record, setup: current.setup }] : []
+    })
+  ]
   const superseded = stored.filter((record) => supersededStarterIds.includes(record.id) && record.mastery === 0).map((record) => record.id)
   return { missing, superseded }
 }
@@ -384,7 +393,7 @@ export type TwoSidedRecognitionView = {
 
 export async function deriveTwoSidedRecognitionView(setup: string): Promise<TwoSidedRecognitionView> {
   const puzzle = await puzzles['3x3x3'].kpuzzle()
-  const applied = puzzle.defaultPattern().applyAlg(new Alg(setup))
+  const applied = puzzle.defaultPattern().applyAlg(new Alg(heldSetup(setup)))
   const pattern = reorientToSolvedCenters(applied)
   if (!pattern) throw new Error(`Setup does not restore the cube frame: ${setup}`)
   const { CORNERS: corners, EDGES: edges } = pattern.patternData

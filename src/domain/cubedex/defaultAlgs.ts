@@ -67,8 +67,11 @@ export function cubedexCategories(): CubedexCategory[] {
   return Object.keys(cubedexDefaultAlgs) as CubedexCategory[]
 }
 
+/** Upstream lists these a second time, in a group whose pair sits somewhere else. */
+const LISTED_TWICE = new Set(['ZBLS-187', 'ZBLS-222'])
+
 export function cubedexSubsetsForCategory(category: CubedexCategory): CubedexSubset[] {
-  return cubedexDefaultAlgs[category] ?? []
+  return (cubedexDefaultAlgs[category] ?? []).map((entry) => ({ ...entry, algorithms: entry.algorithms.filter((algorithm) => !LISTED_TWICE.has(algorithm.name)) }))
 }
 
 export function cubedexCaseCount(category: CubedexCategory): number {
@@ -91,11 +94,11 @@ export function cubedexAllCasesForCategory(category: CubedexCategory): Array<Cub
  *   OLLCP     57 subsets  / 342 cases  (OLL with Corner Permutation)
  *   VHLS       2 subsets  /  32 cases  (Valk / Hulk Last Slot)
  *   ZBLL      40 subsets  / 472 cases  (Zborowski-Bruchem Last Layer)
- *   ZBLS      42 subsets  / 305 cases  (ZB Last Slot)
+ *   ZBLS      42 subsets  / 303 cases  (ZB Last Slot, two of upstream's 305 are repeats)
  *   L6E-EO     4 subsets  /  11 cases  (Last 6 Edges - Edge Orientation)
  *   L6E-EOLR   8 subsets  /  46 cases  (Last 6 Edges - EO + L/R edges)
  *
- * Total new-to-this-app cases: 1,235 across 157 subsets.
+ * Total new-to-this-app cases: 1,233 across 157 subsets.
  *
  * cubedex's PLL/OLL/F2L/COLL/CMLL sets overlap with this app's existing
  * catalogues in scope but are NOT identical move-for-move — this app's own

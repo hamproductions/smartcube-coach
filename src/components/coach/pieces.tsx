@@ -1,9 +1,11 @@
 import { css, cx } from 'styled-system/css'
+import { caseHref, routeHref } from '../../app/route'
 import type { Block } from '../../coaching/compose'
 import type { AlgorithmRecord } from '../../domain/models'
 import { caseLabel, sentence } from '../../coaching/caseNames'
 import type { BoardEntry, PracticeDay } from '../../coaching/today'
 import { RUNGS, RUNG_NEED, RUNG_OF, type SkillProgress } from '../../coaching/skills'
+import { readingFor, type Reading } from '../../knowledge/forCoach'
 import { bluetoothSource } from '../../device/sources'
 import { useCubeConnection } from '../../device/CubeConnection'
 import { supportsWebBluetooth } from '../../device/webBluetooth'
@@ -15,6 +17,8 @@ export const NO_BLUETOOTH = 'This browser cannot talk to a smart cube. Use Chrom
 /** Black plastic that holds stickers. */
 export const tray = css({ listStyle: 'none', m: '0', bg: 'body', p: '6px', borderRadius: 'card', display: 'grid', gap: '6px' })
 export const tile = css({ bg: 'container', color: 'ink', borderRadius: 'sticker', p: { base: '4', md: '5' }, minW: '0' })
+
+export const caseLink = css({ textDecoration: 'none', _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' } })
 
 export function useConnectCube() {
   const link = useCubeConnection()
@@ -56,6 +60,17 @@ export function BlockPicture({ block, records, size = 72 }: { block: Block; reco
   return <>{ids.map((id) => <CasePicture key={id} record={records?.get(id)} size={size} />)}</>
 }
 
+const readingLink = css({ display: 'inline-flex', alignItems: 'center', minH: '44px', color: 'ink', textDecoration: 'underline', textUnderlineOffset: '3px', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } })
+
+export function ReadingLinks({ reading: { guide, sheet } }: { reading: Reading }) {
+  return (
+    <span className={css({ display: 'flex', flexWrap: 'wrap', columnGap: '4', fontSize: 'sm', lineHeight: '1.3', fontWeight: 'medium' })}>
+      {guide && <a href={routeHref({ section: 'browse', detail: 'guides', item: guide.id })} className={readingLink}>{guide.title}</a>}
+      {sheet && <a href={routeHref({ section: 'sheets', detail: sheet.id })} className={readingLink}>Sheet: {sheet.title}</a>}
+    </span>
+  )
+}
+
 export function BlockTile({ block, records, done }: { block: Block; records?: Map<string, AlgorithmRecord>; done?: number }) {
   const over = done !== undefined && done >= block.reps
   const count = over ? 'Done' : done ? `${done} of ${block.reps} done` : block.kind === 'solves' ? '' : `${block.reps} times`
@@ -66,6 +81,7 @@ export function BlockTile({ block, records, done }: { block: Block; records?: Ma
         <strong className={css({ fontSize: 'lg', lineHeight: '1.2', fontWeight: 'bold', textWrap: 'balance' })}>{block.title}</strong>
         <span className={css({ fontSize: 'sm', lineHeight: '1.45', color: 'inkVariant' })}>{block.why}</span>
         {count && <span className={css({ mt: { md: 'auto' }, pt: '1', fontSize: 'sm', fontWeight: 'semibold' })}>{count}</span>}
+        <ReadingLinks reading={readingFor(block)} />
       </span>
     </li>
   )
@@ -111,12 +127,14 @@ function RecentReps({ recent }: { recent: boolean[] }) {
 
 export function CaseTile({ entry, record }: { entry: BoardEntry; record: AlgorithmRecord | undefined }) {
   return (
-    <li className={cx(tile, css({ display: 'flex', alignItems: 'center', gap: '4', p: '3' }))}>
-      <CasePicture record={record} size={64} silent />
-      <span className={css({ display: 'flex', flexDirection: 'column', gap: '0.5', minW: '0', fontSize: 'sm', lineHeight: '1.3' })}>
-        <span className={css({ fontWeight: 'semibold' })}>{entry.label}</span>
-        <span className={css({ color: entry.state === 'closed' ? 'good' : 'inkVariant' })}>{entry.note}</span>
-      </span>
+    <li className={css({ display: 'grid' })}>
+      <a href={caseHref(entry.caseId)} className={cx(tile, caseLink, css({ display: 'flex', alignItems: 'center', gap: '4', p: '3' }))}>
+        <CasePicture record={record} size={64} silent />
+        <span className={css({ display: 'flex', flexDirection: 'column', gap: '0.5', minW: '0', fontSize: 'sm', lineHeight: '1.3' })}>
+          <span className={css({ fontWeight: 'semibold' })}>{entry.label}</span>
+          <span className={css({ color: entry.state === 'closed' ? 'good' : 'inkVariant' })}>{entry.note}</span>
+        </span>
+      </a>
     </li>
   )
 }

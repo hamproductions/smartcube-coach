@@ -27,9 +27,16 @@ describe('Smart Cube Coach', () => {
   it('offers every primary destination exactly once in the primary navigation', async () => {
     render(<App />)
     const nav = await screen.findByRole('navigation', { name: 'Primary' }, { timeout: 10_000 })
-    for (const label of ['Coach', 'Solve', 'Train', 'Stats', 'Study', 'Settings']) {
+    for (const label of ['Coach', 'Solve', 'Train', 'Stats', 'Sheets', 'Browse', 'Settings']) {
       expect(within(nav).getAllByRole('link', { name: label })).toHaveLength(1)
     }
+  })
+
+  it('keeps old Study addresses working inside Browse', async () => {
+    window.location.hash = '#/study/read'
+    render(<App />)
+
+    expect(await screen.findByRole('link', { name: 'Read a solve', current: 'page' }, { timeout: 10_000 })).toBeInTheDocument()
   })
 
   it('opens a blank reconstruction editor instead of fabricated moves', async () => {

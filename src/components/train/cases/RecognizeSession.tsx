@@ -2,8 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import { chooseTrainingCase, deriveTwoSidedRecognitionView, updateMastery, type TwoSidedRecognitionView } from '../../../domain/training'
-import { HEX, defaultScheme, schemeFor, type ColorScheme } from '../../ui/LastLayerDiagram'
-import { readPreferences } from '../../../storage/preferences'
+import { HEX, type ColorScheme } from '../../ui/LastLayerDiagram'
 import { recognitionAttempt } from './attempts'
 import { CaseStage } from './CaseStage'
 import { seconds, useKeys, useNow, usePuzzle } from './hooks'
@@ -15,6 +14,7 @@ import { CaseTag } from '../../ui/CaseTag'
 import { SideKey } from '../../ui/CubeCue'
 import { useChoiceSides } from '../lookahead/Choices'
 import { Stage, algorithm, big, clock, say } from '../Stage'
+import { useColourScheme } from '../../ui/useColourScheme'
 
 const CHOICE_SIDES = ['U', 'R', 'F', 'L'] as const
 
@@ -32,14 +32,6 @@ function shuffle<T>(values: T[]) {
 function choicesFor(record: AlgorithmRecord, available: AlgorithmRecord[]) {
   const others = shuffle(available.filter((entry) => entry.id !== record.id && entry.name !== record.name)).slice(0, 3)
   return shuffle([record, ...others])
-}
-
-function useScheme() {
-  const [scheme, setScheme] = useState<ColorScheme>(defaultScheme)
-  useEffect(() => {
-    void readPreferences().then((prefs) => setScheme(schemeFor(prefs.diagramTopColor, prefs.diagramFrontColor) ?? defaultScheme)).catch(() => undefined)
-  }, [])
-  return scheme
 }
 
 function StickerRow({ label, faces, scheme }: { label: string; faces: string[]; scheme: ColorScheme }) {
@@ -64,7 +56,7 @@ export function RecognizeSession({ pool, available, attempts, rotation, onRecord
   onRecord: (attempt: TrainerAttempt, updated: AlgorithmRecord) => Promise<void>
   onEnd: () => void
 }) {
-  const scheme = useScheme()
+  const scheme = useColourScheme()
   const puzzle = usePuzzle()
   const [round, setRound] = useState<Round>()
   const [view, setView] = useState<TwoSidedRecognitionView>()

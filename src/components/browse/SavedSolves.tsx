@@ -105,7 +105,7 @@ export function StudyLibrary() {
             <p className={css({ color: 'inkVariant', fontSize: 'sm', maxW: '60ch' })}>
               Paste a solve above, or import a public reconstruction under Read a solve. Imported solves are saved here too.
             </p>
-            <a href={routeHref({ section: 'study', detail: 'read' })} className={secondaryButton}>Read a solve</a>
+            <a href={routeHref({ section: 'browse', detail: 'read' })} className={secondaryButton}>Read a solve</a>
           </div>
         ) : shown.length === 0 ? (
           <p className={css({ color: 'inkVariant', fontSize: 'sm' })}>No saved solve matches "{query.trim()}".</p>

@@ -66,11 +66,12 @@ export function CasesTrainer() {
   useEffect(() => {
     if (!library.loaded || !savedReady) return
     const handoff = readPlanHandoff('cases')
-    if (!handoff?.caseIds?.length) return
+    // The big sets are built the first time they are opened. Until then there is nothing to drill.
+    if (!handoff?.caseIds?.some((id) => library.algorithms.some((record) => record.id === id))) return
     clearPlanHandoff()
     setCustom(handoff.caseIds)
     setScreen('session')
-  }, [library.loaded, savedReady])
+  }, [library.loaded, library.algorithms, savedReady])
 
   const { set, subset, learning } = saved
   const mode: Mode = saved.mode === 'Recognize' && recordSetFor(set) === 'F2L' ? 'Drill' : saved.mode

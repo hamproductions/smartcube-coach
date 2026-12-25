@@ -4,6 +4,7 @@ import type { AlgorithmRecord } from '../../../domain/models'
 import { holdPermutation } from '../../../domain/cubeHold'
 import { remapMoveForPlayer } from '../../../domain/cubedex/smartcubeParity'
 import { faceTurnsOnly } from '../../../domain/faceTurnsOnly'
+import { heldSetup } from '../../../domain/heldSetup'
 import { reorientToSolvedCenters } from '../../../domain/lastLayer'
 import { isEollCase } from '../../../domain/training'
 import { getScrambleToSolution } from '../../../domain/cubedex/scramble'
@@ -39,25 +40,18 @@ export function solverMove(move: string, rotation: string) {
   return remapMoveForPlayer(move, holdPermutation(rotation))
 }
 
-const ROTATIONS = ['', 'x', 'x2', "x'", 'z', "z'"].flatMap((base) => ['', 'y', 'y2', "y'"].map((turn) => [base, turn].filter(Boolean).join(' ')))
-
 export const tokens = (alg: string) => alg.replace(/[()]/g, ' ').split(/\s+/).filter(Boolean)
 
-const centresHome = (pattern: KPattern) => pattern.patternData.CENTERS.pieces.every((piece, index) => piece === index)
-
 export function caseDisplay(puzzle: KPuzzle | undefined, record: AlgorithmRecord) {
-  const setup = faceTurns(record.setup)
+  const held = heldSetup(record.setup)
+  const setup = faceTurns(held)
   const replay = faceTurns(record.algorithm)
   if (!puzzle) return { setup, replay }
   try {
-    const target = puzzle.defaultPattern().applyAlg(new Alg(record.setup))
-    const fix = ROTATIONS.find((rotation) => centresHome(rotation ? target.applyAlg(new Alg(rotation)) : target)) ?? ''
-    const shown = target.applyAlg(new Alg(fix))
-    const undo = fix ? new Alg(fix).invert().toString() : ''
-    const faceSetup = apply(puzzle.defaultPattern(), setup).isIdentical(shown) ? setup : [...tokens(record.setup), ...tokens(fix)]
-    const faceReplay = faceTurns(`${undo} ${record.algorithm}`)
-    const replayWorks = patternMeetsGoal(puzzle, apply(shown, faceReplay), goalFor(record))
-    return { setup: faceSetup, replay: replayWorks ? faceReplay : [...tokens(undo), ...tokens(record.algorithm)] }
+    const shown = puzzle.defaultPattern().applyAlg(new Alg(held))
+    const setupWorks = apply(puzzle.defaultPattern(), setup).isIdentical(shown)
+    const replayWorks = patternMeetsGoal(puzzle, apply(shown, replay), goalFor(record))
+    return { setup: setupWorks ? setup : tokens(held), replay: replayWorks ? replay : tokens(record.algorithm) }
   } catch {
     return { setup, replay }
   }
@@ -95,7 +89,7 @@ export function patternMeetsGoal(puzzle: KPuzzle, pattern: KPattern, goal: CaseG
 }
 
 export function casePattern(puzzle: KPuzzle, record: AlgorithmRecord) {
-  return normalised(puzzle.defaultPattern().applyAlg(new Alg(record.setup)))
+  return normalised(puzzle.defaultPattern().applyAlg(new Alg(heldSetup(record.setup))))
 }
 
 export function reachesGoal(puzzle: KPuzzle, record: AlgorithmRecord, moves: string[]) {
@@ -127,6 +121,6 @@ export function toHoldFrame(puzzle: KPuzzle, physical: KPattern, rotation: strin
 export async function routeToCase(puzzle: KPuzzle, record: AlgorithmRecord, from: KPattern): Promise<string[]> {
   if (matchesCase(puzzle, record, [], from)) return []
   if (normalised(from).isIdentical(puzzle.defaultPattern())) return caseDisplay(puzzle, record).setup
-  const route = await getScrambleToSolution(new Alg(record.setup.replace(/[()]/g, ' ')).invert().toString(), from)
+  const route = await getScrambleToSolution(new Alg(heldSetup(record.setup)).invert().toString(), from)
   return faceTurns(route.toString())
 }

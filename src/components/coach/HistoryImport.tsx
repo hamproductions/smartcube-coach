@@ -9,13 +9,13 @@ export function HistoryImport({ onImported }: { onImported?(receipt: HistoryRece
   useEffect(() => { void readHistoryReceipt().then((receipt) => setState((current) => ({ ...current, receipt }))).catch(() => undefined) }, [])
 
   const read = async (file: File) => {
-    setState({ busy: true })
+    setState((current) => ({ busy: true, receipt: current.receipt }))
     try {
       const receipt = await importHistoryText(await file.text())
       setState({ receipt })
       onImported?.(receipt)
     } catch (reason) {
-      setState({ error: reason instanceof Error ? reason.message : 'That file could not be read' })
+      setState((current) => ({ receipt: current.receipt, error: reason instanceof Error ? reason.message : 'That file could not be read' }))
     }
   }
 

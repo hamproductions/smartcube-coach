@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { Alg } from 'cubing/alg'
 import { CASE_SETS, cubedexRecords, isCubedexExtraSet, subsetsForSet } from '../components/train/cases/catalogue'
-import { artStyleFor, isSlotStyle, shownStickers, slotFrom, slotView, type Slot } from './caseArt'
+import { LAST_SIX, artStyleFor, isLastSixStyle, isSlotStyle, shownStickers, slotFrom, slotView, type Slot } from './caseArt'
+import { lastSixStickers } from './lastSix'
 import { caseInWords, caseTitle, stageTitle, subsetTitle } from './caseTitle'
 import { patternToFacelets, solvedPattern } from './cubedex/cubeUtils'
-import { fixOrientation } from './cubedex/scramble'
+import { heldSetup } from './heldSetup'
 import { f2lCatalogueRecords, defaultAlgorithms } from './training'
 import { f2lCatalogue } from './f2lCatalogue'
+import { cmllCases, collCases, toAlgorithmRecord } from './algorithmCatalogue'
 import type { AlgorithmRecord } from './models'
 
 const inverse = (algorithm: string) => new Alg(algorithm).invert().toString()
@@ -25,15 +27,29 @@ describe('case pictures', () => {
     for (const record of everyCase) {
       const style = artStyleFor(record.set)
       if (!style || record.id.startsWith('eoll')) continue
-      const stickers = shownStickers(patternToFacelets(fixOrientation(solved.applyAlg(new Alg(record.setup)))), style)
+      if (isLastSixStyle(style)) {
+        const seen = await lastSixStickers(record.setup, style === 'last-six-flips')
+        const key = `${record.set} ${[...LAST_SIX.top, ...Object.values(LAST_SIX.sides), ...LAST_SIX.bottom].map((index) => seen[index]).join('')}`
+        drawn.set(key, [...(drawn.get(key) ?? []), record.name])
+        continue
+      }
+      const stickers = shownStickers(patternToFacelets(solved.applyAlg(new Alg(heldSetup(record.setup)))), style)
       const view = slotView(slotFrom(record.orientations[0]))
       const cells = [0, 1, 2].flatMap((row) => [0, 1, 2].flatMap((column) => [view.top(row, column), ...(isSlotStyle(style) || row === 0 ? [view.front(row, column), view.right(row, column)] : [])]).concat(view.back(row), view.left(row)))
       const key = `${record.set} ${isSlotStyle(style) ? slotFrom(record.orientations[0]) : ''} ${cells.map((index) => stickers[index]).join('')}`
       drawn.set(key, [...(drawn.get(key) ?? []), record.name])
     }
     const shared = [...drawn.values()].filter((names) => new Set(names).size > 1)
-    expect(shared.map((names) => names.join(' = '))).toEqual(['Sledge insert = F2L 1 - Front Right', 'ZBLS-131 = ZBLS-187', 'ZBLS-222 = ZBLS-238'])
+    expect(shared.map((names) => names.join(' = '))).toEqual(['Basic right insert = Sledge insert = F2L 1 - Front Right', 'Basic left insert = F2L 2 - Front Left'])
   }, 60_000)
+
+  it('keeps the stickers of the last six edges on their pieces when slice turns move the centres', async () => {
+    const turned = await lastSixStickers('M')
+    const { top, sides, bottom } = LAST_SIX
+    expect([top[7], sides.front, top[4], top[1], sides.back].map((index) => turned[index])).toEqual(['U', 'F', 'U', 'U', 'B'])
+    expect(bottom.map((index) => turned[index])).toEqual(['F', 'D', 'D', 'D', 'B'])
+    expect([top[5], sides.right, top[3], sides.left].map((index) => turned[index])).toEqual(['F', 'R', 'F', 'L'])
+  })
 
   it('keeps the stickers of one piece together from every slot it looks at', () => {
     for (const slot of ['FR', 'FL', 'BL', 'BR'] as Slot[]) {
@@ -46,10 +62,21 @@ describe('case pictures', () => {
   })
 })
 
+describe('the side a case is seen from', () => {
+  it('is the one its algorithm starts from, for every case', async () => {
+    const solved = await solvedPattern()
+    for (const record of [...everyCase, ...[...collCases, ...cmllCases].map((entry) => toAlgorithmRecord(entry))]) {
+      const shown = solved.applyAlg(new Alg(heldSetup(record.setup)))
+      expect(shown.patternData.CENTERS.pieces, record.id).toEqual([0, 1, 2, 3, 4, 5])
+      expect(shown.applyAlg(new Alg(record.algorithm.replace(/[()]/g, ' '))).experimentalIsSolved({ ignorePuzzleOrientation: true, ignoreCenterOrientation: true }), record.id).toBe(true)
+    }
+  }, 60_000)
+})
+
 describe('case names', () => {
   it('never puts a case number on screen', () => {
-    for (const record of everyCase.filter((entry) => !entry.set.startsWith('L6E'))) expect(caseTitle(record.name), record.name).not.toMatch(/\d/)
-    for (const set of ['OLLCP', 'ZBLL', 'ZBLS', 'VHLS'] as const) for (const subset of subsetsForSet(set, [])) expect(subsetTitle(subset), subset).not.toMatch(/\d/)
+    for (const record of everyCase) expect(caseTitle(record.name), record.name).not.toMatch(/\d/)
+    for (const set of ['OLLCP', 'ZBLL', 'ZBLS', 'VHLS', 'L6E-EO', 'L6E-EOLR'] as const) for (const subset of subsetsForSet(set, [])) expect(subsetTitle(subset), subset).not.toMatch(/\d/)
     expect([1, 2, 3, 4].map((order) => stageTitle(`F2L ${order}`))).toEqual(['First pair', 'Second pair', 'Third pair', 'Last pair'])
   })
 

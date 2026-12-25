@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { shownStickers, type ArtStyle } from '../../domain/caseArt'
+import type { Arrow } from '../../sheets/algorithmArrows'
 
 // Why this exists rather than another twisty-player.
 //
@@ -77,17 +78,13 @@ export const diagramFaceletIndex = {
 }
 
 export async function faceletsAfter(setup: string) {
-  const [{ Alg }, { patternToFacelets, solvedPattern }, { fixOrientation }] = await Promise.all([
+  const [{ Alg }, { patternToFacelets, solvedPattern }, { heldSetup }] = await Promise.all([
     import('cubing/alg'),
     import('../../domain/cubedex/cubeUtils'),
-    import('../../domain/cubedex/scramble')
+    import('../../domain/heldSetup')
   ])
   const solved = await solvedPattern()
-  const pattern = setup.trim() ? solved.applyAlg(Alg.fromString(setup)) : solved
-  // Wide and rotation moves in a case setup move the centres, and patternToFacelets rejects
-  // a pattern whose centres are not in the solved frame — the same guard the rest of the
-  // app applies before every conversion.
-  return patternToFacelets(fixOrientation(pattern))
+  return patternToFacelets(setup.trim() ? solved.applyAlg(Alg.fromString(heldSetup(setup))) : solved)
 }
 
 /** The colours a case picture paints, with the stickers that say nothing dimmed. */
@@ -106,17 +103,36 @@ export function useStickers(setup: string, style: ArtStyle, scheme: ColorScheme)
   }
 }
 
-export function LastLayerDiagram({ setup, style, size = 96, scheme = defaultScheme, label = 'Case' }: {
+const DARK_TOPS: StickerColor[] = ['blue', 'red']
+
+function ArrowMark({ arrow, unit, centreOf, fill }: { arrow: Arrow; unit: number; centreOf: (index: number) => number; fill: string }) {
+  const [x1, y1, x2, y2] = [arrow.from % 3, Math.floor(arrow.from / 3), arrow.to % 3, Math.floor(arrow.to / 3)].map(centreOf)
+  const length = Math.hypot(x2 - x1, y2 - y1)
+  const [ax, ay] = [(x2 - x1) / length, (y2 - y1) / length]
+  const at = (along: number, aside: number) => `${x1 + ax * along - ay * aside},${y1 + ay * along + ax * aside}`
+  const head = unit * 0.4
+  const wide = unit * 0.23
+  const thin = unit * 0.075
+  const tip = length + unit * 0.12
+  const tail = arrow.both
+    ? [at(head - unit * 0.12, thin), at(head - unit * 0.12, wide), at(-unit * 0.12, 0), at(head - unit * 0.12, -wide), at(head - unit * 0.12, -thin)]
+    : [at(0, thin), at(0, -thin)]
+  return <polygon points={[...tail, at(tip - head, -thin), at(tip - head, -wide), at(tip, 0), at(tip - head, wide), at(tip - head, thin)].join(' ')} fill={fill} />
+}
+
+export function LastLayerDiagram({ setup, style, size = 96, scheme = defaultScheme, label = 'Case', arrows = [] }: {
   setup: string
   style: ArtStyle
   size?: number
   scheme?: ColorScheme
   label?: string
+  /** What moves, drawn over the top face. */
+  arrows?: Arrow[]
 }) {
   const colourOf = useStickers(setup, style, scheme)
 
   // Geometry: a 3x3 U face with a row of tabs on each side, as on every OLL/PLL sheet.
-  const unit = size / 5.2
+  const unit = size / 4.32
   const gap = unit * 0.08
   const tab = unit * 0.42
   const origin = tab + gap * 2
@@ -152,6 +168,7 @@ export function LastLayerDiagram({ setup, style, size = 96, scheme = defaultSche
   return (
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} role="img" aria-label={label} style={{ display: 'block' }}>
       {squares}
+      {arrows.map((arrow) => <ArrowMark key={`${arrow.from}-${arrow.to}`} arrow={arrow} unit={unit} centreOf={(index) => origin + index * (unit + gap) + unit / 2} fill={DARK_TOPS.includes(scheme.U) ? '#ffffff' : '#101114'} />)}
     </svg>
   )
 }
