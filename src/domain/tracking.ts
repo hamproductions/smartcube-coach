@@ -1,4 +1,5 @@
 import type { KPattern } from 'cubing/kpuzzle'
+import { EDGE_SLOTS, slotIndex } from './pieceSlots'
 import { solvedCube, turn, type CubeModel } from './cubeMath'
 
 const edges = ['UR', 'UF', 'UL', 'UB', 'DR', 'DF', 'DL', 'DB', 'FR', 'FL', 'BL', 'BR']
@@ -85,12 +86,9 @@ export function generateEdgeOrientationPrompt(seed: string): EdgeOrientationProm
   return { seed, target: edges[targetIndex], moves, answer: edgeOrientationAfterMoves(targetIndex, moves) ? 'flipped' : 'oriented' }
 }
 
-const PATTERN_EDGES = ['UF', 'UR', 'UB', 'UL', 'DF', 'DR', 'DB', 'DL', 'FR', 'FL', 'BR', 'BL']
-
 /** On a cube that is not solved the edge may already be flipped before the first turn. `start` is in the solver's hold. */
 export function edgeOrientationFrom(prompt: EdgeOrientationPrompt, start: KPattern): EdgeOrientationPrompt {
-  const slot = PATTERN_EDGES.findIndex((edge) => [...edge].every((side) => prompt.target.includes(side)))
-  const flipped = start.patternData.EDGES.orientation[slot] === 1
+  const flipped = start.patternData.EDGES.orientation[slotIndex(EDGE_SLOTS, prompt.target)] === 1
   return flipped ? { ...prompt, answer: prompt.answer === 'flipped' ? 'oriented' : 'flipped' } : prompt
 }
 

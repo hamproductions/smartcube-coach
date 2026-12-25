@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { Alg } from 'cubing/alg'
 import { puzzles } from 'cubing/puzzles'
+import { CORNER_SLOTS, EDGE_SLOTS, pieceIn, slotIndex } from './pieceSlots'
 import { edgeOrientationFrom, generateEdgeOrientationPrompt, generateEdgeTrackingPrompt, generatePairTrackingPrompt, gradeEdgeOrientation, gradeEdgeTracking, gradePairTracking } from './tracking'
 
 describe('edge tracking', () => {
@@ -30,12 +31,11 @@ describe('edge tracking', () => {
 
   it('gives the true orientation when the round starts from a scrambled cube', async () => {
     const puzzle = await puzzles['3x3x3'].kpuzzle()
-    const slots = ['UF', 'UR', 'UB', 'UL', 'DF', 'DR', 'DB', 'DL', 'FR', 'FL', 'BR', 'BL']
     const start = puzzle.defaultPattern().applyAlg(new Alg("R F' U2 L B D' F R2 U' B2 L' F U"))
     let flippedStarts = 0
     for (let round = 1; round <= 40; round += 1) {
       const made = generateEdgeOrientationPrompt(`orientation-${round}`)
-      const slot = slots.findIndex((name) => [...name].every((side) => made.target.includes(side)))
+      const slot = slotIndex(EDGE_SLOTS, made.target)
       const piece = start.patternData.EDGES.pieces[slot]
       flippedStarts += start.patternData.EDGES.orientation[slot]
       const end = start.applyAlg(new Alg(made.moves.join(' '))).patternData.EDGES
@@ -43,6 +43,16 @@ describe('edge tracking', () => {
       expect(edgeOrientationFrom(made, puzzle.defaultPattern())).toEqual(made)
     }
     expect(flippedStarts).toBeGreaterThan(5)
+  })
+
+  it('names slots and pieces the way the puzzle does', async () => {
+    const solved = (await puzzles['3x3x3'].kpuzzle()).defaultPattern()
+    for (const side of ['U', 'R', 'F', 'D', 'L', 'B']) {
+      const turned = solved.applyMove(side)
+      for (const name of [...EDGE_SLOTS, ...CORNER_SLOTS]) expect(pieceIn(turned, name) !== name, `${side} ${name}`).toBe(name.includes(side))
+    }
+    expect(pieceIn(solved.applyMove('F'), 'FR')).toBe('UF')
+    expect(pieceIn(solved.applyMove('R'), 'UBR')).toBe('UFR')
   })
 
   it('tracks a corner-edge pair through the same legal move stream', () => {

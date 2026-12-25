@@ -17,6 +17,8 @@ const chip = css({
 
 const RATE_KEY = 'pacer:bpm'
 const STILL_MS = 4000
+/** The turn that starts the beat comes a moment before the beat itself. */
+const TOLD_BY_TURN_MS = 200
 
 function storedRate() {
   try {
@@ -77,7 +79,7 @@ export function TurnPacer() {
   useEffect(() => {
     if (!running || !cube) return
     const startedAt = performance.now()
-    const timer = setInterval(() => { if (lastTurn.current >= startedAt - STILL_MS && performance.now() - lastTurn.current > STILL_MS) toggle() }, 500)
+    const timer = setInterval(() => { if (lastTurn.current >= startedAt - TOLD_BY_TURN_MS && performance.now() - Math.max(lastTurn.current, startedAt) > STILL_MS) toggle() }, 500)
     return () => clearInterval(timer)
   }, [running, cube, toggle])
 

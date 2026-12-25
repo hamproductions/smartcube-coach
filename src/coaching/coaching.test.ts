@@ -221,6 +221,9 @@ describe('the road to sub-10', () => {
     expect(text('pace', 0)).toBe('T perm: in one piece, not quicker yet. Push again next time.')
     expect(text('short', 0)).toContain('still the long way')
     expect(text('whole', 1)).toContain('T perm still breaks.')
+    const mixed = (goal: string, marks: boolean[]) => sessionChanges(slow, slow, marks.map((clean) => ({ caseId: 'pll-t', clean, stops: 0, goal, blockId: 'cases', at: NOW }) as never)).map((change) => change.text).join(' ')
+    expect(mixed('pace', [true, true, false])).toBe('T perm: quicker some of the time, not yet 3 times in a row.')
+    expect(mixed('short', [true, true])).toBe('T perm: in one piece, but not yet 3 times in a row.')
   })
 
   it('takes the usual look from the newest solves, whatever order they were stored in', () => {

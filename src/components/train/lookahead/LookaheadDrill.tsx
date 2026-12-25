@@ -8,7 +8,10 @@ import { Button } from '../../ui/Button'
 import { Cue, SkipHint } from '../../ui/CubeCue'
 import { WayBack } from '../../ui/Moves'
 import { useAnyTurn, useCubeOn, useFullTurn } from '../../../device/cubeRemote'
+import { trackedPattern } from '../../../device/CubeConnection'
+import { patternToPlayerAlg } from '../../../domain/cubedex/scramble'
 import { reportedSides, type Side } from '../../../domain/cubeHold'
+import { pieceIn } from '../../../domain/pieceSlots'
 import { useHoldRotation, usePuzzle } from '../cases/hooks'
 import { Stage, big, cubeBox, row, say } from '../Stage'
 import type { AnswerInput, AttemptTiming } from './attempt'
@@ -48,11 +51,19 @@ type DrillProps<R extends LookaheadRound> = {
 
 const DIAGRAM = 300
 
+/** The cube in the solver's hands, or undefined when it cannot be drawn. */
+function cubeAsAlg() {
+  const pattern = trackedPattern()
+  if (!pattern) return undefined
+  try { return patternToPlayerAlg(pattern) } catch { return undefined }
+}
+
 export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRound, renderAnswer, renderStage }: DrillProps<R>) {
   const [roundNumber, setRoundNumber] = useState(() => readRound(trainerId))
   const made = useMemo(() => createRound(roundNumber), [createRound, roundNumber])
-  const [fromCube, setFromCube] = useState<{ made: R; round: R }>()
-  const round = fromCube?.made === made ? fromCube.round : made
+  const [fromCube, setFromCube] = useState<{ made: R; round: R; startAlg: string; pieces?: string[] }>()
+  const own = fromCube?.made === made ? fromCube : undefined
+  const round = own?.round ?? made
   const paced = round.moves.length > 0
   const [phase, setPhase] = useState<Phase>(paced ? 'ready' : 'answer')
   const [pace, setPace] = useState<Pace>(readPace)
@@ -97,11 +108,16 @@ export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRoun
   }, [paced, onCube])
 
   useEffect(() => { if (onCube && phase === 'ready') start() }, [onCube, phase, start])
-  useEffect(() => { if (!cube && phase === 'cube-turning') setPhase('ready') }, [cube, phase])
+  useEffect(() => {
+    if (cube || phase !== 'cube-turning') return
+    setFromCube(undefined)
+    setPhase('ready')
+  }, [cube, phase])
   useEffect(() => {
     if (phase !== 'cube-turning') return
     const start = turnAlong(made.moves)
-    setFromCube(start && made.from ? { made, round: made.from(start) as R } : undefined)
+    const startAlg = cubeAsAlg()
+    setFromCube(start && startAlg !== undefined ? { made, startAlg, round: (made.from?.(start) ?? made) as R, pieces: made.pieces?.map((slot) => pieceIn(start, slot)) } : undefined)
     return stopTurning
   }, [phase, made, turnAlong, stopTurning])
 
@@ -186,7 +202,8 @@ export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRoun
 
   const turned = along.state?.done ?? 0
   const shown = phase === 'playing' ? played : phase === 'answer' ? total : phase === 'verdict' ? (replayed ?? total) : 0
-  const setupAlg = reported(round.moves.slice(0, shown).join(' '))
+  const setupAlg = [own?.startAlg, reported(round.moves.slice(0, shown).join(' '))].filter(Boolean).join(' ')
+  const pieces = own?.pieces ?? round.pieces
   const replaying = phase === 'verdict' && replayed !== null && replayed < total
   const highlight = phase === 'playing' ? played - 1 : replaying ? (replayed ?? 0) - 1 : -1
   const hidden = phase === 'answer' || (phase === 'cube-turning' && turned > 0)
@@ -211,7 +228,7 @@ export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRoun
                 : <span className={css({ fontSize: 'md', fontWeight: 'medium', color: 'onBodyDim' })}>Cube hidden</span>}
             </div>
           )
-        : <Cube3D setupAlg={setupAlg} viewRotation={rotation} highlight={round.pieces?.map(reported)} />}
+        : <Cube3D setupAlg={setupAlg} viewRotation={rotation} highlight={pieces?.map(reported)} />}
     </div>
   )
 
@@ -238,7 +255,7 @@ export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRoun
         {phase === 'cube-turning' ? (
           <>
             <p className={big}>{turned ? 'Keep your eyes on it.' : 'Find it, then turn.'}</p>
-            <p className={say}>{turned ? 'Do not lose the piece while your hands work.' : 'Look at the lit spot on your own cube, in your normal hold. It does not have to be solved.'}</p>
+            <p className={say}>{turned ? 'Do not lose the piece while your hands work.' : 'This is your cube, in your normal hold. Look at the lit spot. It does not have to be solved.'}</p>
             {along.state?.back.length ? <div role="status"><WayBack back={along.state.back} lost="" /></div> : null}
           </>
         ) : null}

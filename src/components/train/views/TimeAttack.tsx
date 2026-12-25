@@ -50,24 +50,33 @@ export function TimeAttackTrainer() {
     if (savedReady && library.loaded && screen === undefined) setScreen(saved.order.length ? 'targets' : 'pick')
   }, [savedReady, library.loaded, screen, saved.order.length])
 
-  const finishCase = useCallback((state: AttemptState) => {
-    const { id, index, queue: active } = run.current
-    const record = state.record
-    const targetMs = saved.targets[record.id] ?? record.targetMs
-    const result = { input: state.input, startedAt: state.input === 'smart-cube' ? state.recognizedAt ?? state.startedAt : state.startedAt, endedAt: state.endedAt ?? performance.now(), success: Boolean(state.success), moves: state.moves }
-    const attempt = timeAttackAttempt(record, id, targetMs, result)
-    setResults((list) => [...list, { id: attempt.id, record, totalMs: attempt.totalMs, targetMs, success: result.success }])
-    library.saveAttempt(attempt).catch(() => setError('A result could not be saved. Local storage is unavailable, so this run is not stored.'))
-    const nextIndex = index + 1
-    const missed = attempt.targetSatisfied ? run.current.missed : [...run.current.missed, record.id]
-    run.current = { ...run.current, index: nextIndex, missed }
-    if (nextIndex < active.length) {
-      beginRef.current(active[nextIndex], { cube: Boolean(cubeLink.handle) })
+  const goOn = useCallback((record: AlgorithmRecord, met: boolean) => {
+    const { index, queue: active, missed: before } = run.current
+    const missed = met ? before : [...before, record.id]
+    run.current = { ...run.current, index: index + 1, missed }
+    if (index + 1 < active.length) {
+      beginRef.current(active[index + 1], { cube: Boolean(cubeLink.handle) })
       return
     }
     remember({ misses: missed })
     setScreen('summary')
-  }, [saved.targets, library, cubeLink.handle, remember])
+  }, [cubeLink.handle, remember])
+
+  const finishCase = useCallback((state: AttemptState) => {
+    const record = state.record
+    const targetMs = saved.targets[record.id] ?? record.targetMs
+    const result = { input: state.input, startedAt: state.input === 'smart-cube' ? state.recognizedAt ?? state.startedAt : state.startedAt, endedAt: state.endedAt ?? performance.now(), success: Boolean(state.success), moves: state.moves }
+    const attempt = timeAttackAttempt(record, run.current.id, targetMs, result)
+    setResults((list) => [...list, { id: attempt.id, record, totalMs: attempt.totalMs, targetMs, success: result.success }])
+    library.saveAttempt(attempt).catch(() => setError('A result could not be saved. Local storage is unavailable, so this run is not stored.'))
+    goOn(record, attempt.targetSatisfied === true)
+  }, [saved.targets, library, goOn])
+
+  /** A case skipped before it was set up shows in this run, but it was never practised, so it is not kept. */
+  const skipCase = (record: AlgorithmRecord) => {
+    setResults((list) => [...list, { id: createId(), record, totalMs: 0, targetMs: targetFor(record), success: false }])
+    goOn(record, false)
+  }
 
   const attempt = useCaseAttempt({ puzzle, rotation, split: false, onDone: finishCase })
   const beginRef = useRef(attempt.begin)
@@ -125,7 +134,10 @@ export function TimeAttackTrainer() {
   const cubeOn = Boolean(cubeLink.handle)
   useAnyTurn(cubeOn && library.loaded && current === 'targets' && ordered.length > 0, () => startRun(ordered))
   useAnyTurn(cubeOn && current === 'summary', () => startRun(runMisses.length ? runMisses : queue))
-  useFullTurn(cubeOn && current === 'run' && attempt.state !== undefined, () => { attempt.skipSetup(); attempt.finish(false) }, `${attempt.state?.round}-${attempt.state?.phase === 'setup'}`)
+  useFullTurn(cubeOn && current === 'run' && attempt.state !== undefined, () => {
+    if (attempt.state?.phase === 'setup') skipCase(attempt.state.record)
+    else attempt.finish(false)
+  }, `${attempt.state?.round}-${attempt.state?.phase === 'setup'}`)
 
   if (library.error && !library.loaded) return <Notice tone="error">Local storage could not be opened: {library.error}. Close other tabs of this app and reload.</Notice>
   if (!library.loaded || !savedReady) return <Notice>Loading your cases.</Notice>
