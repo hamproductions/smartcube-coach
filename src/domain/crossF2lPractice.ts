@@ -2,6 +2,7 @@ import { Alg } from 'cubing/alg'
 import type { KPattern } from 'cubing/kpuzzle'
 import { puzzles } from 'cubing/puzzles'
 import { optimalCrossMoves } from './crossSolver'
+import { countTurns } from './turnCount'
 import { reorientToSolvedCenters } from './lastLayer'
 
 export type Face = 'U' | 'D' | 'F' | 'B' | 'L' | 'R'
@@ -63,7 +64,7 @@ export function goalReached(pattern: KPattern, goal: PracticeGoal): FaceProgress
   return candidates.reduce<FaceProgress | undefined>((best, entry) => (best === undefined || entry.slots.length > best.slots.length ? entry : best), undefined)
 }
 
-export const turnCount = (moves: string[]) => moves.filter((move) => !/^[xyz]/i.test(move)).length
+export const turnCount = (moves: string[]) => countTurns(moves.filter((move) => !/^[xyz]/i.test(move)))
 
 export type PracticeMove = { move: string; cube: number | null; wall: number }
 

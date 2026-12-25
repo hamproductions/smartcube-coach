@@ -125,7 +125,7 @@ export function TimeAttackTrainer() {
   const cubeOn = Boolean(cubeLink.handle)
   useAnyTurn(cubeOn && library.loaded && current === 'targets' && ordered.length > 0, () => startRun(ordered))
   useAnyTurn(cubeOn && current === 'summary', () => startRun(runMisses.length ? runMisses : queue))
-  useFullTurn(cubeOn && current === 'run' && attempt.state?.phase === 'execute', () => attempt.finish(false))
+  useFullTurn(cubeOn && current === 'run' && attempt.state !== undefined, () => { attempt.skipSetup(); attempt.finish(false) }, `${attempt.state?.round}-${attempt.state?.phase === 'setup'}`)
 
   if (library.error && !library.loaded) return <Notice tone="error">Local storage could not be opened: {library.error}. Close other tabs of this app and reload.</Notice>
   if (!library.loaded || !savedReady) return <Notice>Loading your cases.</Notice>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { css } from 'styled-system/css'
-import { ensureSharedCapture, subscribeCapture } from '../../device/CubeConnection'
+import { ensureSharedCapture, newSharedScramble, subscribeCapture } from '../../device/CubeConnection'
+import { DROP_SOLVE_TURNS, useFullTurn } from '../../device/cubeRemote'
 import type { CaptureSnapshot } from '../../device/capture'
 import { useNow } from '../train/cases/hooks'
 import { MoveLine } from './MoveLine'
@@ -19,6 +20,7 @@ export function LiveSolve() {
   const capture = useCapture()
   const solving = capture.status === 'solving'
   useNow(solving)
+  useFullTurn(solving, () => { void newSharedScramble().catch(() => undefined) }, '', DROP_SOLVE_TURNS)
   const moves = capture.scramble.split(/\s+/).filter(Boolean)
   const elapsed = solving && capture.startedAtWall !== undefined ? (Date.now() - capture.startedAtWall) / 1000 : 0
   return (

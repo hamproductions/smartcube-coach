@@ -202,6 +202,20 @@ describe('coached session on a turned cube', () => {
     expect(hands.engine.snapshot.phase).toBe('ready')
   })
 
+  it('takes the last turn of the top layer after a case as part of it, not as a wrong turn', async () => {
+    const hands = new Hands(cases(['pll-ab', 'pll-ab']), ['pll-ab'])
+    await hands.start()
+    hands.setup()
+    for (const move of caseDisplay(puzzle, hands.engine.snapshot.record!).replay) hands.turn(move)
+    await hands.until('setup')
+    hands.turn('U')
+    expect(hands.engine.snapshot.setup).toMatchObject({ offTrack: false, back: [] })
+    await new Promise((resolve) => { setTimeout(resolve, 60) })
+    expect(hands.engine.snapshot).toMatchObject({ phase: 'setup', setup: { done: 0, offTrack: false } })
+    hands.setup()
+    expect(hands.engine.snapshot.phase).toBe('ready')
+  })
+
   it('skips the rep when one side is turned all the way round', async () => {
     const hands = new Hands(skill('coach:flow-1', 2), [])
     await hands.start()

@@ -16,11 +16,12 @@ With a cube connected nobody has to put it down. Code: `src/device/cubeRemote.ts
 |---|---|
 | Any side, after a short stillness | Start, or go to the next one. The stillness (450 ms) keeps the last turns of one attempt from starting the next |
 | One side four times the same way | Skip this one, or give up on it |
+| One side eight times the same way | Drop a real solve and get a new scramble. Eight, because the top layer does get spun while looking |
 | The sides a piece sits on | "It is there" (piece and pair tracking) |
 | The side with that centre colour | That colour (hidden colours) |
 | The side shown next to an answer | That answer (recognise, edge orientation) |
 
-Turns are read in the solver's own hold, except hidden colours, which goes by centre colour. Pacing starts with the first turn and ends four seconds after the last. Picking what to practise (set, cases, targets, goal) is still done on screen, once, and remembered. The letter version of Memo is typed; "Solve it blind" is the version on the cube.
+Turns are read in the solver's own hold, except hidden colours, which goes by centre colour. Pacing starts with the first turn and ends four seconds after the last. Picking what to practise (set, cases, targets, goal) is still done on screen, once, and remembered. So are ticking the checklist, marking +2 or DNF, and telling the app a mismatched cube is solved. The letter version of Memo is typed; "Solve it blind" is the version on the cube.
 
 ## Shared shape
 
@@ -44,6 +45,7 @@ Keyboard: Space or Enter = primary action (start, submit, next). Number keys 1 t
    - *Habit reps*: twelve mixing turns from wherever the cube is, then the cross, or the cross and one to four pairs. Clean means no stop, judged against the pace being turned.
    - *Case reps*: the case is set up from the position the last rep ended in, so setups stay short. The first two reps show the case and the solver's own algorithm, later ones do not.
    - A case is drilled for what is wrong with it: in one piece, quicker than the solver's own usual (`form.ts`, never beyond 1.15 times their best algorithm), or the short way for a pair that has a known short answer.
+   - From the third rep the solution is hidden and shows itself after five still seconds. A turn of the top layer right after a case belongs to that case, not to the next setup.
    - *Spot it and go*: the cases that take longest to recognise, one each, without a name. Only the start counts: in time, and without turning the top layer to check.
    - *Real solves*: the normal capture path, one rule to follow, one verdict each.
 3. **Verdict** is one sentence on what happened and one on what to do next, plus a line that is whole when the turning never stopped and breaks where it did. Times are never the message.

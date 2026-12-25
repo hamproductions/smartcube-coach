@@ -26,9 +26,10 @@ const LOOK_MS = 1100
 const LATELY = 6
 
 /** The solver's own usual look in real solves is the time to beat. */
-function usualLooks({ stages }: CoachData) {
+export function usualLooks({ solves, stages }: Pick<CoachData, 'solves' | 'stages'>) {
+  const recent = new Set([...solves].sort((left, right) => right.endedAt - left.endedAt).slice(0, 1000).map((solve) => solve.id))
   const of = (name: string) => {
-    const looks = stages.filter((stage) => stage.name === name && stage.recognitionMs && !stage.caseId?.endsWith('-skip')).slice(-1000).map((stage) => stage.recognitionMs!)
+    const looks = stages.filter((stage) => stage.name === name && stage.recognitionMs && recent.has(stage.solveId) && !stage.caseId?.endsWith('-skip')).map((stage) => stage.recognitionMs!)
     return looks.length < 20 ? LOOK_MS : Math.max(700, median(looks) * 1.1)
   }
   return { OLL: of('OLL'), PLL: of('PLL') }

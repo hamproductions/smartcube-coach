@@ -73,13 +73,13 @@ export function TurnPacer() {
   }, [])
 
   const cube = useCubeOn()
-  const byCube = useRef(false)
-  useCubeTurns(cube && !running, () => { byCube.current = true; toggle() })
+  useCubeTurns(cube && !running, toggle)
   useEffect(() => {
-    if (!running) { byCube.current = false; return }
-    const timer = setInterval(() => { if (byCube.current && performance.now() - lastTurn.current > STILL_MS) toggle() }, 500)
+    if (!running || !cube) return
+    const startedAt = performance.now()
+    const timer = setInterval(() => { if (lastTurn.current >= startedAt - STILL_MS && performance.now() - lastTurn.current > STILL_MS) toggle() }, 500)
     return () => clearInterval(timer)
-  }, [running, toggle])
+  }, [running, cube, toggle])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

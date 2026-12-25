@@ -52,7 +52,7 @@ export function TrainerPage({ trainer, children }: { trainer: TrainerInfo; child
           </div>
         ))}
       </nav>
-      <div className={css({ minW: '0', maxW: '1280px', w: 'full', mx: 'auto', px: { base: '4', md: '8' }, py: { base: '4', md: '7' }, display: 'flex', flexDirection: 'column', gap: '6' })}>
+      <div className={css({ minW: '0', maxW: '1280px', w: 'full', mx: 'auto', px: { base: '4', md: '8' }, py: { base: '2', md: '7' }, display: 'flex', flexDirection: 'column', gap: { base: '3', md: '6' } })}>
         <nav ref={chips} aria-label="Switch trainer" className={css({ display: { base: 'flex', lg: 'none' }, gap: '1', overflowX: 'auto', mx: { base: '-4', md: '-8' }, px: { base: '4', md: '8' } })}>
           <a href={routeHref({ section: 'train' })} className={railLink}>All</a>
           {TRAINERS.map((entry) => (
@@ -60,8 +60,8 @@ export function TrainerPage({ trainer, children }: { trainer: TrainerInfo; child
           ))}
         </nav>
         <header className={css({ display: 'flex', flexDirection: 'column', gap: '1.5' })}>
-          <h1 className={css({ fontSize: { base: '30px', md: '40px' }, lineHeight: '1.05', fontWeight: 'heavy', letterSpacing: '-0.03em' })}>{trainer.name}</h1>
-          <p className={css({ color: 'inkVariant', fontSize: { base: 'sm', md: 'md' }, lineHeight: '1.45', maxW: '62ch' })}>{trainer.purpose}</p>
+          <h1 className={css({ fontSize: { base: '26px', md: '40px' }, lineHeight: '1.05', fontWeight: 'heavy', letterSpacing: '-0.03em' })}>{trainer.name}</h1>
+          <p className={css({ display: { base: 'none', md: 'block' }, color: 'inkVariant', fontSize: 'md', lineHeight: '1.45', maxW: '62ch' })}>{trainer.purpose}</p>
         </header>
         <div className={css({ flex: '1', minH: '0', display: 'flex', flexDirection: 'column' })}>{children}</div>
       </div>

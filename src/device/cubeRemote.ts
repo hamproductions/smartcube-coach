@@ -4,6 +4,8 @@ import { subscribeResolvedMoves, useOptionalCubeConnection } from './CubeConnect
 
 const SETTLE_MS = 450
 const SKIP_TURNS = 4
+/** Inside a real solve the top layer does get spun while looking, so dropping one takes two full turns. */
+export const DROP_SOLVE_TURNS = 8
 
 /**
  * The cube as a remote control. The first turn has to come after a short stillness, so the end of
@@ -35,13 +37,13 @@ export function useAnyTurn(active: boolean, run: () => void) {
   })
 }
 
-/** One side turned all the way round means skip, everywhere in the app. */
-export function useFullTurn(active: boolean, run: () => void) {
+/** One side turned all the way round means skip, everywhere in the app. `scope` names the step, so turns of the step before never count. */
+export function useFullTurn(active: boolean, run: () => void, scope: string | number = '', needed = SKIP_TURNS) {
   const recent = useRef<string[]>([])
-  useEffect(() => { recent.current = [] }, [active])
+  useEffect(() => { recent.current = [] }, [active, scope])
   useCubeTurns(active, (_side, move) => {
-    recent.current = [...recent.current, move].slice(-SKIP_TURNS)
-    if (recent.current.length < SKIP_TURNS || recent.current.some((entry) => entry !== move)) return
+    recent.current = [...recent.current, move].slice(-needed)
+    if (recent.current.length < needed || recent.current.some((entry) => entry !== move)) return
     recent.current = []
     run()
   }, 0)

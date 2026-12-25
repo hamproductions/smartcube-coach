@@ -164,7 +164,9 @@ function leverSpot(data: CoachData, lever: Lever): SessionPlan {
   if (lever === 'pauses') return spot(skillBlock(flow.finished ? cross : flow, SPOT_REPS), flow.skill)
   const leaks = leakQueue(data.solves, data.stages)
   const kind = LEVER_KIND[lever]
-  const picked = leaks.filter((leak) => leak.kind === kind).slice(0, 2).map((leak): PickedCase => ({ caseId: leak.caseId, leak, back: false }))
+  const wanted = leaks.filter((leak) => leak.kind === kind)
+  const progress = new Map([...caseProgress(data.attempts)].filter(([caseId]) => wanted.some((leak) => leak.caseId === caseId)))
+  const picked = pickCases(wanted, progress, 2, Date.now())
   if (!picked.length) return spot(skillBlock(cross, SPOT_REPS), cross.skill)
   const goal: CaseGoal = lever === 'turns' ? 'short' : 'pace'
   return spot(caseBlock(picked, picked.length > 1 ? 3 : SPOT_REPS, Object.fromEntries(picked.map((entry) => [entry.caseId, goal]))), flow.skill)

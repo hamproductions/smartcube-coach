@@ -2,17 +2,19 @@ import { describe, expect, it } from 'vitest'
 import { Alg } from 'cubing/alg'
 import { puzzles } from 'cubing/puzzles'
 import { casePattern, patternMeetsGoal } from '../components/train/cases/caseState'
-import type { SolveRecord, TrainerAttempt } from '../domain/models'
+import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { caseLabel, listed } from './caseNames'
-import { composeSession, pickFocus } from './compose'
+import { composeSession, composeSpot, pickFocus } from './compose'
 import { gradeCase, gradeSolve } from './feedback'
 import { importAcubemyRows, parseAcubemyExport, type AcubemyRow } from './history/acubemy'
-import { countTurns, paceTarget } from './form'
+import { countTurns } from '../domain/turnCount'
+import { paceTarget } from './form'
 import { findLeaks } from './leaks'
 import { readRoad } from './road'
 import { mergeTurns, ownAlgorithm } from './ownAlgorithm'
 import { readableTurns } from './readableTurns'
 import { caseRecords } from './run/caseRecords'
+import { usualLooks } from './run/useCoachRun'
 import { caseProgress, dayOf } from './mastery'
 import { readSolve, stopsIn } from './reading'
 import { cleanToPass, skillProgress } from './skills'
@@ -209,6 +211,30 @@ describe('the road to sub-10', () => {
     expect(paceTarget(book, 'pll-aa')).toBeCloseTo(204)
     expect(paceTarget(book, 'pll-aa', [150, 150, 150])).toBeCloseTo(128.8)
     expect(paceTarget(book, 'pll-y')).toBeCloseTo(128.8)
+  })
+
+  it('does not call a case broken for missing a speed or a short answer', () => {
+    const slow = reps('pll-t', '111', NOW - DAY).map((entry) => ({ ...entry, stops: 0 }))
+    const today = reps('pll-t', '000', NOW).map((entry) => ({ ...entry, stops: 0 }))
+    expect(caseProgress([...slow, ...today]).get('pll-t')).toMatchObject({ level: 1, brokeLast: false })
+    const text = (goal: string, stops: number) => sessionChanges(slow, [...slow, ...today], today.map((entry) => ({ caseId: entry.caseId, clean: false, stops, goal, blockId: 'cases', at: NOW }) as never)).map((change) => change.text).join(' ')
+    expect(text('pace', 0)).toBe('T perm: in one piece, not quicker yet. Push again next time.')
+    expect(text('short', 0)).toContain('still the long way')
+    expect(text('whole', 1)).toContain('T perm still breaks.')
+  })
+
+  it('takes the usual look from the newest solves, whatever order they were stored in', () => {
+    const solves = Array.from({ length: 1100 }, (_, index) => ({ id: `n${index}`, endedAt: NOW - index }) as never as SolveRecord)
+    const stages = solves.map((solve, index) => ({ solveId: solve.id, name: 'PLL', recognitionMs: index < 1000 ? 900 : 3000 }) as never as StageRecord)
+    expect(usualLooks({ solves, stages: [...stages.slice(0, 1000), ...stages.slice(1000)] }).PLL).toBeCloseTo(990)
+  })
+
+  it('gives another short-way drill once the first ones are closed', () => {
+    const ids = (attempts: TrainerAttempt[]) => composeSpot({ solves: [], stages: [], attempts }, { lever: 'turns' }).blocks.flatMap((block) => ('caseIds' in block ? [...new Set(block.caseIds)] : []))
+    const first = ids([])
+    const closed = first.flatMap((id) => [0, 2, 6].flatMap((day) => reps(id, '111', Date.now() - (6 - day) * DAY)))
+    expect(first).toHaveLength(2)
+    expect(ids(closed).some((id) => first.includes(id))).toBe(false)
   })
 
   it('puts the slow-to-spot cases in every session, without the ones seen well this week', () => {

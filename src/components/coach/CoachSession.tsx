@@ -155,7 +155,7 @@ function CoachWords({ block, state }: { block: Block | undefined; state: RunStat
               {how.map((line) => <li key={line} className={css({ display: 'flex', gap: '3', _before: { content: '""', flexShrink: '0', w: '3', h: '3', mt: '0.35em', borderRadius: '4px', bg: 'body' } })}>{line}</li>)}
             </ul>
           )}
-          <p className={css({ display: { base: 'none', lg: 'block' }, fontSize: 'sm' })}>{block.kind === 'solves' ? 'These count as normal solves too.' : 'Turn any side four times to skip one.'}</p>
+          <p className={css({ display: { base: 'none', lg: 'block' }, fontSize: 'sm' })}>{block.kind === 'solves' ? 'These count as normal solves too. Turn one side round twice to drop one.' : 'Turn any side four times to skip one.'}</p>
         </div>
       )}
     </aside>
@@ -169,7 +169,7 @@ function Work({ block, state, data, ready }: { block: Block | undefined; state: 
   const during = block.kind !== 'skill' ? 'All the way through.' : block.rung.pairs ? 'Keep it moving.' : 'Do not stop.'
   return (
     <div className={work}>
-      {block.kind === 'cases' && state.record && <CaseWork block={block} rep={state.rep} record={state.record} data={data} />}
+      {block.kind === 'cases' && state.record && <CaseWork block={block} rep={state.rep} record={state.record} data={data} waiting={state.phase === 'ready'} />}
       {state.phase === 'setup' && state.setup && (
         <>
           <p className={css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'medium' })}>{block.kind === 'skill' ? 'Mix the cube' : block.kind === 'look' ? 'Set up the next one. Watch it appear.' : 'Set it up'}</p>

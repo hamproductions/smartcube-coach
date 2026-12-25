@@ -15,6 +15,9 @@ export const dayOf = (at: number) => {
 
 export const isClean = (attempt: TrainerAttempt) => attempt.clean ?? (attempt.outcome === 'success' && attempt.targetSatisfied !== false)
 
+/** Falling short of a speed or a short answer is not breaking: only a stop in the middle is. */
+export const didBreak = (attempt: TrainerAttempt) => (attempt.stops === undefined ? !isClean(attempt) : attempt.stops > 0)
+
 const longestRun = (values: boolean[]) => {
   let best = 0
   let run = 0
@@ -49,13 +52,13 @@ export function caseProgress(attempts: TrainerAttempt[]): Map<string, CaseProgre
         level = Math.min(WAIT_DAYS.length - 1, level + 1)
         dueAt = day + WAIT_DAYS[level] * DAY
       } else {
-        if (reps.filter(isClean).length * 2 < reps.length) level = Math.max(0, level - 1)
+        if (reps.filter(didBreak).length * 2 > reps.length) level = Math.max(0, level - 1)
         dueAt = day + DAY
       }
     }
     const lastDay = [...days.values()].at(-1) ?? []
     const last = lastDay.at(-1)
-    progress.set(caseId, { caseId, level, dueAt, lastAt: last?.recordedAt, reps: list.length, bestRun, brokeLast: lastDay.some((attempt) => !isClean(attempt)) })
+    progress.set(caseId, { caseId, level, dueAt, lastAt: last?.recordedAt, reps: list.length, bestRun, brokeLast: lastDay.some(didBreak) })
   }
   return progress
 }

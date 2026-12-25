@@ -17,8 +17,8 @@ import { NoTimeChecklist } from './NoTimeChecklist'
 import { useOptionalCubeConnection } from '../../device/CubeConnection'
 import { CubeScramble, type CubeScrambleState } from '../train/CubeScramble'
 import { Stage, algorithm, big, cubeBox, row, say } from '../train/Stage'
-import { useAnyTurn } from '../../device/cubeRemote'
-import { Cue } from '../ui/CubeCue'
+import { useAnyTurn, useFullTurn } from '../../device/cubeRemote'
+import { Cue, SkipHint } from '../ui/CubeCue'
 import { useLiveCube } from '../coach/useLiveCube'
 
 export type NotimerPracticeProps = {
@@ -89,6 +89,7 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
     setOnCube('scrambling')
   }, [solve, store])
   useAnyTurn(connected && onCube === 'solved', () => void goToNext())
+  useFullTurn(connected && onCube !== 'solved', () => void goToNext(), `${solve?.id}-${onCube}`)
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -110,6 +111,7 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
     setSolve(previous)
     setModifier(previous.solveModifier)
     setChecklist(items)
+    setOnCube('scrambling')
   }
 
   const updateModifier = async (next: NotimerSolveModifier) => {
@@ -145,6 +147,7 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
           <Button variant="solid" onClick={() => void goToNext()}>Next solve {(!connected || done) && <Cue hotkey="Space" />}</Button>
           <Button disabled={solve.sequence === 0} onClick={() => void goToPrevious()}>Previous solve</Button>
         </div>
+        {!done && <SkipHint />}
       </Stage>
       <div className={css({ display: 'grid', gap: '5', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' }, alignItems: 'start' })}>
         <NoTimeChecklist items={checklist} location="pre" onChange={commitCurrent} makeId={store.nextId} />

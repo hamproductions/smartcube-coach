@@ -18,7 +18,7 @@ export const onFlood = { [/--[\w-]+/.exec(token.var('colors.inkVariant'))?.[0] ?
 export function Stage({ tone = 'calm', cube, children, label, wide }: { tone?: StageTone; cube?: ReactNode; children: ReactNode; label?: string; wide?: boolean }) {
   return (
     <section aria-label={label} data-tone={tone} style={tone === 'right' || tone === 'wrong' ? onFlood : undefined} className={cx(tone === 'calm' ? css({ bg: 'container', color: 'ink' }) : cx('light', FLOOD[tone]), css(
-      { borderRadius: 'card', p: { base: '4', md: '8' }, display: 'grid', columnGap: '10', rowGap: '5', alignItems: 'center', gridTemplateColumns: 'minmax(0, 1fr)', minH: { lg: 'min(60dvh, 560px)' }, transition: 'background 140ms' },
+      { borderRadius: 'card', p: { base: '4', md: '8' }, display: 'grid', columnGap: '10', rowGap: { base: '3', md: '5' }, alignItems: 'center', gridTemplateColumns: 'minmax(0, 1fr)', minH: { lg: 'min(60dvh, 560px)' }, transition: 'background 140ms' },
       cube !== undefined && (wide ? { gridTemplateColumns: { base: 'minmax(0, 1fr)', lg: 'minmax(0, 5fr) minmax(0, 6fr)' } } : { gridTemplateColumns: { base: 'minmax(0, 1fr)', lg: 'minmax(0, 5fr) minmax(0, 7fr)' } })
     ))}>
       {cube !== undefined && <div className={css({ display: 'grid', placeItems: 'center', minW: '0' })}>{cube}</div>}
@@ -27,7 +27,7 @@ export function Stage({ tone = 'calm', cube, children, label, wide }: { tone?: S
   )
 }
 
-export const cubeBox = css({ w: { base: 'min(58vw, 230px)', md: 'min(44dvh, 400px)' }, aspectRatio: '1' })
+export const cubeBox = css({ w: { base: 'min(42vw, 168px)', md: 'min(44dvh, 400px)' }, aspectRatio: '1' })
 export const big = css({ fontSize: { base: '34px', md: 'clamp(40px, 4.2vw, 64px)' }, lineHeight: '1', fontWeight: 'heavy', letterSpacing: '-0.035em', textWrap: 'balance' })
 export const clock = css({ fontSize: { base: '72px', md: 'clamp(84px, 9vw, 136px)' }, lineHeight: '0.9', fontWeight: 'heavy', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' })
 export const say = css({ fontSize: { base: 'md', md: 'lg' }, lineHeight: '1.45', maxW: '46ch' })

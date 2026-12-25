@@ -1,3 +1,4 @@
+import { DROP_SOLVE_TURNS, useFullTurn } from '../../device/cubeRemote'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
 import { viewRotationForHold } from '../../domain/cubeHold'
@@ -259,6 +260,8 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
     { label: 'ao50', now: averageLabel(averageOf(solves, 50)), best: averageLabel(bestAverageOf(solves, 50)) },
     { label: 'ao100', now: averageLabel(averageOf(solves, 100)), best: averageLabel(bestAverageOf(solves, 100)) }
   ], [solves, selected, bestTime])
+
+  useFullTurn(cube.handle !== undefined && capture.status === 'solving', () => { void newSharedScramble().catch(() => undefined) }, '', DROP_SOLVE_TURNS)
 
   const insights = useMemo(() => buildInsights(stages).slice(0, 2), [stages])
   const turns = selected?.moves.length

@@ -85,7 +85,7 @@ export function CaseSession({ pool, attempts, mode, puzzle, rotation, cube, onRe
   useFullTurn(Boolean(cube) && state !== undefined && state.phase !== 'done', () => {
     if (state?.phase === 'setup') next()
     else finish(false)
-  })
+  }, `${state?.round}-${state?.phase === 'setup'}`)
 
   if (!state) {
     return <p className={css({ color: 'inkVariant' })}>No case to drill. Go back and widen the selection.</p>

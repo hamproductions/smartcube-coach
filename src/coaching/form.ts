@@ -1,4 +1,5 @@
 import type { SolveRecord, StageRecord } from '../domain/models'
+import { countTurns } from '../domain/turnCount'
 import { STOP_MS } from './reading'
 
 export type Form = { solves: number; seconds: number; pauseMs: number; turns: number; pace: number }
@@ -12,18 +13,6 @@ const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0)
 export const median = (values: number[]) => {
   const sorted = [...values].sort((left, right) => left - right)
   return sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0
-}
-
-/** Turns as a solver counts them: two quarters of one face in a row are one half turn. */
-export function countTurns(moves: string[]) {
-  let count = 0
-  let open = ''
-  for (const move of moves) {
-    if (move === open) { open = ''; continue }
-    count += 1
-    open = move.endsWith('2') ? '' : move
-  }
-  return count
 }
 
 const timed = (solves: SolveRecord[]) => solves

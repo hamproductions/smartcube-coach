@@ -5,11 +5,12 @@ import { Button } from '../../ui/Button'
 import { Cube3D } from '../../solve/Cube3D'
 import { subscribeResolvedMoves, trackedPattern } from '../../../device/CubeConnection'
 import { bestCross, goalReached } from '../../../domain/crossF2lPractice'
+import { countTurns } from '../../../domain/turnCount'
 import { heldFrame, optimalCrossFrom } from '../../../domain/crossPlan'
 import { patternToPlayerAlg } from '../../../domain/cubedex/scramble'
 import { useRoutedScramble } from '../useRoutedScramble'
-import { useAnyTurn } from '../../../device/cubeRemote'
-import { Cue } from '../../ui/CubeCue'
+import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
+import { Cue, SkipHint } from '../../ui/CubeCue'
 import { Moves } from '../../ui/Moves'
 import { Stage, algorithm, big, clock as clockText, cubeBox, row, say, type StageTone } from '../Stage'
 
@@ -49,7 +50,7 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
     const entry: Result = {
       ms: endedAt - turns[0].at,
       inspectionMs: turns[0].at - readyAt,
-      turns: turns.length,
+      turns: countTurns(turns.map((turn) => turn.move)),
       shortest: best?.turns,
       pauses: gaps.filter((gap) => gap >= PAUSE_MS).length,
       longestPauseMs: gaps.length ? Math.max(...gaps) : 0,
@@ -96,6 +97,7 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
   }, [phase, nextScramble])
 
   useAnyTurn(phase === 'done' && result !== undefined, nextScramble)
+  useFullTurn(phase !== 'done', nextScramble, phase === 'scrambling' ? 'scramble' : 'cross')
 
   const clock = phase === 'solving' && run.current.turns[0] ? now - run.current.turns[0].at : phase === 'done' && result ? result.ms : 0
   const inspecting = phase === 'inspecting' ? now - run.current.readyAt : undefined
@@ -172,6 +174,7 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
             ? <Button variant="solid" onClick={nextScramble}>Next scramble <Cue hotkey="Space" /></Button>
             : <Button onClick={nextScramble}>New scramble</Button>}
         </div>
+        {phase !== 'done' && <SkipHint />}
       </Stage>
     </div>
   )

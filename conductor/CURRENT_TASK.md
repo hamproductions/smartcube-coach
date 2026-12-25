@@ -36,6 +36,9 @@ UIZZE's free search returned app icons only, no screens, for four queries on the
 - `bun run test`: 870 of 870 before the last contrast and wording edits; see the newest commit for the final run.
 - Browser, headless, recorded GAN i4 plus injected turns through the real tracker: all 13 trainers without touching the page, a whole coach session including spot-it, end screen, Solve. Four window sizes, both themes for the main pages.
 
+## Review
+- First independent review of `e0c387f`: 13 defects, all confirmed and fixed (orientation answers on an unsolved cube, skip triggered by the last setup turn, end-screen wording against the verdicts, no way out of a running solve, look limit read from the oldest solves, top turn after a case called wrong, hidden solution in the short-way drill, same two short-way cases every time, checklist going back, time attack skip, turns below the fold on phones, half turns counted twice in the cross trainers, pacer not stopping). Each has a test or was re-run in the browser.
+
 ## Not proven
 - Nothing here has run on a physical cube.
 - Whether it lowers averages: needs weeks of use.

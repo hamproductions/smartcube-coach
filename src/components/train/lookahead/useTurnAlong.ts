@@ -18,12 +18,13 @@ export function useTurnAlong(puzzle: KPuzzle | undefined, rotation: string, onDo
   finished.current = onDone
 
   const begin = useCallback((moves: string[]) => {
-    if (!puzzle) return
+    if (!puzzle) return undefined
     const physical = trackedPattern()
     const prefixes = [physical ? toHoldFrame(puzzle, physical, rotation) : puzzle.defaultPattern()]
     for (const move of moves) prefixes.push(prefixes.at(-1)!.applyAlg(new Alg(move)))
     plan.current = { moves, prefixes, done: 0, strays: [] }
     setState({ done: 0, back: [] })
+    return prefixes[0]
   }, [puzzle, rotation])
 
   const stop = useCallback(() => { plan.current = undefined; setState(undefined) }, [])

@@ -115,6 +115,7 @@ export function F2lCubeDrill({ source }: { source?: CubeInputSource }) {
   useAnyTurn(cubeOn && !picking && drill.phase === 'idle' && !drill.loading && drill.pool.length > 0, drill.start)
   useAnyTurn(cubeOn && drill.phase === 'gaveUp', drill.next)
   useFullTurn(cubeOn && (drill.phase === 'recognition' || drill.phase === 'execution'), drill.giveUp)
+  useFullTurn(cubeOn && (drill.phase === 'setup' || drill.phase === 'ready'), drill.next, drill.phase)
 
   if (!cubeLink.handle) return <ConnectGate source={source} />
 
@@ -214,6 +215,7 @@ export function F2lCubeDrill({ source }: { source?: CubeInputSource }) {
           <Button onClick={drill.next}>Skip case</Button>
           <Button variant="ghost" onClick={drill.stop}>End session</Button>
         </div>
+        <SkipHint />
       </>
     )
   } else if (live) {

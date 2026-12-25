@@ -4,7 +4,7 @@ import { css, cx } from 'styled-system/css'
 import type { Insight } from '../../domain/coachInsights'
 import { InsightCard } from '../history/InsightCard'
 import { Moves, WayBack } from '../ui/Moves'
-import { card, primaryButton, secondaryButton } from '../ui/Page'
+import { bandSecondary, card, primaryButton, secondaryButton } from '../ui/Page'
 
 export const STAGE_COLOURS = ['#ffffff', '#12b65a', '#ffd500', '#0b5bd3']
 
@@ -134,6 +134,12 @@ export function SolveCockpit({
           )}
         </div>
 
+        {yourTurn && connected && onNewScramble && (
+          <div className={css({ mt: '6', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3' })}>
+            <button type="button" onClick={onNewScramble} className={bandSecondary}>New scramble</button>
+            <p className={css({ fontSize: 'sm' })}>Lost it? Turn one side round twice to drop this solve.</p>
+          </div>
+        )}
         {!yourTurn && (
           <>
             <div className={css({ mt: '5', display: 'flex', alignItems: 'center', gap: '3', flexWrap: 'wrap', justifyContent: 'center' })}>

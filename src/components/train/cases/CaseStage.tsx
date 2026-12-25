@@ -15,7 +15,7 @@ export function CaseStage({ record, puzzle, rotation, moves, replay, hideDiagram
   return (
     <div className={css({ display: 'flex', flexDirection: { base: 'row', lg: 'column' }, alignItems: 'center', justifyContent: 'center', gap: '4' })}>
       <div aria-label="Case on the cube" role="img" className={cubeBox}><Cube3D setupAlg={setupAlg} /></div>
-      {showDiagram && <div aria-label="Case diagram" role="img"><CasePreview setup={record.setup} set={record.set} size={wide ? 132 : 92} /></div>}
+      {showDiagram && <div aria-label="Case diagram" role="img"><CasePreview setup={record.setup} set={record.set} size={wide ? 132 : 84} /></div>}
     </div>
   )
 }

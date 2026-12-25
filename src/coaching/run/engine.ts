@@ -4,7 +4,7 @@ import { faceTurns, goalFor, patternMeetsGoal, solverMove, toHoldFrame } from '.
 import { crossProgress } from '../../domain/crossF2lPractice'
 import type { AlgorithmRecord, SolveRecord, StageRecord, TrainerAttempt } from '../../domain/models'
 import { followScrambleWithPrefixes } from '../../domain/scramble'
-import { LOOK_ID, type Block, type SessionPlan } from '../compose'
+import { LOOK_ID, type Block, type CaseGoal, type SessionPlan } from '../compose'
 import { mergeTurns } from '../ownAlgorithm'
 import { gradeCase, gradeCross, gradeFlow, gradeLook, gradeSolve, solveTrace, type CaseAim, type Trace, type Verdict } from '../feedback'
 import { repAttempt } from './repAttempt'
@@ -12,7 +12,7 @@ import { setupForCase } from './setups'
 
 export type RunPhase = 'routing' | 'setup' | 'ready' | 'turning' | 'solve' | 'finished'
 
-export type RepResult = Verdict & { trace?: Trace; id: string; blockId: string; at: number; caseId: string; totalMs: number; seeMs?: number; turns: number; shortest?: number; shortestCross?: string[]; solveId?: string }
+export type RepResult = Verdict & { trace?: Trace; id: string; blockId: string; at: number; caseId: string; totalMs: number; seeMs?: number; turns: number; shortest?: number; shortestCross?: string[]; solveId?: string; goal?: CaseGoal }
 
 export type RunSetup = { moves: string[]; done: number; offTrack: boolean; back: string[] }
 
@@ -185,8 +185,12 @@ export class RunEngine {
       return
     }
     this.strays = mergeTurns([...this.strays, ...shown])
+    const { record } = this.state
+    if (record && setup.done === 0 && this.strays.every((move) => move[0] === 'U')) {
+      void this.route(++this.ticket, record)
+      return
+    }
     if (this.strays.length > STRAY_LIMIT) {
-      const { record } = this.state
       this.set({ phase: 'routing' })
       void this.route(++this.ticket, record)
       return
@@ -227,7 +231,8 @@ export class RunEngine {
       this.finish(gradeLook(record.id, times, topTurns, seeMs, this.deps.lookMs(record)), `${LOOK_ID}${record.id}`, turned, at, { seeMs })
       return
     }
-    this.finish(gradeCase(record.id, times, seeMs, this.deps.usualSeeMs(), this.aim(record)), record.id, turned, at, { seeMs })
+    const aim = this.aim(record)
+    this.finish(gradeCase(record.id, times, seeMs, this.deps.usualSeeMs(), aim), record.id, turned, at, { seeMs, goal: aim.goal })
   }
 
   private aim(record: AlgorithmRecord): CaseAim {

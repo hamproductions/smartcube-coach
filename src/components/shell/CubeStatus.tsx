@@ -41,6 +41,7 @@ export function CubeStatus({ stacked }: { stacked?: boolean }) {
           {charge}
         </span>
       )}
+      {link.handle && stacked && <span aria-hidden title={name} className={css({ display: 'block', maxW: 'full', truncate: true, textAlign: 'center', fontSize: '11px', color: 'onBodyDim' })}>{link.handle.name || 'Cube'}</span>}
       <button
         type="button"
         className={cx(key, css({ whiteSpace: stacked ? 'normal' : 'nowrap' }))}
@@ -55,6 +56,7 @@ export function CubeStatus({ stacked }: { stacked?: boolean }) {
               {link.connecting ? 'Connecting' : 'Connect cube'}
             </button>
           )}
+      {!link.handle && !supportsWebBluetooth() && <span className={css({ alignSelf: 'center', textAlign: 'center', fontSize: '11px', lineHeight: '1.3', color: 'onBodyDim', order: stacked ? '0' : '-1' })}>Cubes need Chrome or Edge</span>}
     </div>
   )
 }

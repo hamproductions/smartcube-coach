@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
+import type { KPattern } from 'cubing/kpuzzle'
 import type { TrainerAttempt } from '../../../domain/models'
 import { repositories } from '../../../storage/database'
 import { Cube3D } from '../../solve/Cube3D'
@@ -25,6 +26,8 @@ export type LookaheadRound = {
   pieces?: string[]
   question: string
   expected: string
+  /** The same round when it starts from the cube in the solver's hands instead of a solved one. */
+  from?: (start: KPattern) => LookaheadRound
   grade: (answer: string) => boolean
   label: (answer: string) => string
   attempt: (answer: string, success: boolean, timing: AttemptTiming) => TrainerAttempt
@@ -47,7 +50,9 @@ const DIAGRAM = 300
 
 export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRound, renderAnswer, renderStage }: DrillProps<R>) {
   const [roundNumber, setRoundNumber] = useState(() => readRound(trainerId))
-  const round = useMemo(() => createRound(roundNumber), [createRound, roundNumber])
+  const made = useMemo(() => createRound(roundNumber), [createRound, roundNumber])
+  const [fromCube, setFromCube] = useState<{ made: R; round: R }>()
+  const round = fromCube?.made === made ? fromCube.round : made
   const paced = round.moves.length > 0
   const [phase, setPhase] = useState<Phase>(paced ? 'ready' : 'answer')
   const [pace, setPace] = useState<Pace>(readPace)
@@ -95,9 +100,10 @@ export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRoun
   useEffect(() => { if (!cube && phase === 'cube-turning') setPhase('ready') }, [cube, phase])
   useEffect(() => {
     if (phase !== 'cube-turning') return
-    turnAlong(round.moves)
+    const start = turnAlong(made.moves)
+    setFromCube(start && made.from ? { made, round: made.from(start) as R } : undefined)
     return stopTurning
-  }, [phase, round, turnAlong, stopTurning])
+  }, [phase, made, turnAlong, stopTurning])
 
   const next = useCallback(() => {
     setRoundNumber((value) => value + 1)
@@ -107,7 +113,7 @@ export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRoun
   const replay = useCallback(() => setReplayed(0), [])
 
   useAnyTurn(cube && phase === 'verdict', next)
-  useFullTurn(cube && phase === 'cube-turning', next)
+  useFullTurn(cube && phase === 'cube-turning', next, roundNumber)
 
   const answer = useCallback((value: string, input: AnswerInput) => {
     if (phase !== 'answer') return

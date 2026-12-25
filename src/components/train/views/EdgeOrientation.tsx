@@ -1,5 +1,5 @@
 import { css } from 'styled-system/css'
-import { generateEdgeOrientationPrompt, gradeEdgeOrientation } from '../../../domain/tracking'
+import { edgeOrientationFrom, generateEdgeOrientationPrompt, gradeEdgeOrientation, type EdgeOrientationPrompt } from '../../../domain/tracking'
 import { buildAttempt } from '../lookahead/attempt'
 import { ChoiceRow } from '../lookahead/Choices'
 import { LookaheadDrill, type LookaheadRound } from '../lookahead/LookaheadDrill'
@@ -9,9 +9,11 @@ const ORIENTATIONS = ['oriented', 'flipped'] as const
 const ORIENTATION_SIDES = ['R', 'F'] as const
 const LABEL: Record<string, string> = { oriented: 'Oriented', flipped: 'Flipped' }
 
-function createRound(round: number): LookaheadRound {
-  const prompt = generateEdgeOrientationPrompt(roundSeed('orientation', round))
+const createRound = (round: number) => roundFor(generateEdgeOrientationPrompt(roundSeed('orientation', round)))
+
+function roundFor(prompt: EdgeOrientationPrompt): LookaheadRound {
   return {
+    from: (start) => roundFor(edgeOrientationFrom(prompt, start)),
     seed: prompt.seed,
     moves: prompt.moves,
     pieces: [prompt.target],

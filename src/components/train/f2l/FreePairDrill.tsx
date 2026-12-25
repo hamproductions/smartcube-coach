@@ -111,7 +111,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
   })
 
   useAnyTurn(connected && answered, nextPosition)
-  useFullTurn(connected && !answered, nextPosition)
+  useFullTurn(connected && !answered, nextPosition, `${round}-${onCube.phase}`)
 
   const correct = results.filter((result) => result.success).length
   const success = answered && prompt ? working[answer] : false
@@ -132,7 +132,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
         >
             <header className={css({ display: 'grid', gap: '1.5' })}>
               <h2 className={labelClass}>{prompt.caseName}</h2>
-              <p className={css({ fontSize: { base: 'xl', md: '32px' }, lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.02em' })}>Solve front right so the {slotName(prompt)} pair is free.</p>
+              <p className={css({ fontSize: { base: 'lg', md: '32px' }, lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.02em' })}>Solve front right so the {slotName(prompt)} pair is free.</p>
             </header>
 
             {answered ? (

@@ -26,6 +26,8 @@ import { clearAttempts, patchAttempt, readAttempts, readGoal, saveAttempt, write
 import { bluetoothSource } from '../../device/sources'
 import { useRoutedScramble } from '../train/useRoutedScramble'
 import { Stage, clock, cubeBox, row, say } from '../train/Stage'
+import { useFullTurn } from '../../device/cubeRemote'
+import { SkipHint } from '../ui/CubeCue'
 import { Moves } from '../ui/Moves'
 import { card } from '../ui/Page'
 
@@ -223,6 +225,7 @@ export function CrossF2lPractice() {
           : 'Turn this scramble on your cube.'
 
   const live = state.phase === 'ready' || state.phase === 'solving'
+  useFullTurn(connected, () => { dispatch({ type: 'unready' }); void generate() }, live ? 'solve' : 'scramble')
   const lost = Boolean(scramble?.offTrack) && !live
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
@@ -264,6 +267,7 @@ export function CrossF2lPractice() {
           {state.phase === 'ready' && <Button onClick={() => dispatch({ type: 'unready' })}>Back to scrambling</Button>}
           {state.phase === 'solving' && <Button onClick={() => dispatch({ type: 'unready' })}>Abort</Button>}
         </div>
+        <SkipHint />
         {!connected && <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>{tracking ? 'Keyboard cube on: u r f d l b turn a face, Shift for counter-clockwise.' : 'Connect your smart cube, or use the keyboard cube.'}</p>}
       </Stage>
 

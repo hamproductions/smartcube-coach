@@ -80,10 +80,17 @@ export function sessionChanges(before: TrainerAttempt[], after: TrainerAttempt[]
     const now = caseProgress(after)
     const closed = drilled.filter((id) => (now.get(id)?.level ?? 0) >= CLOSED_LEVEL && (was.get(id)?.level ?? 0) < CLOSED_LEVEL)
     const held = drilled.filter((id) => !closed.includes(id) && longestCleanRun(results, id) >= CLEAN_IN_A_ROW)
-    const broke = drilled.filter((id) => !closed.includes(id) && !held.includes(id))
+    const rest = drilled.filter((id) => !closed.includes(id) && !held.includes(id))
+    const broke = rest.filter((id) => results.some((result) => result.caseId === id && result.stops > 0))
+    const whole = rest.filter((id) => !broke.includes(id))
+    const goalOf = (id: string) => results.find((result) => result.caseId === id)?.goal
     if (closed.length) changes.push({ good: true, text: `${sentence(listed(closed.map((id) => caseLabel(id))))}: closed.` })
     if (held.length) changes.push({ good: true, text: `${sentence(listed(held.map((id) => caseLabel(id))))} held together ${CLEAN_IN_A_ROW} times in a row. Coming back later to see if it stuck.` })
     if (broke.length) changes.push({ good: false, text: `${sentence(listed(broke.map((id) => caseLabel(id))))} still ${broke.length > 1 ? 'break' : 'breaks'}. Same again next time, slower.` })
+    for (const [goal, text] of [['pace', 'in one piece, not quicker yet. Push again next time.'], ['short', 'still the long way sometimes. The short one again next time.'], ['whole', `in one piece, but not yet ${CLEAN_IN_A_ROW} times in a row.`]] as const) {
+      const names = whole.filter((id) => (goalOf(id) ?? 'whole') === goal)
+      if (names.length) changes.push({ good: goal === 'whole', text: `${sentence(listed(names.map((id) => caseLabel(id))))}: ${text}` })
+    }
   }
   const looks = results.filter((result) => result.caseId.startsWith(LOOK_ID))
   if (looks.length) {
