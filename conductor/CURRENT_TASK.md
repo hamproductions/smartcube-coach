@@ -58,6 +58,8 @@ Mode `during`, from the global preference. The redesign shipped once without thi
 
 Checked: contrast, names, targets, labels, headings and overflow on 21 routes, light and dark, 1440 and 390; overflow also at 820, 720 (200% zoom) and 320; every control on every route clicked in a headless browser, first run with no solves included.
 
+After the pictures landed, all 15 case sets were exercised tile by tile and the changed screens clicked again. Two gate items cannot be passed by an agent: the redrawn app icon was never confirmed by the owner, and the design read was written after the first release instead of before it.
+
 ## Not proven
 - Nothing here has run on a physical cube.
 - Whether it lowers averages: needs weeks of use.

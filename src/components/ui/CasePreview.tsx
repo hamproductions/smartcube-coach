@@ -4,30 +4,8 @@ import { LastLayerDiagram, defaultScheme, schemeFor } from './LastLayerDiagram'
 import { SlotDiagram } from './SlotDiagram'
 import { defaultPreferences, readPreferences } from '../../storage/preferences'
 
-// Copied from the reference implementations rather than invented.
-//
-// F2LTrainer's TwistyPlayerStatic.svelte (lines 100-118 of
-// /tmp/refs/f2ltrainer/src/lib/components/TwistyPlayerStatic.svelte) configures the
-// player exactly as below, including back-view/camera/drag settings that a hand-rolled
-// version misses. Its camera defaults are DEFAULT_CAMERA_LATITUDE = 25 and
-// DEFAULT_CAMERA_LONGITUDE = 30 (globalState.svelte.ts:6-7).
-//
-// The stickering is an explicit PIECE MASK, not a named preset:
-//   EDGES:<12 chars>,CORNERS:<8 chars>,CENTERS:------
-// where '-' is a normal sticker and 'I' is ignored (rendered dull). See
-// /tmp/refs/f2ltrainer/src/lib/stickering.ts getStickeringString(). It is passed as
-// `experimental-stickering-mask-orbits`.
-//
-// cubedex takes the other route for last-layer sets: a flat 2D-LL visualization plus a
-// named category stickering (/tmp/refs/cubedex/src/components/CaseCard.tsx:20-22).
-//
-// Do NOT prefix a rotation here to get a yellow top. `experimental-2D-LL` renders the U
-// face and the named stickerings are defined against it, so rotating the puzzle moves the
-// last layer to D and the view then draws unmasked stickers — full-colour squares instead
-// of the yellow/grey OLL diagram. A configurable top colour is a colour-scheme change
-// (cubing.js does that through an `experimental-sprite` texture), not an orientation
-// change. f2ltrainer can rotate only because it computes its piece mask from the chosen
-// colours (src/lib/stickering.ts) rather than using a named preset.
+// Only the Roux edge sets still use the player. Every other set is drawn.
+// Its settings are copied from F2LTrainer, src/lib/components/TwistyPlayerStatic.svelte.
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
