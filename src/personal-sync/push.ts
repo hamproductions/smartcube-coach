@@ -1,31 +1,38 @@
-import { hashOf, merge, stableJson } from './merge'
-import { agreed, dequeue, keyOf, splitKey, type Known, type Queued, type Staged } from './records'
+import { byteLength, hashOf, merge } from './merge'
+import { ageOf, agreed, dequeue, keyOf, splitKey, type Known, type Queued, type Staged } from './records'
 import type { Collection, Json, SyncStore, Write } from './types'
 
 const BATCH_BYTES = 1_500_000
 const BATCH_RECORDS = 200
 const RECORD_BYTES = 4_000_000
 
-type Change = { collection: string; id: string; base_version?: number | null; content?: Json; deleted?: true; aside?: true; title?: string }
-type Result = { status: 'accepted'; version: number } | { status: 'conflict'; version: number; deleted: boolean } | { status: 'refused'; reason: string }
-type Prepared = { change?: Change; aside?: Change; write(result: Result | undefined): Promise<Write[]> }
-type ServerRecord = { collection: string; id: string; version: number; deleted: boolean; content: Json }
+/** `origin` goes along after the server was restored: the version this device's record had before. */
+type Change = { collection: string; id: string; base_version?: number | null; origin?: number; content?: Json; deleted?: true; aside?: true; title?: string }
+type Result =
+  | { status: 'accepted'; version: number }
+  | { status: 'conflict'; version: number; deleted: boolean; stored?: number }
+  | { status: 'refused'; reason: string }
+type Prepared = { key: string; change?: Change; aside?: Change; finish(version: number): Write[]; refuse(reason: string): Write[] }
+type ServerRecord = { collection: string; id: string; version: number; origin?: number | null; deleted: boolean; content: Json }
 type Ask = <T>(action: 'push' | 'fetch', body: Json) => Promise<T>
 type Collections = Record<string, Collection>
 
+const originOf = (known: Known | undefined, staged?: Staged) =>
+  (known?.restored ? { origin: Math.max(known.version, staged ? ageOf(staged) : 0) } : {})
+
 async function baseOf(ask: Ask, collection: string, known: Known | undefined) {
-  if (!known || known.base !== undefined || known.version === null || known.hash === null) return known?.base
+  if (!known || known.base !== undefined || known.hash === null) return known?.base
   const { records } = await ask<{ records: ServerRecord[] }>('fetch', { collection, version: known.version })
   return records[0]?.content ?? undefined
 }
 
-const nothing = async (): Promise<Write[]> => []
-
-async function prepareDeletion(store: SyncStore, key: string, queued: Queued, known: Known | undefined, staged: Staged | undefined): Promise<Prepared> {
+function prepareDeletion(key: string, queued: Queued, known: Known | undefined, staged: Staged | undefined): Prepared {
   const [collection, id] = splitKey(key)
-  if (staged) {
-    return { write: async () => [
-      ...await dequeue(store, key, queued.mark),
+  const refuse = () => []
+  const isNewer = staged !== undefined && known?.restored === true && known.version > ageOf(staged)
+  if (staged && !isNewer) {
+    return { key, refuse, finish: () => [
+      dequeue(key, queued.mark),
       ...(staged.deleted ? [
         { table: 'known', key, value: { version: staged.version, hash: null } satisfies Known } as const,
         { table: 'staged', key, value: undefined } as const
@@ -33,48 +40,52 @@ async function prepareDeletion(store: SyncStore, key: string, queued: Queued, kn
     ] }
   }
   return {
-    change: { collection, id, base_version: known?.version, deleted: true },
-    write: async (result) => {
-      if (result?.status !== 'accepted') return []
-      return [...await dequeue(store, key, queued.mark), { table: 'known', key, value: { version: result.version, hash: null } satisfies Known }]
-    }
+    key, refuse,
+    change: { collection, id, base_version: staged?.version ?? known?.version, deleted: true, ...originOf(known, staged) },
+    finish: (version) => [
+      dequeue(key, queued.mark),
+      { table: 'known', key, value: { version, hash: null } satisfies Known },
+      { table: 'staged', key, value: undefined }
+    ]
   }
 }
 
 async function prepare(store: SyncStore, collections: Collections, ask: Ask, now: number, key: string, queued: Queued): Promise<Prepared> {
   const [name, id] = splitKey(key)
   const collection = collections[name]
-  if (!collection) return { write: nothing }
   const known = await store.get<Known>('known', key)
   const staged = await store.get<Staged>('staged', key)
   const mine = await collection.read(id)
-  if (mine === undefined) return queued.deleted ? prepareDeletion(store, key, queued, known, staged) : { write: () => dequeue(store, key, queued.mark) }
+  const drop: Prepared = { key, finish: () => [dequeue(key, queued.mark)], refuse: () => [] }
+  if (mine === undefined) return queued.deleted ? prepareDeletion(key, queued, known, staged) : drop
 
   const hash = hashOf(mine)
-  if (known?.hash === hash && known.version !== null) return { write: () => dequeue(store, key, queued.mark) }
+  if (known?.hash === hash && !known.restored) return drop
 
-  const title = collection.title?.(id, mine)
   const firstMeeting = !known || known.hash === null
-  const merged = staged && !staged.deleted
-    ? merge(await baseOf(ask, name, known), mine, staged.content, firstMeeting && !known?.restored ? 'theirs' : 'mine', collection.rule?.(id))
-    : { value: mine, dropped: false }
-  const aside: Change | undefined = merged.dropped ? { collection: name, id, content: mine, aside: true, title } : undefined
-  const finish = async (version: number): Promise<Write[]> => {
-    const isWhole = hashOf(merged.value) === hash
-    return [
-      { table: 'known', key, value: { ...agreed(collection, version, mine), sentAt: now } },
-      { table: 'staged', key, value: isWhole ? undefined : { version, deleted: false, content: merged.value } satisfies Staged },
-      ...await dequeue(store, key, queued.mark)
-    ]
+  const isNewer = staged !== undefined && known?.restored === true && known.version > ageOf(staged)
+  if (known?.hash === hash && staged?.deleted && !isNewer) {
+    // Nothing was changed here since the last sync, so the deletion holds and is carried out next.
+    const { restored: _restored, ...settled } = known
+    return { ...drop, finish: () => [{ table: 'known', key, value: settled }, dequeue(key, queued.mark)] }
   }
-  if (staged && !staged.deleted && hashOf(merged.value) === hashOf(staged.content)) return { aside, write: () => finish(staged.version) }
+  const title = collection.title?.(id, mine)
+  const merged = staged && !staged.deleted && !isNewer
+    ? merge(known?.hash === hash ? mine : await baseOf(ask, name, known), mine, staged.content, firstMeeting ? 'theirs' : 'mine', collection.rule?.(id))
+    : { value: mine, dropped: false }
+  const isWhole = hashOf(merged.value) === hash
+  const isTheirs = staged !== undefined && !staged.deleted && hashOf(merged.value) === hashOf(staged.content)
   return {
-    change: { collection: name, id, base_version: staged?.version ?? known?.version, content: merged.value, title },
-    aside,
-    write: async (result) => {
-      if (result?.status === 'refused') return (await store.get<Queued>('queue', key))?.mark === queued.mark ? [{ table: 'queue', key, value: { ...queued, refused: result.reason } }] : []
-      return result?.status === 'accepted' ? finish(result.version) : []
-    }
+    key,
+    change: isTheirs ? undefined : { collection: name, id, base_version: staged?.version ?? known?.version, content: merged.value, title, ...originOf(known, staged) },
+    aside: merged.dropped ? { collection: name, id, content: mine, aside: true, title } : undefined,
+    // The merged version contains what is here, but is not what is here. The next merge has to start from what is here.
+    finish: (version) => [
+      { table: 'known', key, value: { ...agreed(collection, version, mine, !isWhole || collection.keepBase !== false), sentAt: now } },
+      { table: 'staged', key, value: isWhole ? undefined : { version, deleted: false, content: merged.value } satisfies Staged },
+      dequeue(key, queued.mark)
+    ],
+    refuse: (reason) => [{ table: 'queue', key, value: { ...queued, refused: reason } satisfies Queued, when: queued.mark }]
   }
 }
 
@@ -97,7 +108,9 @@ export async function fetchContents(ask: Ask, wanted: string[]) {
 }
 
 export const stage = (records: ServerRecord[]): Write[] =>
-  records.map(({ collection, id, version, deleted, content }) => ({ table: 'staged', key: keyOf(collection, id), value: { version, deleted, content } satisfies Staged }))
+  records.map(({ collection, id, version, origin, deleted, content }) => ({ table: 'staged', key: keyOf(collection, id), value: { version, origin, deleted, content } satisfies Staged }))
+
+const sizeOf = (change: Change | undefined) => (change?.content === undefined ? 0 : byteLength(JSON.stringify(change.content)))
 
 /** Sends everything in the queue. A conflict is fetched, merged and sent again, so another device can only delay this, not lose it. */
 export async function pushQueue(store: SyncStore, collections: Collections, ask: Ask, now: number, urgent: boolean, onProgress: (done: number, total: number) => void) {
@@ -126,8 +139,12 @@ export async function pushQueue(store: SyncStore, collections: Collections, ask:
       for (const prepared of batch) {
         if (prepared.aside) index += 1
         const result = prepared.change ? results[index++] : undefined
-        if (result?.status === 'conflict' && prepared.change) conflicts.push(keyOf(prepared.change.collection, prepared.change.id))
-        else writes.push(...await prepared.write(result))
+        if (result?.status === 'refused') writes.push(...prepared.refuse(result.reason))
+        else if (result?.status === 'conflict') {
+          conflicts.push(prepared.key)
+          // An earlier send of the same content did arrive. What came after it was made by someone who saw it.
+          if (result.stored !== undefined) writes.push(...prepared.finish(result.stored))
+        } else writes.push(...prepared.finish(result?.version ?? (await store.get<Staged>('staged', prepared.key))?.version ?? 0))
       }
       await store.write(writes)
       if (conflicts.length) await store.write(stage(await fetchContents(ask, conflicts)))
@@ -138,15 +155,15 @@ export async function pushQueue(store: SyncStore, collections: Collections, ask:
     }
     for (const [key, queued] of waiting) {
       const prepared = await prepare(store, collections, ask, now, key, queued)
-      const size = prepared.change || prepared.aside ? stableJson([prepared.change, prepared.aside]).length : 0
-      if (size > RECORD_BYTES) {
-        await store.write(await prepared.write({ status: 'refused', reason: `${splitKey(key)[1]} is too large to sync` }))
+      const [size, asideSize] = [sizeOf(prepared.change), sizeOf(prepared.aside)]
+      if (Math.max(size, asideSize) > RECORD_BYTES) {
+        await store.write(prepared.refuse(`${splitKey(key)[1]} is too large to sync`))
         continue
       }
-      if (batch.length && (bytes + size > BATCH_BYTES || batch.length >= BATCH_RECORDS)) await flush()
+      if (batch.length && (bytes + size + asideSize > BATCH_BYTES || batch.length >= BATCH_RECORDS)) await flush()
       batch.push(prepared)
-      bytes += size
+      bytes += size + asideSize
     }
-    await flush()
+    if (batch.length) await flush()
   }
 }

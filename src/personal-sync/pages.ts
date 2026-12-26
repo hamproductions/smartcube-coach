@@ -93,14 +93,22 @@ async function addSaved(sync: Sync, app: string, data: Json) {
   if (saved?.format !== 'personal-records' || saved.app !== app) throw new Error('That file belongs to another app')
   for (const [name, entries] of Object.entries(saved.records)) await sync.adopt(name, entries)
   await sync.syncNow()
+  return isSent(sync)
+}
+
+/** `syncNow` also ends when there is no connection. */
+export function isSent(sync: Sync) {
+  const { phase, waiting, refused } = sync.getStatus()
+  return phase === 'idle' && waiting === 0 && refused === 0
 }
 
 function showBring({ app, name, publicUrl, home }: AccountApp, sync: Sync) {
   const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/json,.json' })
-  const done = () => show('Your progress is here', 'It is on this device and in your account. The public copy still has everything too.', [{ label: `Open ${name}`, main: true, href: home }])
-  const save = (data: Json) => {
+  let sent = false
+  const done = () => show('Your progress is here', `${sent ? 'It is on this device and in your account.' : 'It is on this device. It has not reached your account yet and goes there by itself when the app is open and connected.'} The public copy still has everything too.`, [{ label: `Open ${name}`, main: true, href: home }])
+  const save = async (data: Json) => {
     page.say('Saving your progress', true)
-    return addSaved(sync, app, data)
+    sent = await addSaved(sync, app, data)
   }
   const fail = (error: unknown) => page.say(reasonOf(error))
   const page = show('Bring your progress', `Your progress so far is in the public copy of ${name}, in this browser. It opens in a new window, saves a backup file and sends everything here. Nothing is deleted there.`, [
@@ -135,8 +143,7 @@ export function createAccount(options: AccountApp) {
   return {
     sync,
     async open() {
-      await sync.applyStaged()
-      if (!await sync.hasSynced().catch(() => true)) await firstDownload(name, sync)
+      await sync.open(() => firstDownload(name, sync))
       if (new URLSearchParams(window.location.search).has('bring')) {
         showBring(options, sync)
         return true

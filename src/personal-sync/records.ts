@@ -1,9 +1,12 @@
 import { hashOf } from './merge'
 import type { Collection, Json, SyncStore, Write } from './types'
 
-/** What this device and the server last agreed on. `hash` is null when the record was gone, '' when it has to be compared again. */
-export type Known = { version: number | null; hash: string | null; base?: Json; restored?: true; sentAt?: number }
-export type Staged = { version: number; deleted: boolean; content: Json }
+/**
+ * What this device and the server last agreed on. `hash` is null when the record was gone.
+ * `restored`: the server went back to an older copy, so the version is this device's word for how new its record is.
+ */
+export type Known = { version: number; hash: string | null; base?: Json; restored?: true; sentAt?: number }
+export type Staged = { version: number; origin?: number | null; deleted: boolean; content: Json }
 export type Queued = { mark: string; deleted?: true; refused?: string }
 
 export const keyOf = (collection: string, id: string) => `${collection}\n${id}`
@@ -12,25 +15,41 @@ export const splitKey = (key: string): [string, string] => {
   return [key.slice(0, cut), key.slice(cut + 1)]
 }
 
-export const agreed = (collection: Collection, version: number | null, content: Json): Known => ({
-  version, hash: hashOf(content), ...(collection.keepBase === false ? {} : { base: content })
+/** How new a server record is, in the numbering used before the server was restored. */
+export const ageOf = ({ origin, version }: Staged) => origin ?? version
+
+export const agreed = (collection: Collection, version: number, content: Json, keepBase = collection.keepBase !== false): Known => ({
+  version, hash: hashOf(content), ...(keepBase ? { base: content } : {})
 })
 
 /** Leaves the queue entry alone when the app changed the record again in the meantime. */
-export async function dequeue(store: SyncStore, key: string, mark: string | undefined): Promise<Write[]> {
-  if (mark === undefined || (await store.get<Queued>('queue', key))?.mark !== mark) return []
-  return [{ table: 'queue', key, value: undefined }]
+export const dequeue = (key: string, mark: string): Write => ({ table: 'queue', key, value: undefined, when: mark })
+
+type Outcome = 'written' | 'waiting' | 'unsent' | 'same'
+
+async function parentStays(store: SyncStore, parent: Collection, parentKey: string) {
+  const [, id] = splitKey(parentKey)
+  const current = await parent.read(id)
+  if (current === undefined) return false
+  if (!(await store.get<Staged>('staged', parentKey))?.deleted) return true
+  return (await store.get<Known>('known', parentKey))?.hash !== hashOf(current)
 }
 
 /** Writes a newer server copy into the app when nothing on this device would be lost by it. */
-export async function settle(store: SyncStore, collection: Collection, key: string, atStart: boolean): Promise<'written' | 'waiting' | 'unsent' | 'same'> {
+export async function settle(store: SyncStore, collections: Record<string, Collection>, key: string, atStart: boolean): Promise<Outcome> {
   const staged = await store.get<Staged>('staged', key)
   if (!staged) return 'same'
   const known = await store.get<Known>('known', key)
   const queued = await store.get<Queued>('queue', key)
-  const [, id] = splitKey(key)
+  const [name, id] = splitKey(key)
+  const collection = collections[name]
+  const gone: Known = { version: staged.version, hash: null }
+  if (staged.deleted && collection.partOf && await parentStays(store, collections[collection.partOf], keyOf(collection.partOf, id))) {
+    await store.write([{ table: 'known', key, value: gone }, { table: 'staged', key, value: undefined }])
+    return 'unsent'
+  }
   const stagedHash = staged.deleted ? null : hashOf(staged.content)
-  let outcome = 'same' as 'written' | 'waiting' | 'unsent' | 'same'
+  let outcome = 'same' as Outcome
   const answer = await collection.replace(id, (current) => {
     const currentHash = current === undefined ? null : hashOf(current)
     if (currentHash === stagedHash) {
@@ -41,7 +60,7 @@ export async function settle(store: SyncStore, collection: Collection, key: stri
       outcome = 'unsent'
       return undefined
     }
-    if (current !== undefined && collection.live === false && !atStart) {
+    if (collection.live === false && !atStart) {
       outcome = 'waiting'
       return undefined
     }
@@ -50,11 +69,10 @@ export async function settle(store: SyncStore, collection: Collection, key: stri
   })
   if (answer === 'not yet') return 'waiting'
   if (outcome === 'waiting' || outcome === 'unsent') return outcome
-  const next: Known = staged.deleted ? { version: staged.version, hash: null } : agreed(collection, staged.version, staged.content)
   await store.write([
-    { table: 'known', key, value: next },
+    { table: 'known', key, value: staged.deleted ? gone : agreed(collection, staged.version, staged.content) },
     { table: 'staged', key, value: undefined },
-    ...(queued?.deleted ? await dequeue(store, key, queued.mark) : [])
+    ...(queued?.deleted ? [dequeue(key, queued.mark)] : [])
   ])
   return outcome
 }

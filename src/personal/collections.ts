@@ -75,6 +75,7 @@ const solves: Collection = {
 }
 
 const recordings: Collection = {
+  partOf: 'solves',
   keepBase: false,
   ids: async () => (await repositories.solves.all()).filter((solve) => solve.gyro).map((solve) => solve.id),
   entries: async () => recordingEntries(await repositories.solves.all()),
@@ -121,7 +122,13 @@ function plain(name: PlainStore, options: Partial<Collection> = {}, includes: (i
   }
 }
 
-const laterDue = (_base: Json, mine: Json, theirs: Json) => ((mine as AlgorithmRecord).dueAt >= (theirs as AlgorithmRecord).dueAt ? mine : theirs)
+/** Built-in cases start with mastery 0 and are due at once, so a later date alone does not mean that a case was practised. */
+export function practisedCase(_base: Json, mine: Json, theirs: Json) {
+  const [here, there] = [mine as AlgorithmRecord, theirs as AlgorithmRecord]
+  if (!here.mastery !== !there.mastery) return here.mastery ? mine : theirs
+  const isLater = here.dueAt >= there.dueAt
+  return isLater === Boolean(here.mastery) ? mine : theirs
+}
 
 export const isSyncedSetting = (key: string) => !ONLY_HERE.has(key)
 
@@ -130,7 +137,7 @@ export const collections = {
   solves,
   attempts: plain('attempts', { keepBase: false, title: (_id, content) => `Drill, ${new Date((content as TrainerAttempt).startedAt).toISOString().slice(0, 10)}` }),
   sessions: plain('sessions', { rule: () => (path) => (path[0] === 'createdAt' ? 'min' : undefined), title: (_id, content) => (content as { name: string }).name }),
-  algorithms: plain('algorithms', { keepBase: false, live: false, rule: () => (path) => (path.length ? undefined : laterDue), title: (_id, content) => (content as AlgorithmRecord).name }),
+  algorithms: plain('algorithms', { keepBase: false, live: false, rule: () => (path) => (path.length ? undefined : practisedCase), title: (_id, content) => (content as AlgorithmRecord).name }),
   studies: plain('studies', { title: (_id, content) => (content as { solver?: string }).solver }),
   revisions: plain('revisions', { keepBase: false }),
   settings: plain('settings', {

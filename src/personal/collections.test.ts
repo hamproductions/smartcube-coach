@@ -2,9 +2,9 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SolveRecord, StageRecord } from '../domain/models'
 import { onRecordChange } from '../storage/changes'
-import { clearDatabase, putHistory, repositories } from '../storage/database'
+import { clearDatabase, putHistory, repositories, setPenalty } from '../storage/database'
 import { exportAllData } from '../storage/transfer'
-import { collections, fromBackup } from './collections'
+import { collections, fromBackup, practisedCase } from './collections'
 
 const solve = (id: string, extra: Partial<SolveRecord> = {}): SolveRecord => ({
   id, sessionId: 'default', puzzle: '3x3x3', scramble: "R U R'", scrambleGenerator: 'test', startedAt: 1_000, endedAt: 12_420,
@@ -65,6 +65,23 @@ describe('records the account keeps', () => {
     await repositories.settings.put({ key: 'coach.done', value: 5 })
     expect(await collections.settings.ids()).toEqual(['coach.done'])
     expect(await collections.settings.read('coach.run')).toBeUndefined()
+  })
+
+  it('never lets an untouched case replace a practised one', () => {
+    const fresh = { id: 'c', mastery: 0, dueAt: 9_000 }
+    const overdue = { id: 'c', mastery: 0.4, dueAt: 100 }
+    const edited = { id: 'c', mastery: 0, dueAt: 50, algorithm: 'mine' }
+    const later = { id: 'c', mastery: 0.2, dueAt: 5_000 }
+    for (const [left, right, best] of [[fresh, overdue, overdue], [fresh, edited, edited], [overdue, later, later]]) {
+      expect(practisedCase(undefined, left, right)).toBe(best)
+      expect(practisedCase(undefined, right, left)).toBe(best)
+    }
+  })
+
+  it('changes a penalty without bringing back an older copy of the solve', async () => {
+    await repositories.solves.put(solve('a', { comment: 'from the other device' }))
+    await setPenalty('a', 'dnf')
+    expect(await repositories.solves.get('a')).toMatchObject({ penalty: 'dnf', comment: 'from the other device' })
   })
 
   it('turns a backup file into the same records', async () => {

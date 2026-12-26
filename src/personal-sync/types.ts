@@ -15,10 +15,12 @@ export interface Collection {
   replace(id: string, decide: (current: Json | undefined) => Decision): Promise<void | 'not yet'>
   /** All records at once, when that is faster than reading them one by one. */
   entries?(): Promise<Array<[string, Json]>>
-  /** false when the app holds this data in memory: a newer copy is then written only by `applyStaged`, before the app reads it. */
+  /** false when the app holds this data in memory: a newer copy is then written only by `open`, before the app reads it. */
   live?: boolean
   /** false for large records that rarely change on two devices: no second copy is kept for merging. */
   keepBase?: boolean
+  /** The collection whose record with the same id this one belongs to. While that record stays, a deletion made elsewhere does not take this one away. */
+  partOf?: string
   /** Milliseconds to wait before the same record is sent again while the app is in use. For large records that change with every answer. */
   every?: number
   /**
@@ -31,13 +33,14 @@ export interface Collection {
 }
 
 export type Table = 'known' | 'staged' | 'queue' | 'meta'
-export type Write = { table: Table; key: string; value: Json | undefined }
+/** `when` makes a queue write conditional: it happens only while the stored entry still has that mark, or null while there is no entry. */
+export type Write = { table: Table; key: string; value: Json | undefined; when?: string | null }
 
 export interface SyncStore {
   get<T>(table: Table, key: string): Promise<T | undefined>
   /** Entries whose key starts with `prefix`, in key order. */
   list<T>(table: Table, prefix?: string): Promise<Array<[string, T]>>
-  /** All or nothing. `undefined` removes the entry. */
+  /** All or nothing, conditions included. `undefined` removes the entry. */
   write(changes: Write[]): Promise<void>
 }
 
@@ -52,6 +55,8 @@ export interface Platform {
   onWake(task: () => void): () => void
   /** Runs the task unless another window of this app is already syncing. */
   alone(task: () => Promise<void>): Promise<boolean>
+  /** Runs the task, saying whether this is the only open window of the app, and then counts this window as open. */
+  openWindow(task: (isOnly: boolean) => Promise<void>): Promise<void>
 }
 
 export type Phase = 'idle' | 'checking' | 'sending' | 'receiving' | 'offline' | 'signed-out' | 'full' | 'failed'

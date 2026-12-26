@@ -13,6 +13,15 @@ export function stableJson(value: Json): string {
   return JSON.stringify(value) ?? 'null'
 }
 
+export function byteLength(text: string) {
+  let bytes = text.length
+  for (let index = 0; index < text.length; index++) {
+    const code = text.charCodeAt(index)
+    if (code > 0x7f) bytes += code > 0x7ff && (code < 0xd800 || code > 0xdfff) ? 2 : 1
+  }
+  return bytes
+}
+
 export function hashOf(value: Json): string {
   const text = stableJson(value)
   let high = 0xdeadbeef
@@ -76,7 +85,10 @@ export function merge(base: Json, mine: Json, theirs: Json, prefer: Prefer, rule
   if (base !== undefined && same(base, theirs)) return { value: mine, dropped: false }
 
   const chosen = rule?.(path)
-  if (typeof chosen === 'function') return { value: chosen(base, mine, theirs), dropped: false }
+  if (typeof chosen === 'function') {
+    const value = chosen(base, mine, theirs)
+    return { value, dropped: !same(value, mine) }
+  }
   if (chosen === 'set' && Array.isArray(mine) && Array.isArray(theirs)) return { value: mergeSet(base, mine, theirs), dropped: false }
   if (typeof mine === 'number' && typeof theirs === 'number') {
     if (chosen === 'max') return { value: Math.max(mine, theirs), dropped: false }

@@ -224,3 +224,9 @@ export async function clearDatabase() {
   databasePromise = undefined
   await deleteDB(databaseName)
 }
+
+/** Changes only the penalty. The page that asks may show an older copy of the solve. */
+export async function setPenalty(id: string, penalty: SolveRecord['penalty']) {
+  const solve = await repositories.solves.get(id)
+  if (solve) await repositories.solves.put({ ...solve, penalty })
+}

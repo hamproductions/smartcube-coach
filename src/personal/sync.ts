@@ -1,8 +1,12 @@
 import type { SmartCubeCoachBackup } from '../domain/models'
 import { browserPlatform } from '../personal-sync/browser'
 import { createSync, type Json } from '../personal-sync'
+import { announceSolveUpdated } from '../device/recordCapture'
 import { onRecordChange } from '../storage/changes'
+import { repositories } from '../storage/database'
 import { downloadBackup, exportAllData } from '../storage/transfer'
+import { parseRoute } from '../app/route'
+import { isSent } from '../personal-sync/pages'
 import { collections, fromBackup, isSyncedSetting } from './collections'
 
 export const APP = 'smartcube-coach'
@@ -11,8 +15,18 @@ export const PUBLIC_COPY = import.meta.env.VITE_PUBLIC_COPY ?? 'https://hamprodu
 export const sync = createSync({
   collections,
   platform: browserPlatform(APP),
-  backup: async () => downloadBackup(await exportAllData())
+  backup: async () => downloadBackup(await exportAllData()),
+  onApplied: (collection, ids) => {
+    if (collection === 'solves') void showNewer(ids).catch(() => undefined)
+  }
 })
+
+/** Lists read everything again on one notice, so a large download sends only one. An open solve gets its own. */
+async function showNewer(ids: string[]) {
+  const open = parseRoute(window.location.hash).detail
+  const solve = await repositories.solves.get(open && ids.includes(open) ? open : ids[0])
+  if (solve) announceSolveUpdated(solve)
+}
 
 const PLAIN = new Set(['attempts', 'sessions', 'algorithms', 'studies', 'revisions'])
 
@@ -31,4 +45,6 @@ export type Handover = { backup: SmartCubeCoachBackup; choices?: Array<[string, 
 export async function addBackup({ backup, choices }: Handover) {
   if (backup?.format !== 'smartcube-coach-backup' || !Array.isArray(backup.solves)) throw new Error('That is not a Smartcube Coach backup')
   for (const [name, records] of fromBackup(backup, choices)) await sync.adopt(name, records)
+  await sync.syncNow()
+  return isSent(sync)
 }

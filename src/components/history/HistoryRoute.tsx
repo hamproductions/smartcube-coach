@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { css } from 'styled-system/css'
 import { CoachingHistory } from './CoachingHistory'
 import { SolveAnalysis } from '../solve/SolveAnalysis'
-import { repositories } from '../../storage/database'
+import { repositories, setPenalty } from '../../storage/database'
 import { subscribeSolveSaved } from '../../device/recordCapture'
 import { deepenImportedSolve } from '../../coaching/history/importHistory'
 import { navigate, routeHref, useRoute } from '../../app/route'
@@ -74,7 +74,7 @@ export function HistoryRoute() {
             penalty={open.penalty === '+2' ? 'plus_two' : open.penalty === 'dnf' ? 'dnf' : 'none'}
             onPenalty={(next) => {
               const penalty = next === 'plus_two' ? '+2' : next === 'dnf' ? 'dnf' : 'none'
-              void repositories.solves.put({ ...open, penalty } as SolveRecord).then(() => {
+              void setPenalty(open.id, penalty).then(() => {
                 setSolves((current) => current?.map((record) => record.id === open.id ? { ...record, penalty } as SolveRecord : record))
               })
             }}

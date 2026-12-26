@@ -28,7 +28,7 @@ import {
   keyboardTimerElapsedMs,
   type KeyboardTimerState
 } from '../../domain/keyboardTimer'
-import { repositories } from '../../storage/database'
+import { repositories, setPenalty } from '../../storage/database'
 import { createId } from '../../domain/ids'
 import { averageOf, bestAverageOf } from '../../domain/statistics'
 import { buildInsights } from '../../domain/coachInsights'
@@ -399,7 +399,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
           penalty={detailSolve.penalty === '+2' ? 'plus_two' : detailSolve.penalty === 'dnf' ? 'dnf' : 'none'}
           onPenalty={(next) => {
             const penalty = next === 'plus_two' ? '+2' : next === 'dnf' ? 'dnf' : 'none'
-            void repositories.solves.put({ ...detailSolve, penalty } as SolveRecord)
+            void setPenalty(detailSolve.id, penalty)
               .then(() => setReload((count) => count + 1))
           }}
         />

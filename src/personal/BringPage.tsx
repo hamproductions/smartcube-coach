@@ -3,9 +3,9 @@ import { primaryButton, secondaryButton } from '../components/ui/Page'
 import type { SmartCubeCoachBackup } from '../domain/models'
 import { requestHandover } from '../personal-sync/handover'
 import { Notice } from './Notice'
-import { addBackup, APP, PUBLIC_COPY, sync, type Handover } from './sync'
+import { addBackup, APP, PUBLIC_COPY, type Handover } from './sync'
 
-type State = { step: 'start' | 'waiting' | 'saving' | 'done'; error?: string }
+type State = { step: 'start' | 'waiting' | 'saving' | 'done'; sent?: boolean; error?: string }
 
 export function BringPage() {
   const [state, setState] = useState<State>({ step: 'start' })
@@ -13,9 +13,8 @@ export function BringPage() {
 
   const save = async (data: Handover) => {
     setState({ step: 'saving' })
-    await addBackup(data)
-    await sync.syncNow()
-    setState({ step: 'done' })
+    const sent = await addBackup(data)
+    setState({ step: 'done', sent })
   }
   const fail = (reason: unknown) => setState({ step: 'start', error: reason instanceof Error ? reason.message : 'That did not work' })
   const open = () => {
@@ -27,7 +26,7 @@ export function BringPage() {
   if (state.step === 'done') {
     return (
       <Notice title="Your progress is here" actions={<a className={primaryButton} href={import.meta.env.BASE_URL}>Open the coach</a>}>
-        <p>It is on this device and in your account. The public copy still has everything too.</p>
+        <p>{state.sent ? 'It is on this device and in your account.' : 'It is on this device. It has not reached your account yet and goes there by itself when the coach is open and connected.'} The public copy still has everything too.</p>
       </Notice>
     )
   }

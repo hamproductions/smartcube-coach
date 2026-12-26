@@ -9,12 +9,11 @@ export const AccountPanel: ComponentType | undefined = SyncPanel
 
 /** Runs before the app reads anything. Answers true when another page took the place of the app. */
 export async function openPersonal(root: HTMLElement) {
-  await sync.applyStaged()
-  if (!await sync.hasSynced().catch(() => true)) {
+  await sync.open(async () => {
     const first = createRoot(root)
     await new Promise<void>((resolve) => first.render(<FirstSync onDone={resolve} />))
     first.unmount()
-  }
+  })
   if (new URLSearchParams(window.location.search).has('bring')) {
     createRoot(root).render(<BringPage />)
     return true

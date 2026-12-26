@@ -42,9 +42,14 @@ export function indexedDbStore(name: string): SyncStore {
         transaction.oncomplete = () => resolve()
         transaction.onabort = () => reject(transaction.error)
       })
-      for (const { table, key, value } of changes) {
-        if (value === undefined) transaction.objectStore(table).delete(key)
-        else transaction.objectStore(table).put(value, key)
+      for (const { table, key, value, when } of changes) {
+        const entries = transaction.objectStore(table)
+        const apply = () => { if (value === undefined) entries.delete(key); else entries.put(value, key) }
+        if (when === undefined) apply()
+        else {
+          const current = entries.get(key) as IDBRequest<{ mark: string } | undefined>
+          current.onsuccess = () => { if ((current.result?.mark ?? null) === when) apply() }
+        }
       }
       await done
     }
@@ -77,6 +82,21 @@ export function browserPlatform(app: string, token?: () => string | undefined, s
         window.removeEventListener('online', task)
         document.removeEventListener('visibilitychange', task)
       }
+    },
+    async openWindow(task) {
+      const name = `personal-open:${app}`
+      if (!navigator.locks) return task(true)
+      const wasOnly = await navigator.locks.request(name, { ifAvailable: true }, async (lock) => {
+        if (lock) await task(true)
+        return lock !== null
+      })
+      if (!wasOnly) await task(false)
+      await new Promise<void>((opened, failed) => {
+        navigator.locks.request(name, { mode: 'shared' }, () => {
+          opened()
+          return new Promise<never>(() => undefined)
+        }).catch(failed)
+      })
     },
     async alone(task) {
       if (!navigator.locks) {
