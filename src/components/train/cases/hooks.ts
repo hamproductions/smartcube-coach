@@ -80,8 +80,8 @@ export function useCaseLibrary(set: CaseSet | undefined) {
   }, [])
 
   const saveAttempt = useCallback(async (attempt: TrainerAttempt) => {
-    await repositories.attempts.put(attempt)
-    setAttempts((current) => [...current, attempt])
+    const saved = await repositories.attempts.put(attempt)
+    setAttempts((current) => [...current, saved])
   }, [])
 
   return { algorithms, attempts, loaded, building, error, saveAlgorithms, saveAttempt }
