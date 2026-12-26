@@ -3,7 +3,7 @@
 Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
 
 ## First next action
-Wait for the owner's answers: run the side by side comparison with the screen free for about 10 minutes, or skip it; and whether to fix the case averages. Do not start `prototypes/phone/suite.sh` unattended again: it waited more than 4 hours in total and the Mac was never idle long enough. The recommendation in section 5 of `docs/research/phone-app-2026-12-26.md` is provisional until then.
+The owner tests the shell on the iPhone 12 mini with the GAN i4, steps in `prototypes/phone/README.md`. Then finish section 5 of `docs/research/phone-app-2026-12-26.md`. The side by side run of shell and Expo is dropped unless the phone test misses the targets: the Mac was never idle long enough. Fixing the case averages waits for the owner's approval.
 
 ## State
 | Item | State |

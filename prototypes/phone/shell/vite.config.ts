@@ -10,8 +10,8 @@ export default defineConfig(({ mode }) => ({
   base: './',
   publicDir: false,
   plugins: [
-    { name: 'measuring-squares', enforce: 'pre', transform: (code, id) => id.endsWith('/cube/CubeRenderer.ts') ? instrument(code, 'web') : undefined },
-    { name: 'no-waiting', enforce: 'pre', transform: (code, id) => mode === 'instant' && id.endsWith('/cubedex/moveTracker.ts') ? code.replace('SLICE_PAIR_WINDOW_MS = 100', 'SLICE_PAIR_WINDOW_MS = 0') : undefined },
+    { name: 'measuring-squares', enforce: 'pre', transform: (code, id) => mode !== 'phone' && id.endsWith('/cube/CubeRenderer.ts') ? instrument(code, 'web') : undefined },
+    { name: 'no-waiting', enforce: 'pre', transform: (code, id) => ['instant', 'phone'].includes(mode) && id.endsWith('/cubedex/moveTracker.ts') ? code.replace('SLICE_PAIR_WINDOW_MS = 100', 'SLICE_PAIR_WINDOW_MS = 0') : undefined },
     react()
   ],
   css: { postcss: repository },

@@ -2,21 +2,28 @@ import { BleClient } from '@capacitor-community/bluetooth-le'
 import type { CubeLink } from './link'
 
 const SCAN_MS = 8000
+const ADDRESS_BYTES = 9
 
 export const bleClientLink: CubeLink = {
   async find(options) {
     await BleClient.initialize({ androidNeverForLocation: true })
     const prefixes = (options.filters ?? []).flatMap((filter) => filter.namePrefix ?? filter.name ?? [])
     return new Promise((resolve, reject) => {
-      const giveUp = setTimeout(() => { void BleClient.stopLEScan(); reject(new DOMException('No cube found. Turn a side to wake it up.', 'NotFoundError')) }, SCAN_MS)
-      void BleClient.requestLEScan({ allowDuplicates: true }, (result) => {
-        const name = result.localName ?? result.device.name ?? ''
-        if (!prefixes.some((prefix) => name.startsWith(prefix))) return
-        const manufacturerData = Object.entries(result.manufacturerData ?? {}).map(([id, value]): [number, DataView] => [Number(id), value])
-        if (!manufacturerData.length) return
+      let seen: Awaited<ReturnType<CubeLink['find']>> | undefined
+      const finish = async () => {
         clearTimeout(giveUp)
-        void BleClient.stopLEScan().then(() => resolve({ id: result.device.deviceId, name, manufacturerData: new Map(manufacturerData) }))
-      }).catch(reject)
+        await BleClient.stopLEScan().catch(() => undefined)
+        if (seen) resolve(seen)
+        else reject(new DOMException('No cube found. Turn a side to wake it up.', 'NotFoundError'))
+      }
+      const giveUp = setTimeout(() => void finish(), SCAN_MS)
+      BleClient.requestLEScan({ allowDuplicates: true }, (result) => {
+        const name = result.localName ?? result.device.name ?? ''
+        if (!prefixes.some((prefix) => name.startsWith(prefix)) || (seen && seen.id !== result.device.deviceId)) return
+        seen ??= { id: result.device.deviceId, name, manufacturerData: new Map() }
+        for (const [id, value] of Object.entries(result.manufacturerData ?? {})) seen.manufacturerData!.set(Number(id), new DataView(value.buffer.slice(value.byteOffset, value.byteOffset + value.byteLength)))
+        if ([...seen.manufacturerData!.values()].some((value) => value.byteLength >= ADDRESS_BYTES)) void finish()
+      }).catch((error) => { clearTimeout(giveUp); reject(error) })
     })
   },
   open: (id, onDrop) => BleClient.connect(id, onDrop),

@@ -26,3 +26,15 @@ python3 prototypes/phone/measure.py prototypes/phone/shell/apps/minimal.app shel
 `suite.sh` runs everything: calibration, 30 s at normal speed, the whole stream at double speed and five cold starts for each build. It skips finished results. The test windows come to the front, so `when-idle.sh` starts each part only after 2 minutes without keyboard or mouse. `chrome.sh <page> <label> [speed] [seconds]` times a page in headless Chrome and needs no window.
 
 `guard.sh` refuses a build below 10 GB of free disk or above 4 GB of swap in use. The builds are the iPhone code compiled for the Mac (Mac Catalyst), signed locally. No Apple account and no EAS.
+
+## Test on an iPhone with a real cube
+
+`shell/build-iphone.sh` prepares the whole app with the phone's Bluetooth and compiles it for iPhone without signing (page `phone`: no measuring squares, turns drawn at once, so an M turn shows as two turns). Then in Xcode:
+
+1. Open `shell/ios/App/App.xcworkspace`, select the target App, Signing & Capabilities, and choose the personal team. If the bundle identifier is refused, add a suffix.
+2. Connect the iPhone by cable, trust the Mac, and select the phone at the top.
+3. Press Run. On the first run, turn on Developer Mode in Settings, Privacy & Security, restart, and run again.
+4. If the phone refuses to open the app: Settings, General, VPN & Device Management, trust the account.
+5. In the app press Connect cube, allow Bluetooth, and turn a side.
+
+Look for: connects without asking for an address, turns follow the hand, time from tapping the icon to a usable screen. With a free account the app runs for 7 days. It keeps its own empty history and does not touch the website's.
