@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
-import { AccountPanel } from 'personal-entry'
+import { SyncPanel } from '../../personal/SyncPanel'
 import { schemeFor, type StickerColor } from '../ui/LastLayerDiagram'
 import { resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
 import { bluetoothSource } from '../../device/sources'
@@ -162,7 +162,7 @@ export function SettingsHub() {
         </div>
       </Section>
 
-      {AccountPanel && <AccountPanel />}
+      <SyncPanel />
 
       <Section id="data" title="Data">
         <div className={group}>

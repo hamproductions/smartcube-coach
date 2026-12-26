@@ -1,12 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { openPersonal } from 'personal-entry'
+import { openPersonal } from './personal/sync'
 import App from './App'
 
 const root = document.getElementById('root')!
 
-void openPersonal(root).then((replaced) => {
-  if (replaced) return
+void openPersonal().then((isLeaving) => {
+  if (isLeaving) return
   createRoot(root).render(
     <StrictMode>
       <App />

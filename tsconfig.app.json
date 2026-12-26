@@ -29,9 +29,6 @@
     "paths": {
       "styled-system/*": [
         "./styled-system/*"
-      ],
-      "personal-entry": [
-        "./src/personal/none.ts"
       ]
     }
   },
