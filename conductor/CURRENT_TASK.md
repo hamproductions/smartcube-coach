@@ -3,7 +3,7 @@
 Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
 
 ## First next action
-Read the results in `prototypes/phone/results/` and finish section 4 and 5 of `docs/research/phone-app-2026-12-26.md`. Runs start only when nobody has used the Mac for 2 minutes, because the test windows come to the front. `prototypes/phone/suite.sh` skips finished runs, so it can simply be started again.
+Wait for the owner's answers: run the side by side comparison with the screen free for about 10 minutes, or skip it; and whether to fix the case averages. Do not start `prototypes/phone/suite.sh` unattended again: it waited more than 4 hours in total and the Mac was never idle long enough. The recommendation in section 5 of `docs/research/phone-app-2026-12-26.md` is provisional until then.
 
 ## State
 | Item | State |
@@ -12,13 +12,14 @@ Read the results in `prototypes/phone/results/` and finish section 4 and 5 of `d
 | Targets, constraints, options | Done: sections 1 to 3 of the research note |
 | Web shell prototype (test page, whole app, whole app without the wait) | Builds and runs |
 | Expo prototype | Builds and runs without EAS and without an Apple account |
-| Measurements | Waiting for an idle Mac |
-| Baseline in Chrome | Waiting for a free browser session (`chrome.sh`) |
+| Measurements of the phone builds | Short trials only, no valid comparison |
+| Baseline in Chrome | Done: five runs in `prototypes/phone/results/` |
 
 ## Found on the way, not fixed here
 - Every turn during a solve is held for up to 100 ms before it is drawn (`src/device/cubedex/moveTracker.ts`).
 - Reconnecting after a drop is not connected to anything (`src/device/reconnect.ts`).
 - The acubemy import leaves out 409 solves by session name, and rotation data.
+- Case averages can use the wrong attempts after a page reload: `caseAverages` (`src/domain/training.ts`) and `caseRunning` (`src/components/train/cases/ReviewTable.tsx`) order attempts by `endedAt`, which is `performance.now()` and restarts on every load. Order by `recordedAt`; attempts from before 2026-11-20 may lack it and need a fallback.
 
 ## Next after this, from before
 Summer variation, sheets and maps for ZBLS and ZBLL, newer solves. All three wait for the owner's order.

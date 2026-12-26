@@ -1,0 +1,19 @@
+{
+ "label": "chrome-real-normal",
+ "speed": 1.0,
+ "turnsSent": 441,
+ "turnsShown": 441,
+ "packetToDrawnFrameMs": {
+  "median": 104.7,
+  "p95": 118.6,
+  "max": 122.0,
+  "count": 441
+ },
+ "frameGapMs": {
+  "median": 16.7,
+  "p95": 16.7,
+  "max": 16.8,
+  "count": 3748
+ },
+ "gapsOver50ms": 0
+}

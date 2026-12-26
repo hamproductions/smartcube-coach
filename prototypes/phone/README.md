@@ -12,7 +12,7 @@ The packets come from a library capture of a GAN i4. The last turn of each round
 
 ## How a turn is timed
 
-The app plays the packets with their recorded timing. A small square in the scene shows how many turns have been drawn as a grey level. The app photographs that square in its own view every 4 ms with UIKit's `drawHierarchy`, which includes web content and needs no permission. The time from handing over the packet to the first photo with the new grey level is the number. A second square flips on every frame and gives the frame times.
+The app plays the packets with their recorded timing. A small square in the scene shows how many turns have been drawn as a grey level. The app photographs that square every 4 ms, in one of two ways: `view` (UIKit's `drawHierarchy`) sees web content and is used for the shell, `window` (the app's own window) sees native GPU layers and is used for Expo. `BENCH_CALIBRATE=1` compares the two on a plain blinking square. The `window` camera and the calibration have not produced a valid run yet. The time from handing over the packet to the first photo with the new grey level is the number. A second square flips on every frame and gives the frame times.
 
 ## Run
 
@@ -22,5 +22,7 @@ bun prototypes/phone/shared/makeStream.ts
 ~/.awesome-agent/meta/heavy prototypes/phone/guard.sh prototypes/phone/expo/build-mac.sh
 python3 prototypes/phone/measure.py prototypes/phone/shell/apps/minimal.app shell-minimal 1 40
 ```
+
+`suite.sh` runs everything: calibration, 30 s at normal speed, the whole stream at double speed and five cold starts for each build. It skips finished results. The test windows come to the front, so `when-idle.sh` starts each part only after 2 minutes without keyboard or mouse. `chrome.sh <page> <label> [speed] [seconds]` times a page in headless Chrome and needs no window.
 
 `guard.sh` refuses a build below 10 GB of free disk or above 4 GB of swap in use. The builds are the iPhone code compiled for the Mac (Mac Catalyst), signed locally. No Apple account and no EAS.
