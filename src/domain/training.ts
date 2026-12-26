@@ -2,9 +2,9 @@ import { Alg } from 'cubing/alg'
 import { heldSetup } from './heldSetup'
 import { puzzles } from 'cubing/puzzles'
 import { catalogueCases, toAlgorithmRecord } from './algorithmCatalogue'
-import type { AlgorithmRecord, SolveRecord, TrainerAttempt } from './models'
+import type { AlgorithmRecord, TrainerAttempt } from './models'
 import { createId } from './ids'
-import { averageOf } from './statistics'
+import { averageOfTimes, oldestFirst } from './statistics'
 import { reorientToSolvedCenters } from './lastLayer'
 import { stuckEdgeRecords } from './f2lStuckEdge'
 
@@ -291,13 +291,13 @@ export function learningBadgeClass(record: AlgorithmRecord): 'learned' | 'learni
 
 export function caseTrainingStats(
   cases: AlgorithmRecord[],
-  attempts: Array<Pick<TrainerAttempt, 'caseId' | 'outcome' | 'totalMs' | 'endedAt'>>
+  attempts: Array<Pick<TrainerAttempt, 'caseId' | 'outcome' | 'totalMs' | 'endedAt' | 'recordedAt'>>
 ) {
   return cases.map((record) => {
     const caseAttempts = attempts.filter((attempt) => attempt.caseId === record.id)
     const timed = caseAttempts.filter((attempt) => Number.isFinite(attempt.totalMs) && attempt.totalMs >= 0)
     const durations = timed.map((attempt) => attempt.totalMs)
-    const recent = [...timed].sort((left, right) => right.endedAt - left.endedAt).slice(0, 5).map((attempt) => attempt.totalMs)
+    const recent = oldestFirst(timed).slice(-5).map((attempt) => attempt.totalMs)
     const successes = caseAttempts.filter((attempt) => attempt.outcome === 'success').length
     const average = (values: number[]) => values.length ? Math.round(values.reduce((total, value) => total + value, 0) / values.length) : undefined
     return {
@@ -343,12 +343,11 @@ export type CaseAverages = {
 }
 
 export function caseAverages(attempts: TrainerAttempt[], caseId: string): CaseAverages {
-  const timedSolves = attempts
-    .filter((attempt) => attempt.caseId === caseId && attempt.outcome === 'success')
-    .map((attempt) => ({ startedAt: attempt.startedAt, endedAt: attempt.endedAt, penalty: 'none' as const })) as unknown as SolveRecord[]
+  const times = oldestFirst(attempts.filter((attempt) => attempt.caseId === caseId && attempt.outcome === 'success'))
+    .map((attempt) => attempt.endedAt - attempt.startedAt)
   return {
-    ao5: averageOf(timedSolves, 5),
-    ao12: averageOf(timedSolves, 12)
+    ao5: averageOfTimes(times.slice(-5), 5),
+    ao12: averageOfTimes(times.slice(-12), 12)
   }
 }
 
@@ -405,7 +404,7 @@ export async function deriveTwoSidedRecognitionView(setup: string): Promise<TwoS
 
 export function caseStats(attempts: TrainerAttempt[], caseId: string): CaseStats {
   const forCase = attempts.filter((attempt) => attempt.caseId === caseId)
-  const successes = forCase.filter((attempt) => attempt.outcome === 'success')
+  const successes = oldestFirst(forCase.filter((attempt) => attempt.outcome === 'success'))
   const times = successes.map((attempt) => attempt.totalMs)
   const recent = times.slice(-5)
   const ao5 = recent.length === 5

@@ -106,9 +106,9 @@ export function useF2lDrill({ selection, order, failedFirst, hold }: { selection
   const persist = useCallback(async (result: DrillResult) => {
     const attempt = drillAttempt(result)
     const updated = updateMastery(result.record, result.outcome === 'success', result.totalMs)
-    await repositories.attempts.put(attempt)
+    const saved = await repositories.attempts.put(attempt)
     await repositories.algorithms.put(updated)
-    setAttempts((current) => [...current, attempt])
+    setAttempts((current) => [...current, saved])
     setRecords((current) => current.map((record) => record.id === updated.id ? updated : record))
   }, [])
 

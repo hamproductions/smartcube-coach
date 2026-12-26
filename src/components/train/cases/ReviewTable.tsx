@@ -1,6 +1,7 @@
 import { css, cx } from 'styled-system/css'
 import { DASH } from '../../ui/Page'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
+import { oldestFirst } from '../../../domain/statistics'
 import { CaseTag } from '../../ui/CaseTag'
 import { seconds } from './hooks'
 import { card, mono } from './ui'
@@ -12,7 +13,7 @@ const best = (values: Array<number | undefined>) => {
 
 export function caseRunning(attempts: TrainerAttempt[], caseId: string) {
   const tries = attempts.filter((attempt) => attempt.caseId === caseId)
-  const solved = tries.filter((attempt) => attempt.outcome === 'success').sort((left, right) => left.endedAt - right.endedAt)
+  const solved = oldestFirst(tries.filter((attempt) => attempt.outcome === 'success'))
   const recent = solved.slice(-5).map((attempt) => attempt.totalMs)
   return {
     tries: tries.length,

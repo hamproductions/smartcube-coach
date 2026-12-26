@@ -90,10 +90,18 @@ export function inSession(solves: SolveRecord[], sessionId: string) {
   return solves.filter((solve) => solve.sessionId === sessionId)
 }
 
+/** `endedAt` of an attempt counts from the page load, so only `recordedAt` orders attempts across reloads. Attempts saved before it existed come first. */
+export function oldestFirst<T extends Pick<TrainerAttempt, 'recordedAt' | 'endedAt'>>(attempts: T[]): T[] {
+  return [...attempts].sort((left, right) => (left.recordedAt ?? 0) - (right.recordedAt ?? 0) || left.endedAt - right.endedAt)
+}
+
 export function averageOf(solves: SolveRecord[], count: number) {
   const window = [...solves].sort((left, right) => right.endedAt - left.endedAt).slice(0, count)
-  if (window.length < count) return undefined
-  const times = window.map((solve) => effectiveSolveMs(solve))
+  return averageOfTimes(window.map((solve) => effectiveSolveMs(solve)), count)
+}
+
+export function averageOfTimes(times: Array<number | undefined>, count: number) {
+  if (times.length < count) return undefined
   const dnfs = times.filter((time) => time === undefined).length
   const finished = times.filter((time): time is number => time !== undefined)
   if (count < 5) return dnfs ? undefined : mean(finished)
