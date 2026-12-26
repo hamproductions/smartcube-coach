@@ -15,6 +15,11 @@ const STYLE = `
 .ps .main{background:light-dark(#101114,#f5f6f8);color:light-dark(#fff,#101114);border-color:transparent}
 .ps :focus-visible{outline:3px solid currentColor;outline-offset:3px}.ps button:disabled{opacity:.5;cursor:not-allowed}`
 
+const NOTE_STYLE = `
+.ps-note{position:fixed;z-index:2147483647;left:50%;translate:-50% 0;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px;box-sizing:border-box;max-width:calc(100vw - 32px);padding:10px 16px;border-radius:10px;background:#101114;color:#fff;box-shadow:0 0 0 1px #ffffff40;font:500 15px/1.4 system-ui,sans-serif}
+.ps-note button{font:inherit;font-weight:700;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:#fff;color:#101114;cursor:pointer}.ps-note button:focus-visible{outline:3px solid #fff;outline-offset:2px}`
+const FIRST_MOMENT = 1_500
+
 function show(title: string, text: string, actions: Action[] = []) {
   const page = document.createElement('main')
   page.className = 'ps'
@@ -110,11 +115,7 @@ export function isSent(sync: Sync) {
   return phase === 'idle' && waiting === 0 && refused === 0
 }
 
-function showBring({ app, name, publicUrl, home, publicCannotSend }: AccountApp, sync: Sync) {
-  if (publicCannotSend) {
-    show(`Your own ${name}`, `Nothing is saved in your account yet. What you do here from now on is on every device where you sign in. Progress from the public copy cannot be brought over yet. It stays there and can be added later.`, [{ label: `Open ${name}`, main: true, href: home }])
-    return
-  }
+function showBring({ app, name, publicUrl, home }: AccountApp, sync: Sync) {
   const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/json,.json' })
   let sent = false
   const done = () => show('Your progress is here', `${sent ? 'It is on this device and in your account.' : 'It is on this device. It has not reached your account yet and goes there by itself when the app is open and connected.'} The public copy still has everything too.`, [{ label: `Open ${name}`, main: true, href: home }])
@@ -131,39 +132,67 @@ function showBring({ app, name, publicUrl, home, publicCannotSend }: AccountApp,
   input.onchange = () => { void input.files?.[0]?.text().then((text) => save(JSON.parse(text) as Json)).then(done, fail) }
 }
 
-async function firstDownload(name: string, sync: Sync) {
-  await new Promise<void>((resolve) => {
+/** One small line over the running app. It leaves by itself, or stays while it offers something. */
+export function showNote(text: string, action?: { label: string; run: () => void }) {
+  document.querySelector('.ps-note')?.remove()
+  const note = document.createElement('div')
+  note.className = 'ps-note'
+  note.setAttribute('role', 'status')
+  const style = document.createElement('style')
+  style.textContent = NOTE_STYLE
+  note.append(style, text)
+  if (action) {
+    const button = document.createElement('button')
+    button.textContent = action.label
+    button.addEventListener('click', action.run)
+    note.append(button)
+  }
+  document.body.append(note)
+  setTimeout(() => note.remove(), action ? 30_000 : 6_000)
+}
+
+/**
+ * Opens the app without any page in front of it. A new device gets a moment for its first download, so that a quick one is simply there.
+ * A slow one goes on behind the running app: what the app only reads at its start is shown by loading the page again, if nobody has touched it yet.
+ */
+export async function openAtOnce(sync: Sync, start: () => unknown = () => sync.start()) {
+  let isHere = true
+  await sync.open(async () => {
     const waiting = new AbortController()
-    const page = show(`Getting your ${name} progress`, '', [{ label: 'Open without waiting', run: () => finish() }])
-    const report = () => {
-      const status = sync.getStatus()
-      page.say(status.phase === 'idle' ? 'Connecting to your account' : status.phase === 'offline' ? 'Not connected. It tries again by itself' : describeSync(status))
-    }
-    const stop = sync.subscribe(report)
-    const finish = () => {
-      waiting.abort()
-      stop()
-      page.close()
-      resolve()
-    }
-    report()
-    void sync.firstSync(waiting.signal).then((isHere) => { if (isHere) finish() })
+    const enough = setTimeout(() => waiting.abort(), FIRST_MOMENT)
+    isHere = await Promise.race([
+      sync.firstSync(waiting.signal),
+      new Promise<false>((resolve) => waiting.signal.addEventListener('abort', () => resolve(false)))
+    ])
+    clearTimeout(enough)
+  })
+  start()
+  if (isHere) return
+  let isTouched = false
+  const touched = () => { isTouched = true }
+  for (const kind of ['pointerdown', 'keydown']) window.addEventListener(kind, touched, { once: true, capture: true })
+  const stop = sync.subscribe(() => {
+    const { phase, staged } = sync.getStatus()
+    if (phase !== 'idle') return
+    stop()
+    if (!staged) return
+    if (isTouched) showNote('Your progress is here', { label: 'Show it', run: () => window.location.reload() })
+    else window.location.reload()
   })
 }
 
 /** Everything an app needs for its signed-in copy. `open` answers true when the app itself must not start. */
 export function createAccount(options: AccountApp) {
-  const { app, name, collections } = options
-  const sync = createSync({ collections, platform: browserPlatform(app), backup: async () => download(await readAll(app, collections)) })
+  const sync = createSync({ collections: options.collections, platform: browserPlatform(options.app) })
   return {
     sync,
     async open() {
-      await sync.open(() => firstDownload(name, sync))
-      if (new URLSearchParams(window.location.search).has('bring')) {
+      if (new URLSearchParams(window.location.search).has('add') && !options.publicCannotSend) {
+        await sync.open()
         showBring(options, sync)
         return true
       }
-      sync.start()
+      await openAtOnce(sync)
       return false
     }
   }

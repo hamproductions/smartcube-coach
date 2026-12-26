@@ -4,7 +4,6 @@ import { createSync, type Json } from '../personal-sync'
 import { announceSolveUpdated } from '../device/recordCapture'
 import { onRecordChange } from '../storage/changes'
 import { repositories } from '../storage/database'
-import { downloadBackup, exportAllData } from '../storage/transfer'
 import { parseRoute } from '../app/route'
 import { isSent } from '../personal-sync/pages'
 import { collections, fromBackup, isSyncedSetting } from './collections'
@@ -15,7 +14,6 @@ export const PUBLIC_COPY = import.meta.env.VITE_PUBLIC_COPY ?? 'https://hamprodu
 export const sync = createSync({
   collections,
   platform: browserPlatform(APP),
-  backup: async () => downloadBackup(await exportAllData()),
   onApplied: (collection, ids) => {
     if (collection === 'solves') void showNewer(ids).catch(() => undefined)
   }

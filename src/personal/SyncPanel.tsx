@@ -30,7 +30,7 @@ export function SyncPanel() {
             ? <a className={primaryButton} href={`/auth/login?to=${encodeURIComponent(window.location.pathname)}`}>Sign in again</a>
             : <button type="button" className={secondaryButton} disabled={busy} onClick={syncNow}>Sync now</button>}
           {status.staged > 0 && <button type="button" className={secondaryButton} onClick={() => window.location.reload()}>Load newer settings</button>}
-          <a className={secondaryButton} href={`${import.meta.env.BASE_URL}?bring=1`}>Bring progress from the public copy</a>
+          <a className={secondaryButton} href={`${import.meta.env.BASE_URL}?add=1`}>Bring progress from the public copy</a>
           <a className={secondaryButton} href="/account/">Devices and data</a>
         </div>
       </div>
