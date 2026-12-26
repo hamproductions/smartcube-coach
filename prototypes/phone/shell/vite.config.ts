@@ -15,6 +15,6 @@ export default defineConfig(({ mode }) => ({
     react()
   ],
   css: { postcss: repository },
-  resolve: { alias: { 'styled-system': join(repository, 'styled-system/') } },
+  resolve: { alias: { 'styled-system': join(repository, 'styled-system/'), 'personal-entry': join(repository, 'src/personal/none.ts') } },
   build: { outDir: `dist/${mode}`, emptyOutDir: true, modulePreload: false, target: 'es2022', rollupOptions: { input: join(import.meta.dirname, `${mode}.html`) } }
 }))
