@@ -225,8 +225,20 @@ export async function clearDatabase() {
   await deleteDB(databaseName)
 }
 
-/** Changes only the penalty. The page that asks may show an older copy of the solve. */
-export async function setPenalty(id: string, penalty: SolveRecord['penalty']) {
-  const solve = await repositories.solves.get(id)
-  if (solve) await repositories.solves.put({ ...solve, penalty })
+/**
+ * Changes a solve as it is stored now. A page or a long analysis may hold an older copy, and another device may have
+ * changed or deleted the solve since. Answers undefined, and writes nothing, when the solve is gone or `change` declines.
+ */
+export async function updateSolve(id: string, change: (current: SolveRecord) => SolveRecord | undefined) {
+  const transaction = (await getDatabase()).transaction('solves', 'readwrite')
+  const current = await transaction.store.get(id)
+  const next = current && change(current)
+  if (next) void transaction.store.put(next)
+  await transaction.done
+  if (!next) return undefined
+  solveCache.put([next])
+  reportChange('solves', id, false)
+  return next
 }
+
+export const setPenalty = (id: string, penalty: SolveRecord['penalty']) => updateSolve(id, (current) => ({ ...current, penalty }))

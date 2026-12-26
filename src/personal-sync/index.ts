@@ -50,6 +50,8 @@ export function createSync({ collections, platform, backup, onApplied }: SyncOpt
   let failures = 0
   let started = false
   let running: Promise<void> | undefined
+  let next: Promise<void> | undefined
+  let wanted = { everything: false, urgent: false }
   let marks = Promise.resolve()
 
   const show = (next: Partial<Status>) => {
@@ -256,13 +258,25 @@ export function createSync({ collections, platform, backup, onApplied }: SyncOpt
     })
   }
 
-  async function syncNow(everything: boolean, urgent: boolean): Promise<void> {
-    if (running) {
-      await running
-      if (!everything) return schedule(SOON)
-    }
-    running ??= run(everything, urgent).finally(() => { running = undefined })
+  function begin(): Promise<void> {
+    next = undefined
+    if (running) return running
+    const { everything, urgent } = wanted
+    wanted = { everything: false, urgent: false }
+    running = run(everything, urgent).finally(() => { running = undefined })
     return running
+  }
+
+  /** A request that asks for more than the sync that is already running gets a second one right after it. */
+  async function syncNow(everything: boolean, urgent: boolean): Promise<void> {
+    if (running && !everything && !urgent) {
+      await running
+      return schedule(SOON)
+    }
+    wanted = { everything: wanted.everything || everything, urgent: wanted.urgent || urgent }
+    if (!running) return begin()
+    next ??= running.then(begin)
+    return next
   }
 
   return {

@@ -4,7 +4,7 @@ import { defaultAlgorithms } from '../domain/training'
 import { suggestReconstructionCompletions } from '../domain/reconstruction'
 import { solveGuidedPosition } from '../domain/guidedSolve'
 import { attachReconstruction } from '../domain/attachReconstruction'
-import { repositories } from '../storage/database'
+import { repositories, updateSolve } from '../storage/database'
 import type { RecoStage } from '../integrations/reco'
 import { ANALYSIS_VERSION, type AlgorithmRecord, type StageRecord } from '../domain/models'
 import { CubePlayback } from './CubePlayback'
@@ -149,7 +149,11 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
         setAttachStatus(result.reason)
         return
       }
-      await repositories.solves.put(result.solve)
+      const typed = Object.fromEntries(Object.entries(result.solve).filter(([key, value]) => value !== record[key as keyof typeof record]))
+      if (!await updateSolve(solveId, (current) => ({ ...current, ...typed }))) {
+        setAttachStatus('This solve was deleted in the meantime.')
+        return
+      }
       await Promise.all(result.stages.map((stage) => repositories.stages.put(stage)))
       setScramble(result.solve.scramble)
       setText(automaticLines(result.solve.moves, result.stages))

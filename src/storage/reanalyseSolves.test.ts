@@ -45,6 +45,20 @@ describe('reanalyseStoredSolves', () => {
     expect((await repositories.solves.get('solve-1'))?.analysisVersion).toBe(ANALYSIS_VERSION)
   }, 60_000)
 
+  it('keeps what another device changed or deleted while the analysis ran', async () => {
+    await repositories.solves.put(solve({ id: 'changed' }))
+    await repositories.solves.put(solve({ id: 'deleted' }))
+    const analysis = reanalyseStoredSolves()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect((await repositories.solves.get('changed'))?.analysisVersion).toBe('1')
+    await repositories.solves.put(solve({ id: 'changed', penalty: 'dnf', comment: 'from the phone' }))
+    await repositories.solves.remove('deleted')
+    await analysis
+    expect(await repositories.solves.get('changed')).toMatchObject({ penalty: 'dnf', comment: 'from the phone', analysisVersion: ANALYSIS_VERSION })
+    expect(await repositories.solves.get('deleted')).toBeUndefined()
+    expect(await repositories.stages.forSolve('deleted')).toEqual([])
+  }, 60_000)
+
   it('keeps the timing that was actually measured', async () => {
     await repositories.solves.put(solve())
     const stages = await segmentCfop(reco.scramble, reco.moves.map((move, index) => ({ move, timestamp: index })), 'solve-1')

@@ -56,7 +56,8 @@ export async function settle(store: SyncStore, collections: Record<string, Colle
       outcome = 'same'
       return undefined
     }
-    if (current !== undefined && currentHash !== known?.hash) {
+    const isNewer = known?.restored === true && known.version > ageOf(staged)
+    if (current !== undefined && (isNewer || currentHash !== known?.hash)) {
       outcome = 'unsent'
       return undefined
     }

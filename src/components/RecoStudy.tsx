@@ -40,7 +40,7 @@ export function RecoStudy() {
     try {
       const sourceUrl = normalizeRecoUrl(url)
       const solveId = sourceUrl.split('/').at(-1)
-      const staticHost = location.hostname.endsWith('github.io')
+      const staticHost = Boolean(import.meta.env.VITE_PERSONAL) || location.hostname.endsWith('github.io')
       if (staticHost && solveId !== '13444') {
         throw new Error('GitHub Pages cannot run the reco.nz importer. Use the included solve 13444 here, or run the Bun server locally for arbitrary public URLs.')
       }

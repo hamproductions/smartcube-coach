@@ -118,7 +118,8 @@ export async function pushQueue(store: SyncStore, collections: Collections, ask:
   const placeOf = (key: string) => order.indexOf(splitKey(key)[0])
   const isEarly = async (key: string) => {
     const every = urgent ? undefined : collections[splitKey(key)[0]].every
-    return every !== undefined && now - ((await store.get<Known>('known', key))?.sentAt ?? 0) < every
+    const known = every === undefined ? undefined : await store.get<Known>('known', key)
+    return every !== undefined && known !== undefined && !known.restored && now - (known.sentAt ?? 0) < every
   }
   let done = 0
   for (let round = 0; round < 6; round++) {

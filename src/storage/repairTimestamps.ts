@@ -1,4 +1,4 @@
-import { repositories } from './database'
+import { repositories, updateSolve } from './database'
 import type { SolveRecord } from '../domain/models'
 
 // Solves captured before the wall-clock fix stored the cube's monotonic timestamps, so they
@@ -44,6 +44,6 @@ export async function repairSolveTimestamps(now = Date.now()) {
     return record
   })
 
-  await Promise.all(repaired.map((solve) => repositories.solves.put(solve)))
+  await Promise.all(repaired.map(({ id, startedAt, endedAt }) => updateSolve(id, (current) => ({ ...current, startedAt, endedAt }))))
   return repaired.length
 }
