@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react'
 import { css } from 'styled-system/css'
 import { Section, card, primaryButton, secondaryButton } from '../components/ui/Page'
-import { sync } from './sync'
+import { accountPage, direct, sync } from './sync'
 import { sayPhase, sayWhen } from './words'
 
 const row = css({ display: 'flex', gap: '2', flexWrap: 'wrap' })
@@ -9,6 +9,13 @@ const row = css({ display: 'flex', gap: '2', flexWrap: 'wrap' })
 export function SyncPanel() {
   const status = useSyncExternalStore(sync.subscribe, sync.getStatus)
   const [busy, setBusy] = useState(false)
+  if (direct && !direct.isConnected()) {
+    return (
+      <Section id="account" title="Sync with my account" description="Keeps this browser the same as your other devices on personal.ham-san.net. Only the owner can sign in there.">
+        <div className={card}><button type="button" className={secondaryButton} onClick={() => void direct?.connect()}>Connect</button></div>
+      </Section>
+    )
+  }
   const healthy = !['offline', 'signed-out', 'full', 'failed'].includes(status.phase)
   const syncNow = () => {
     setBusy(true)
@@ -30,8 +37,7 @@ export function SyncPanel() {
             ? <a className={primaryButton} href={`/auth/login?to=${encodeURIComponent(window.location.pathname)}`}>Sign in again</a>
             : <button type="button" className={secondaryButton} disabled={busy} onClick={syncNow}>Sync now</button>}
           {status.staged > 0 && <button type="button" className={secondaryButton} onClick={() => window.location.reload()}>Load newer settings</button>}
-          <a className={secondaryButton} href={`${import.meta.env.BASE_URL}?add=1`}>Bring progress from the public copy</a>
-          <a className={secondaryButton} href="/account/">Devices and data</a>
+          <a className={secondaryButton} href={accountPage}>Devices and data</a>
         </div>
       </div>
     </Section>

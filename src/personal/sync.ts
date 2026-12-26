@@ -1,22 +1,37 @@
 import type { SmartCubeCoachBackup } from '../domain/models'
-import { browserPlatform } from '../personal-sync/browser'
-import { createSync, type Json } from '../personal-sync'
+import type { Json } from '../personal-sync'
+import { createDirect } from '../personal-sync/direct'
 import { announceSolveUpdated } from '../device/recordCapture'
 import { onRecordChange } from '../storage/changes'
 import { repositories } from '../storage/database'
 import { parseRoute } from '../app/route'
-import { isSent } from '../personal-sync/pages'
+import { createAccount, isSent } from '../personal-sync/pages'
 import { collections, fromBackup, isSyncedSetting } from './collections'
 
-export const APP = 'smartcube-coach'
-export const PUBLIC_COPY = import.meta.env.VITE_PUBLIC_COPY ?? 'https://hamproductions.github.io/smartcube-coach/'
+const APP = 'smartcube-coach'
+const ACCOUNT = import.meta.env.VITE_PERSONAL_ORIGIN ?? 'https://personal.ham-san.net'
 
-export const sync = createSync({
+const onApplied = (collection: string, ids: string[]) => {
+  if (collection === 'solves') void showNewer(ids).catch(() => undefined)
+}
+
+/** The public page syncs with a token of its own. The copy on the owner's server is signed in already. */
+export const direct = import.meta.env.VITE_PERSONAL ? undefined : createDirect({
+  app: APP,
+  publicUrl: import.meta.env.VITE_PUBLIC_COPY ?? 'https://hamproductions.github.io/smartcube-coach/',
+  server: ACCOUNT,
   collections,
-  platform: browserPlatform(APP),
-  onApplied: (collection, ids) => {
-    if (collection === 'solves') void showNewer(ids).catch(() => undefined)
-  }
+  onApplied
+})
+const account = direct ?? createAccount({ app: APP, collections, onApplied })
+
+export const sync = account.sync
+export const accountPage = `${direct ? ACCOUNT : ''}/account/`
+
+/** Runs before the app reads anything. Answers true when the browser leaves to connect. */
+export const openPersonal = () => account.open(() => {
+  followChanges()
+  sync.start()
 })
 
 /** Lists read everything again on one notice, so a large download sends only one. An open solve gets its own. */
@@ -28,7 +43,7 @@ async function showNewer(ids: string[]) {
 
 const PLAIN = new Set(['attempts', 'sessions', 'algorithms', 'studies', 'revisions'])
 
-export function followChanges() {
+function followChanges() {
   onRecordChange((store, id, removed) => {
     const report = removed ? sync.removed : sync.touch
     if (store === 'solves') {

@@ -13,9 +13,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      'styled-system': join(import.meta.dirname, './styled-system/'),
-      // VITE_PERSONAL builds the signed-in copy with synced data. Every other build has no account.
-      'personal-entry': join(import.meta.dirname, process.env.VITE_PERSONAL ? './src/personal/open.tsx' : './src/personal/none.ts')
+      'styled-system': join(import.meta.dirname, './styled-system/')
     }
   },
   server: {
