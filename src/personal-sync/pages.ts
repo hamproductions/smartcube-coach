@@ -112,7 +112,7 @@ function showBring({ app, name, publicUrl, home }: AccountApp, sync: Sync) {
   }
   const fail = (error: unknown) => page.say(reasonOf(error))
   const page = show('Bring your progress', `Your progress so far is in the public copy of ${name}, in this browser. It opens in a new window, saves a backup file and sends everything here. Nothing is deleted there.`, [
-    { label: 'Open the public copy', main: true, run: () => { requestHandover(app, publicUrl, save).then(done, fail); page.say('Waiting for the other window', true) } },
+    { label: 'Open the public copy', main: true, run: () => { requestHandover(app, publicUrl, save).then(done, fail); page.say('Waiting for the other window. If it shows the app instead of a question, close it and press the button again', true) } },
     { label: 'Use a backup file', run: () => input.click() }
   ])
   input.onchange = () => { void input.files?.[0]?.text().then((text) => save(JSON.parse(text) as Json)).then(done, fail) }

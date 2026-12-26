@@ -47,7 +47,7 @@ export function BringPage() {
       </>}
     >
       <p>Your solves so far are in the public copy, in this browser. It opens in a new window, saves a backup file and sends everything here. Nothing is deleted there.</p>
-      <p role="status">{state.error ?? (state.step === 'waiting' ? 'Waiting for the other window' : state.step === 'saving' ? 'Saving your progress' : '')}</p>
+      <p role="status">{state.error ?? (state.step === 'waiting' ? 'Waiting for the other window. If it shows the coach instead of a question, close it and press the button again' : state.step === 'saving' ? 'Saving your progress' : '')}</p>
     </Notice>
   )
 }
