@@ -38,3 +38,9 @@ python3 prototypes/phone/measure.py prototypes/phone/shell/apps/minimal.app shel
 5. In the app press Connect cube, allow Bluetooth, and turn a side.
 
 Look for: connects without asking for an address, turns follow the hand, time from tapping the icon to a usable screen. With a free account the app runs for 7 days. It keeps its own empty history and does not touch the website's.
+
+## Test on an Android phone
+
+`shell/build-android.sh` builds the same page as an APK on Colab and signs it here with the local debug key, never with Gradle on this Mac. Result: `shell/apps/cube-coach-test.apk`. Install it with `adb install -r`, or send the file to the phone and open it. It needs no account and does not expire.
+
+Android's web view has no Web Bluetooth, so the app uses the same Bluetooth replacement as on the iPhone. Chrome on Android has Web Bluetooth, so the website works there without any app.
