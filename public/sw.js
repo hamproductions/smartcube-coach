@@ -1,4 +1,5 @@
-const CACHE = 'smart-cube-coach-shell-v5'
+const CACHE_PREFIX = 'smart-cube-coach-shell'
+const CACHE = `${CACHE_PREFIX}-v6`
 const BASE = new URL('./', self.location.href).pathname
 const path = (value) => new URL(value, self.registration.scope).pathname
 const INDEX = path('index.html')
@@ -21,7 +22,7 @@ self.addEventListener('install', (event) => {
 })
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()))
+  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key)))).then(() => self.clients.claim()))
 })
 
 self.addEventListener('message', (event) => {
@@ -32,11 +33,14 @@ self.addEventListener('fetch', (event) => {
   const request = event.request
   if (request.method !== 'GET') return
   const url = new URL(request.url)
-  if (url.origin !== self.location.origin || url.pathname.startsWith(`${BASE}api/reco`)) return
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname.startsWith(`${BASE}api/reco`)) return
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request).then((response) => {
-      const copy = response.clone()
-      void caches.open(CACHE).then((cache) => cache.put(INDEX, copy))
+      // A sign-in redirect or an error page must not replace the page the app opens with offline.
+      if (response.ok) {
+        const copy = response.clone()
+        void caches.open(CACHE).then((cache) => cache.put(INDEX, copy))
+      }
       return response
     }).catch(() => caches.match(INDEX)))
     return

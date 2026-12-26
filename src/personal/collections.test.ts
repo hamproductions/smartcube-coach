@@ -1,0 +1,81 @@
+import 'fake-indexeddb/auto'
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { SolveRecord, StageRecord } from '../domain/models'
+import { onRecordChange } from '../storage/changes'
+import { clearDatabase, putHistory, repositories } from '../storage/database'
+import { exportAllData } from '../storage/transfer'
+import { collections, fromBackup } from './collections'
+
+const solve = (id: string, extra: Partial<SolveRecord> = {}): SolveRecord => ({
+  id, sessionId: 'default', puzzle: '3x3x3', scramble: "R U R'", scrambleGenerator: 'test', startedAt: 1_000, endedAt: 12_420,
+  penalty: 'none', analysisVersion: '7', rawEventIds: [], moves: ['R', 'U'], moveOffsetsMs: [0, 90], ...extra
+})
+const stage = (solveId: string, name: string): StageRecord => ({
+  id: `${solveId}-${name}`, solveId, method: 'CFOP', name, startEvent: 0, firstMoveEvent: 0, endEvent: 1, moveCount: 2, rotationCount: 0, confidence: 1
+})
+const gyro = [[0, 0, 0, 0, 1], [16, 0, 0.1, 0, 0.99]]
+
+describe('records the account keeps', () => {
+  beforeEach(async () => { onRecordChange(undefined); await clearDatabase() })
+
+  it('keeps a solve and its stages together, and rotation samples apart', async () => {
+    await putHistory([solve('a', { gyro, gyroReference: [0, 0, 0, 1] })], [stage('a', 'cross'), stage('a', 'f2l')])
+    const [[id, content]] = await collections.solves.entries!()
+    expect(id).toBe('a')
+    expect(content).toEqual(await collections.solves.read('a'))
+    expect(JSON.stringify(content)).not.toContain('gyro')
+    expect(await collections.recordings.read('a')).toEqual({ gyro, gyroReference: [0, 0, 0, 1] })
+    expect(collections.solves.title!('a', content)).toBe('Solve 11.42 s, 1970-01-01')
+  })
+
+  it('writes a solve from another device without losing the rotation samples here', async () => {
+    await putHistory([solve('a', { gyro })], [stage('a', 'cross'), stage('a', 'old')])
+    await repositories.solves.all()
+    await repositories.stages.all()
+    await collections.solves.replace('a', () => ({ write: { solve: solve('a', { penalty: '+2' }), stages: [stage('a', 'cross')] } }))
+    expect(await repositories.solves.get('a')).toMatchObject({ penalty: '+2', gyro })
+    expect((await repositories.stages.all()).map((entry) => entry.id)).toEqual(['a-cross'])
+    expect((await repositories.stages.forSolve('a')).map((entry) => entry.id)).toEqual(['a-cross'])
+    await collections.solves.replace('a', () => ({ remove: true }))
+    expect(await repositories.solves.all()).toEqual([])
+    expect(await repositories.stages.all()).toEqual([])
+  })
+
+  it('lets rotation samples wait for their solve', async () => {
+    expect(await collections.recordings.replace('a', () => ({ write: { gyro } }))).toBe('not yet')
+    expect(await repositories.solves.get('a')).toBeUndefined()
+    await putHistory([solve('a')], [])
+    expect(await collections.recordings.replace('a', () => ({ write: { gyro } }))).toBeUndefined()
+    expect(await repositories.solves.get('a')).toMatchObject({ gyro })
+  })
+
+  it('reports what the app writes, by solve', async () => {
+    const seen: string[] = []
+    onRecordChange((store, id, removed) => { seen.push(`${store}:${id}${removed ? ' removed' : ''}`) })
+    await repositories.solves.put(solve('a'))
+    await repositories.stages.put(stage('a', 'cross'))
+    await repositories.settings.put({ key: 'preferences', value: {} })
+    await repositories.solves.remove('a')
+    await putHistory([solve('b')], [stage('b', 'cross')])
+    expect(seen).toEqual(['solves:a', 'stages:a-cross', 'solves:a', 'settings:preferences', 'solves:a removed', 'solves:b'])
+  })
+
+  it('keeps a running session on its own device', async () => {
+    await repositories.settings.put({ key: 'coach.run', value: { id: 1 } })
+    await repositories.settings.put({ key: 'coach.done', value: 5 })
+    expect(await collections.settings.ids()).toEqual(['coach.done'])
+    expect(await collections.settings.read('coach.run')).toBeUndefined()
+  })
+
+  it('turns a backup file into the same records', async () => {
+    await putHistory([solve('a', { gyro })], [stage('a', 'cross')])
+    await repositories.settings.put({ key: 'preferences', value: { playbackSpeed: 2 } })
+    await repositories.sessions.put({ id: 's', name: 'OH', createdAt: 1, puzzle: '333' })
+    const backup = JSON.parse(JSON.stringify(await exportAllData()))
+    const records = Object.fromEntries(fromBackup(backup))
+    expect(records.solves).toEqual(await collections.solves.entries!())
+    expect(records.recordings).toEqual(await collections.recordings.entries!())
+    expect(records.sessions.map(([id]: [string, unknown]) => id)).toContain('s')
+    expect(records.settings).toContainEqual(['preferences', { key: 'preferences', value: { playbackSpeed: 2 } }])
+  })
+})
