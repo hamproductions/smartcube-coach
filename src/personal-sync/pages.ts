@@ -86,7 +86,15 @@ function download(saved: Saved) {
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : 'That did not work')
 
-type AccountApp = { app: string; name: string; publicUrl: string; home: string; collections: Record<string, Collection> }
+type AccountApp = {
+  app: string
+  name: string
+  publicUrl: string
+  home: string
+  collections: Record<string, Collection>
+  /** Set while the published public copy has no page that sends its progress. */
+  publicCannotSend?: boolean
+}
 
 async function addSaved(sync: Sync, app: string, data: Json) {
   const saved = data as Saved | null
@@ -102,7 +110,11 @@ export function isSent(sync: Sync) {
   return phase === 'idle' && waiting === 0 && refused === 0
 }
 
-function showBring({ app, name, publicUrl, home }: AccountApp, sync: Sync) {
+function showBring({ app, name, publicUrl, home, publicCannotSend }: AccountApp, sync: Sync) {
+  if (publicCannotSend) {
+    show(`Your own ${name}`, `Nothing is saved in your account yet. What you do here from now on is on every device where you sign in. Progress from the public copy cannot be brought over yet. It stays there and can be added later.`, [{ label: `Open ${name}`, main: true, href: home }])
+    return
+  }
   const input = Object.assign(document.createElement('input'), { type: 'file', accept: 'application/json,.json' })
   let sent = false
   const done = () => show('Your progress is here', `${sent ? 'It is on this device and in your account.' : 'It is on this device. It has not reached your account yet and goes there by itself when the app is open and connected.'} The public copy still has everything too.`, [{ label: `Open ${name}`, main: true, href: home }])
@@ -113,26 +125,29 @@ function showBring({ app, name, publicUrl, home }: AccountApp, sync: Sync) {
   const fail = (error: unknown) => page.say(reasonOf(error))
   const page = show('Bring your progress', `Your progress so far is in the public copy of ${name}, in this browser. It opens in a new window, saves a backup file and sends everything here. Nothing is deleted there.`, [
     { label: 'Open the public copy', main: true, run: () => { requestHandover(app, publicUrl, save).then(done, fail); page.say('Waiting for the other window. If it shows the app instead of a question, close it and press the button again', true) } },
-    { label: 'Use a backup file', run: () => input.click() }
+    { label: 'Use a backup file', run: () => input.click() },
+    { label: 'Open without it', href: home }
   ])
   input.onchange = () => { void input.files?.[0]?.text().then((text) => save(JSON.parse(text) as Json)).then(done, fail) }
 }
 
 async function firstDownload(name: string, sync: Sync) {
   await new Promise<void>((resolve) => {
+    const waiting = new AbortController()
     const page = show(`Getting your ${name} progress`, '', [{ label: 'Open without waiting', run: () => finish() }])
     const report = () => {
       const status = sync.getStatus()
-      page.say(status.phase === 'idle' ? 'Connecting to your account' : describeSync(status))
+      page.say(status.phase === 'idle' ? 'Connecting to your account' : status.phase === 'offline' ? 'Not connected. It tries again by itself' : describeSync(status))
     }
     const stop = sync.subscribe(report)
     const finish = () => {
+      waiting.abort()
       stop()
       page.close()
       resolve()
     }
     report()
-    void sync.syncNow().then(() => { if (sync.getStatus().phase === 'idle') finish() })
+    void sync.firstSync(waiting.signal).then((isHere) => { if (isHere) finish() })
   })
 }
 

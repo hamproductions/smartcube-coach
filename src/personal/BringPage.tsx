@@ -43,6 +43,7 @@ export function BringPage() {
       actions={<>
         <button type="button" className={primaryButton} disabled={busy} onClick={open}>Open the public copy</button>
         <button type="button" className={secondaryButton} disabled={busy} onClick={() => input.current?.click()}>Use a backup file</button>
+        <a className={secondaryButton} href={import.meta.env.BASE_URL}>Open without it</a>
         <input ref={input} type="file" accept="application/json,.json" hidden onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ''; if (file) void read(file) }} />
       </>}
     >
