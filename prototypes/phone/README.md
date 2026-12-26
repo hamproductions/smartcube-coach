@@ -29,7 +29,7 @@ python3 prototypes/phone/measure.py prototypes/phone/shell/apps/minimal.app shel
 
 ## Test on an iPhone with a real cube
 
-`shell/build-iphone.sh` prepares the whole app with the phone's Bluetooth and compiles it for iPhone without signing (page `phone`: no measuring squares, turns drawn at once, so an M turn shows as two turns). Then in Xcode:
+`shell/build-iphone.sh` prepares the whole app with the phone's Bluetooth and compiles it for iPhone without signing (page `phone`: no measuring squares, turns drawn at once, so an M turn shows as two turns). If `node_modules` or `ios/App/Pods` were cleaned away, run `bun install` here and in `shell/`, then the script again. Then in Xcode:
 
 1. Open `shell/ios/App/App.xcworkspace`, select the target App, Signing & Capabilities, and choose the personal team. If the bundle identifier is refused, add a suffix.
 2. Connect the iPhone by cable, trust the Mac, and select the phone at the top.
