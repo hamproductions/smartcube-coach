@@ -145,7 +145,7 @@ export const collections = {
     rule: (key) => (key === 'coach.history.ids' ? (path) => (path[0] === 'value' ? 'set' : undefined) : undefined),
     title: (key) => SETTING_NAMES[key] ?? key
   }, isSyncedSetting),
-  choices: localStorageCollection({ mark: 'smartcube-coach:choices', includes: (key) => /^(pacer:|bld:|lookahead:|f2l-cube:|smartcube-coach:cube-mac:)/.test(key) }),
+  choices: localStorageCollection({ mark: 'smartcube-coach:choices', includes: (key) => /^(pacer:|bld:|lookahead:|f2l-cube:|free-pair:|sheet:|smartcube-coach:cube-mac:)/.test(key) }),
   recordings
 } satisfies Record<string, Collection>
 

@@ -42,8 +42,15 @@ export function followChanges() {
 
 export type Handover = { backup: SmartCubeCoachBackup; choices?: Array<[string, Json]> }
 
+const LISTS = ['solves', 'stages', 'attempts', 'algorithms', 'studies', 'revisions'] as const
+const hasId = (record: unknown) => typeof (record as { id?: unknown } | null)?.id === 'string'
+
+/** Checks the whole file before anything is written. Records are only added, so a closed window leaves nothing half replaced. */
 export async function addBackup({ backup, choices }: Handover) {
-  if (backup?.format !== 'smartcube-coach-backup' || !Array.isArray(backup.solves)) throw new Error('That is not a Smartcube Coach backup')
+  if (backup?.format !== 'smartcube-coach-backup') throw new Error('That is not a Smartcube Coach backup')
+  const isWhole = LISTS.every((name) => Array.isArray(backup[name]) && (backup[name] as unknown[]).every(hasId))
+    && Array.isArray(backup.settings) && backup.settings.every((record) => typeof record?.key === 'string')
+  if (!isWhole) throw new Error('This backup is damaged. Nothing was changed')
   for (const [name, records] of fromBackup(backup, choices)) await sync.adopt(name, records)
   await sync.syncNow()
   return isSent(sync)

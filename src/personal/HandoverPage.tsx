@@ -21,9 +21,9 @@ function HandoverPage() {
   const send = async () => {
     setState({ step: 'sending' })
     try {
-      const backup = await exportAllData()
-      downloadBackup(backup)
-      await request.send({ backup, choices: await collections.choices.entries!() } satisfies Handover)
+      const data: Handover = { backup: await exportAllData(), choices: await collections.choices.entries!() }
+      downloadBackup({ ...data.backup, choices: data.choices } as typeof data.backup)
+      await request.send(data)
       setState({ step: 'done' })
     } catch (reason) {
       setState({ step: 'ask', error: reason instanceof Error ? reason.message : 'Sending did not work' })

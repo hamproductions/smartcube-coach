@@ -7,6 +7,12 @@ import { addBackup, APP, PUBLIC_COPY, type Handover } from './sync'
 
 type State = { step: 'start' | 'waiting' | 'saving' | 'done'; sent?: boolean; error?: string }
 
+function fromFile(text: string): Handover {
+  let file: SmartCubeCoachBackup & Pick<Handover, 'choices'>
+  try { file = JSON.parse(text) } catch { throw new Error('This file cannot be read. Nothing was changed') }
+  return { backup: file, choices: file?.choices }
+}
+
 export function BringPage() {
   const [state, setState] = useState<State>({ step: 'start' })
   const input = useRef<HTMLInputElement>(null)
@@ -21,7 +27,7 @@ export function BringPage() {
     setState({ step: 'waiting' })
     requestHandover(APP, PUBLIC_COPY, (data) => save(data as Handover)).catch(fail)
   }
-  const read = (file: File) => file.text().then((text) => save({ backup: JSON.parse(text) as SmartCubeCoachBackup })).catch(fail)
+  const read = (file: File) => file.text().then((text) => save(fromFile(text))).catch(fail)
 
   if (state.step === 'done') {
     return (
