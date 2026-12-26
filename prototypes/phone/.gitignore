@@ -1,0 +1,13 @@
+node_modules/
+dist/
+www/
+apps/
+build/
+results/raw/
+/shell/ios/
+/shell/android/
+/shell/plugin/ios/CubeBench.swift
+/expo/ios/
+/expo/android/
+/expo/generated/
+/expo/modules/cube-bench/ios/CubeBench.swift

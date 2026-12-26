@@ -1,0 +1,26 @@
+# Phone app prototypes
+
+The smallest apps that answer one question: how fast does a turn of the cube reach the screen, and at what cost. Results and the recommendation are in `docs/research/phone-app-2026-12-26.md`. This is test code, not the start of the product.
+
+| Folder | What |
+|---|---|
+| `shared/` | The recorded GAN i4 packets as one 72 s stream (`makeStream.ts`), the decoder, the measuring squares added to the app's own `CubeRenderer` (`instrument.ts`) and the measuring code used by both apps (`native/CubeBench.swift`) |
+| `shell/` | Web app in a native shell (Capacitor). Page `minimal` is cube, scramble and clock. Page `real` is the whole existing app, unchanged, with the phone's Bluetooth behind `navigator.bluetooth` |
+| `expo/` | Expo / React Native. Same decoder and cube scene, drawn with the GPU through `react-native-webgpu` |
+
+The packets come from a library capture of a GAN i4. The last turn of each round is replaced by D, because the recorded turns end on a solved cube and the app would stop its clock.
+
+## How a turn is timed
+
+The app plays the packets with their recorded timing. A small square in the scene shows how many turns have been drawn as a grey level. The app photographs that square in its own view every 4 ms with UIKit's `drawHierarchy`, which includes web content and needs no permission. The time from handing over the packet to the first photo with the new grey level is the number. A second square flips on every frame and gives the frame times.
+
+## Run
+
+```
+bun prototypes/phone/shared/makeStream.ts
+~/.awesome-agent/meta/heavy prototypes/phone/guard.sh prototypes/phone/shell/build-all.sh
+~/.awesome-agent/meta/heavy prototypes/phone/guard.sh prototypes/phone/expo/build-mac.sh
+python3 prototypes/phone/measure.py prototypes/phone/shell/apps/minimal.app shell-minimal 1 40
+```
+
+`guard.sh` refuses a build below 10 GB of free disk or above 4 GB of swap in use. The builds are the iPhone code compiled for the Mac (Mac Catalyst), signed locally. No Apple account and no EAS.

@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "CubeNative",
+    "slug": "cube-native-prototype",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#101114",
+    "ios": { "bundleIdentifier": "net.hamsan.cubenative", "supportsTablet": true, "infoPlist": { "CADisableMinimumFrameDurationOnPhone": true } },
+    "android": { "package": "net.hamsan.cubenative" },
+    "plugins": ["react-native-webgpu"]
+  }
+}

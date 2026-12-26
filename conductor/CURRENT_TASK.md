@@ -1,12 +1,27 @@
-# Current task: none open. Last finished: coach, sheets and browse
+# Current task: path off acubemy, and the phone app investigation
 
-Finished and live on 2026-12-25 with commit `a024369`: https://hamproductions.github.io/smartcube-coach/. Nothing is half done in the working tree.
+Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
 
 ## First next action
-Ask the owner which of these comes next, in this order of use to a CFOP solver on the way to sub-10:
-1. **Summer variation.** It is in none of the case lists. Find a source with a licence that allows copying, add the set next to `WVLS`, then it gets case pages, filmstrip and finger tricks by itself. The sheet and map need an entry in `src/sheets/algorithmGroups.ts` and `src/components/browse/maps/MapsPage.tsx`.
-2. **Sheets and maps for ZBLS and ZBLL.** They have case pages, filmstrip, finger tricks and drills. 303 and 472 cases do not fit one page, so they need one sheet for each group.
-3. **Newer solves.** acubemy solves after 20 November 2026 are missing. A new export needs the owner's login. csTimer solves were not merged.
+Read the results in `prototypes/phone/results/` and finish section 4 and 5 of `docs/research/phone-app-2026-12-26.md`. Runs start only when nobody has used the Mac for 2 minutes, because the test windows come to the front. `prototypes/phone/suite.sh` skips finished runs, so it can simply be started again.
+
+## State
+| Item | State |
+|---|---|
+| Ranked gaps, history, switch plan | Done: `docs/replace-acubemy.md` |
+| Targets, constraints, options | Done: sections 1 to 3 of the research note |
+| Web shell prototype (test page, whole app, whole app without the wait) | Builds and runs |
+| Expo prototype | Builds and runs without EAS and without an Apple account |
+| Measurements | Waiting for an idle Mac |
+| Baseline in Chrome | Waiting for a free browser session (`chrome.sh`) |
+
+## Found on the way, not fixed here
+- Every turn during a solve is held for up to 100 ms before it is drawn (`src/device/cubedex/moveTracker.ts`).
+- Reconnecting after a drop is not connected to anything (`src/device/reconnect.ts`).
+- The acubemy import leaves out 409 solves by session name, and rotation data.
+
+## Next after this, from before
+Summer variation, sheets and maps for ZBLS and ZBLL, newer solves. All three wait for the owner's order.
 
 ## What is there
 | Part | Where |
