@@ -3,7 +3,7 @@
 Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
 
 ## First next action
-The owner tests the shell on the iPhone 12 mini with the GAN i4, steps in `prototypes/phone/README.md`. Then finish section 5 of `docs/research/phone-app-2026-12-26.md`. The side by side run of shell and Expo is dropped unless the phone test misses the targets: the Mac was never idle long enough. An Android APK of the same page is built (`prototypes/phone/shell/apps/cube-coach-test.apk`, not in git) and not installed anywhere: that needs the owner's word. The case averages fix is finished and tested on the local branch `fix-case-averages` (one commit on top of the live version). Publishing waits for the owner: push that branch to `main`, then the signed-in copy needs its own release.
+The owner tests the shell on the iPhone 12 mini with the GAN i4, steps in `prototypes/phone/README.md`. Then finish section 5 of `docs/research/phone-app-2026-12-26.md`. The side by side run of shell and Expo is dropped unless the phone test misses the targets: the Mac was never idle long enough. An Android APK of the same page is built (`prototypes/phone/shell/apps/cube-coach-test.apk`, not in git) and not installed anywhere: that needs the owner's word. The case averages fix is live on the public site since 2026-12-27 (`5771c28`). The signed-in copy gets it with its own release.
 
 ## State
 | Item | State |
