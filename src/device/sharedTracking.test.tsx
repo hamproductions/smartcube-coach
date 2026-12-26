@@ -7,12 +7,14 @@ import {
   ensureSharedScramble,
   resetTrackedCubeToSolved,
   subscribeCapture,
+  subscribeScramble,
   useCubeConnection,
   useCubedexCubeTracker
 } from './CubeConnection'
 import { subscribeSolveSaved } from './recordCapture'
 import type { CaptureSnapshot } from './capture'
-import { clearDatabase } from '../storage/database'
+import type { SolveRecord } from '../domain/models'
+import { clearDatabase, repositories } from '../storage/database'
 import type { CubeEvent, CubeInputHandle, CubeInputSource } from './inputSource'
 
 // The provider and the tracker hook each register the same bus listener. While both
@@ -136,6 +138,8 @@ describe('application-wide cube tracking', () => {
 
     const saved: string[] = []
     const unsubscribe = subscribeSolveSaved((solve) => saved.push(solve.source ?? 'unknown'))
+    let atNextScramble: Promise<SolveRecord[]> | undefined
+    const stopScrambles = subscribeScramble(() => { atNextScramble ??= repositories.solves.all() })
 
     // The provider stays mounted, as it does in the app; only the page comes and goes.
     function Shell() {
@@ -160,6 +164,9 @@ describe('application-wide cube tracking', () => {
     await emitEvent?.({ type: 'MOVE', move: "R'", timestamp: Date.now(), localTimestamp: Date.now() } as CubeEvent)
 
     await waitFor(() => expect(saved).toEqual(['cube']), { timeout: 10_000 })
+    // Closing the window while the next scramble is made must not lose the solve.
+    expect(await atNextScramble).toHaveLength(1)
+    stopScrambles()
     unsubscribe()
   }, 20_000)
 

@@ -28,11 +28,12 @@ import {
   keyboardTimerElapsedMs,
   type KeyboardTimerState
 } from '../../domain/keyboardTimer'
-import { repositories } from '../../storage/database'
+import { repositories, setPenalty } from '../../storage/database'
 import { createId } from '../../domain/ids'
 import { averageOf, bestAverageOf } from '../../domain/statistics'
 import { buildInsights } from '../../domain/coachInsights'
 import { ANALYSIS_VERSION, type SolveRecord, type StageRecord } from '../../domain/models'
+import { saveSolve } from '../../storage/saveSolve'
 
 // Wires the cockpit to real stored solves. Nothing here invents a number: a value the
 // data cannot support is rendered as an em dash, per the design system's own rule that
@@ -168,10 +169,10 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
       stateVerified: false,
       verificationDetail: 'keyboard timer, no move stream'
     }
-    void repositories.solves.put(record).then(() => {
-      setReload((count) => count + 1)
-      void newSharedScramble().catch(() => undefined)
-    })
+    void saveSolve(record)
+      .then(() => setReload((count) => count + 1), () => undefined)
+      .then(() => newSharedScramble())
+      .catch(() => undefined)
   }, [timer.phase, timer.startedAt, timer.stoppedAt])
 
   // The capture state machine already exists and is already correct (idle → scrambling →
@@ -399,7 +400,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
           penalty={detailSolve.penalty === '+2' ? 'plus_two' : detailSolve.penalty === 'dnf' ? 'dnf' : 'none'}
           onPenalty={(next) => {
             const penalty = next === 'plus_two' ? '+2' : next === 'dnf' ? 'dnf' : 'none'
-            void repositories.solves.put({ ...detailSolve, penalty } as SolveRecord)
+            void setPenalty(detailSolve.id, penalty)
               .then(() => setReload((count) => count + 1))
           }}
         />

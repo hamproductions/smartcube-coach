@@ -16,7 +16,8 @@ export async function exportAllData(): Promise<SmartCubeCoachBackup> {
     prescriptions,
     transfers,
     settings,
-    meta
+    meta,
+    sessions
   ] = await Promise.all([
     repositories.rawEvents.all(),
     repositories.solves.all(),
@@ -30,7 +31,8 @@ export async function exportAllData(): Promise<SmartCubeCoachBackup> {
     repositories.prescriptions.all(),
     repositories.transfers.all(),
     repositories.settings.all(),
-    repositories.meta.all()
+    repositories.meta.all(),
+    repositories.sessions.all()
   ])
 
   return {
@@ -51,7 +53,8 @@ export async function exportAllData(): Promise<SmartCubeCoachBackup> {
     prescriptions,
     transfers,
     settings,
-    meta
+    meta,
+    sessions
   }
 }
 
@@ -74,7 +77,8 @@ export async function importAllData(backup: SmartCubeCoachBackup) {
     ...backup.prescriptions.map(repositories.prescriptions.put),
     ...backup.transfers.map(repositories.transfers.put),
     ...backup.settings.map(repositories.settings.put),
-    ...backup.meta.map(repositories.meta.put)
+    ...backup.meta.map(repositories.meta.put),
+    ...(backup.sessions ?? []).map(repositories.sessions.put)
   ])
 }
 

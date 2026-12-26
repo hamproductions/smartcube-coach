@@ -1,3 +1,4 @@
+import { reportChange } from './changes'
 import { RecordCache } from './recordCache'
 import { deleteDB, openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import type {
@@ -37,7 +38,7 @@ interface SmartCubeCoachDatabase extends DBSchema {
 const databaseName = 'smart-cube-coach'
 let databasePromise: Promise<IDBPDatabase<SmartCubeCoachDatabase>> | undefined
 
-function getDatabase() {
+export function getDatabase() {
   databasePromise ??= openDB<SmartCubeCoachDatabase>(databaseName, 5, {
     upgrade(database, oldVersion, _newVersion, transaction) {
       if (oldVersion < 1) {
@@ -91,6 +92,8 @@ function getDatabase() {
     }
     return database
   })
+  const opening = databasePromise
+  opening.catch(() => { if (databasePromise === opening) databasePromise = undefined })
   return databasePromise
 }
 
@@ -124,6 +127,8 @@ const store = <T>(name: StoreName): Repository<T> => ({
   },
   async put(value: T) {
     await (await getDatabase()).put(name as never, value as never)
+    const { id, key } = value as { id?: string; key?: string }
+    reportChange(name, String(id ?? key), false)
     return value
   },
   async all() {
@@ -131,14 +136,15 @@ const store = <T>(name: StoreName): Repository<T> => ({
   },
   async remove(id: string) {
     await (await getDatabase()).delete(name as never, id as never)
+    reportChange(name, id, true)
   },
   async clear() {
     await (await getDatabase()).clear(name as never)
   }
 })
 
-const solveCache = new RecordCache<SolveRecord>('solves')
-const stageCache = new RecordCache<StageRecord>('stages')
+export const solveCache = new RecordCache<SolveRecord>('solves')
+export const stageCache = new RecordCache<StageRecord>('stages')
 
 function cached<T extends { id: string }>(records: Repository<T>, cache: RecordCache<T>): Repository<T> {
   return {
@@ -168,8 +174,15 @@ const rawEvents = {
   }
 }
 
+const storedStages = cached(store<StageRecord>('stages'), stageCache)
+
 const stages = {
-  ...cached(store<StageRecord>('stages'), stageCache),
+  ...storedStages,
+  async put(stage: StageRecord) {
+    await storedStages.put(stage)
+    reportChange('solves', stage.solveId, false)
+    return stage
+  },
   async forSolve(solveId: string) {
     return (await getDatabase()).getAllFromIndex('stages', 'by-solve', solveId)
   }
@@ -203,6 +216,7 @@ export async function putHistory(solves: SolveRecord[], stages: StageRecord[]) {
   await transaction.done
   solveCache.put(solves)
   stageCache.put(stages)
+  for (const id of new Set([...solves.map((solve) => solve.id), ...stages.map((stage) => stage.solveId)])) reportChange('solves', id, false)
 }
 
 export async function clearDatabase() {
@@ -212,3 +226,21 @@ export async function clearDatabase() {
   databasePromise = undefined
   await deleteDB(databaseName)
 }
+
+/**
+ * Changes a solve as it is stored now. A page or a long analysis may hold an older copy, and another device may have
+ * changed or deleted the solve since. Answers undefined, and writes nothing, when the solve is gone or `change` declines.
+ */
+export async function updateSolve(id: string, change: (current: SolveRecord) => SolveRecord | undefined) {
+  const transaction = (await getDatabase()).transaction('solves', 'readwrite')
+  const current = await transaction.store.get(id)
+  const next = current && change(current)
+  if (next) void transaction.store.put(next)
+  await transaction.done
+  if (!next) return undefined
+  solveCache.put([next])
+  reportChange('solves', id, false)
+  return next
+}
+
+export const setPenalty = (id: string, penalty: SolveRecord['penalty']) => updateSolve(id, (current) => ({ ...current, penalty }))

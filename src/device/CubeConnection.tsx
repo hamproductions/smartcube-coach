@@ -276,20 +276,25 @@ export function ensureSharedCapture() {
   if (sharedCapture.current) return sharedCapture.current
   sharedCapture.current = new CaptureSession(
     async (completed) => {
-      // Re-arm FIRST. Recording runs the whole CFOP analysis, and while that was awaited the
-      // session sat in 'complete' with no scramble — so every turn the solver made in that
-      // window was dropped, and the app was out of sync with the cube from the next solve
-      // onwards. The scramble is issued immediately; the analysis follows on its own.
+      // The solve is saved while the next scramble is made, so closing the window loses nothing.
+      // The scramble does not wait for the CFOP analysis: while it did, the session sat in
+      // 'complete' and every turn the solver made in that window was dropped.
+      const captured = { ...completed, deviceName: connectedCubeName }
       const coach = sharedCoachSession()
-      const captureId = await coach?.recordCapture({ ...completed, deviceName: connectedCubeName }).catch((error: unknown) => {
-        coach.analysisFailed(undefined, error)
-        return undefined
-      })
-      await newSharedScramble()
-      void recordCompletedCapture({ ...completed, deviceName: connectedCubeName }).catch((error: unknown) => {
+      let captureId: string | undefined
+      const rearm = async () => {
+        captureId = await coach?.recordCapture(captured).catch((error: unknown) => {
+          coach.analysisFailed(undefined, error)
+          return undefined
+        })
+        await newSharedScramble()
+      }
+      const rearmed = rearm()
+      void recordCompletedCapture(captured, rearmed).catch((error: unknown) => {
         if (!coach) throw error
         coach.analysisFailed(captureId, error)
       })
+      await rearmed
     },
     (snapshot) => {
       for (const listener of captureListeners) listener(snapshot)

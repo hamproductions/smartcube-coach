@@ -1,7 +1,8 @@
 import { createId } from '../domain/ids'
-import { ANALYSIS_VERSION, type SolveRecord, type StageRecord } from '../domain/models'
+import { ANALYSIS_VERSION, PENDING_ANALYSIS, type SolveRecord, type StageRecord } from '../domain/models'
 import { analyseSolve } from '../domain/analyseOffThread'
-import { repositories } from '../storage/database'
+import { repositories, updateSolve } from '../storage/database'
+import { saveSolve } from '../storage/saveSolve'
 import type { CompletedCapture } from './capture'
 
 // Recording a finished solve belongs to the application, not to a page. While the solve
@@ -65,8 +66,9 @@ export function moveOffsets(events: Array<{ timestamp: number }>): number[] | un
   return offsets
 }
 
-export async function recordCompletedCapture(completed: CompletedCapture) {
-  const stages = await analyseSolve(completed.scramble, completed.events, createId())
+/** Saves the solve at once. Its stages follow after `rearmed`, so the next scramble never waits for them. */
+export async function recordCompletedCapture(completed: CompletedCapture, rearmed?: Promise<unknown>) {
+  const ready = rearmed?.catch(() => undefined)
   const { startedAt, endedAt } = toWallClock(completed.startedAt, completed.endedAt)
   const record: SolveRecord = {
     id: createId(),
@@ -77,7 +79,7 @@ export async function recordCompletedCapture(completed: CompletedCapture) {
     startedAt,
     endedAt,
     penalty: completed.penalty,
-    analysisVersion: ANALYSIS_VERSION,
+    analysisVersion: PENDING_ANALYSIS,
     rawEventIds: [],
     moves: completed.moves,
     // The rhythm of the solve, kept as offsets from the first move so playback can run at
@@ -91,10 +93,21 @@ export async function recordCompletedCapture(completed: CompletedCapture) {
     stateVerified: true,
     verificationDetail: 'state-verified capture'
   }
-  await repositories.solves.put(record)
-  const savedStages = stages.map((stage) => ({ ...stage, solveId: record.id }))
-  await Promise.all(savedStages.map((stage) => repositories.stages.put(stage)))
-  for (const listener of savedListeners) listener(record)
-  for (const listener of recordedListeners) listener({ record, stages: savedStages, completed })
-  return record
+  await saveSolve(record)
+  await ready
+  try {
+    const stages = await analyseSolve(completed.scramble, completed.events, record.id)
+    await Promise.all(stages.map((stage) => repositories.stages.put(stage)))
+    const analysed = await updateSolve(record.id, (current) => ({ ...current, analysisVersion: ANALYSIS_VERSION }))
+    if (!analysed) {
+      await Promise.all(stages.map((stage) => repositories.stages.remove(stage.id)))
+      return record
+    }
+    for (const listener of savedListeners) listener(analysed)
+    for (const listener of recordedListeners) listener({ record: analysed, stages, completed })
+    return analysed
+  } catch (error) {
+    announceSolveUpdated(record)
+    throw error
+  }
 }

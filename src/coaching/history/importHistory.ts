@@ -1,6 +1,6 @@
 import { analyseSolve } from '../../domain/analyseOffThread'
 import { ANALYSIS_VERSION, IMPORTED_ANALYSIS, type SolveRecord, type StageRecord } from '../../domain/models'
-import { putHistory, repositories } from '../../storage/database'
+import { putHistory, repositories, updateSolve } from '../../storage/database'
 import { importAcubemyRows, parseAcubemyExport } from './acubemy'
 
 const IMPORT_KEY = 'coach.history'
@@ -57,10 +57,10 @@ export async function deepenImportedSolve(solve: SolveRecord): Promise<StageReco
   const events = solve.moves.map((move, index) => ({ move, timestamp: solve.moveOffsetsMs?.[index] ?? index }))
   const fresh = await analyseSolve(solve.scramble, events, solve.id)
   if (!fresh.length) return undefined
-  if (!(await repositories.solves.get(solve.id))) return undefined
+  if (!await updateSolve(solve.id, (current) => ({ ...current, analysisVersion: ANALYSIS_VERSION }))) return undefined
   const previous = await repositories.stages.forSolve(solve.id)
   const kept = new Set(fresh.map((stage) => stage.id))
   await Promise.all(previous.filter((stage) => !kept.has(stage.id)).map((stage) => repositories.stages.remove(stage.id)))
-  await putHistory([{ ...solve, analysisVersion: ANALYSIS_VERSION }], fresh)
+  await putHistory([], fresh)
   return fresh
 }
