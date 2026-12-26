@@ -129,7 +129,7 @@ export const isSyncedSetting = (key: string) => !ONLY_HERE.has(key)
 export const collections = {
   solves,
   attempts: plain('attempts', { keepBase: false, title: (_id, content) => `Drill, ${new Date((content as TrainerAttempt).startedAt).toISOString().slice(0, 10)}` }),
-  sessions: plain('sessions'),
+  sessions: plain('sessions', { rule: () => (path) => (path[0] === 'createdAt' ? 'min' : undefined), title: (_id, content) => (content as { name: string }).name }),
   algorithms: plain('algorithms', { keepBase: false, live: false, rule: () => (path) => (path.length ? undefined : laterDue), title: (_id, content) => (content as AlgorithmRecord).name }),
   studies: plain('studies', { title: (_id, content) => (content as { solver?: string }).solver }),
   revisions: plain('revisions', { keepBase: false }),
