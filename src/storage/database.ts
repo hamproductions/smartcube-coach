@@ -92,6 +92,8 @@ export function getDatabase() {
     }
     return database
   })
+  const opening = databasePromise
+  opening.catch(() => { if (databasePromise === opening) databasePromise = undefined })
   return databasePromise
 }
 

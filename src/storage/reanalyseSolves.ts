@@ -13,10 +13,10 @@ import { repositories, updateSolve } from './database'
  * domain-to-storage import; bump it whenever `segmentCfop` learns to record something new.
  */
 
-// Per-move timings are not stored anywhere — `rawEventIds` is always empty — so a re-run can
-// only use synthetic timestamps. Stage boundaries do not depend on them (they come from the
-// move-by-move state scan), but recognition/execution/TPS do, so the re-run's timings are
-// discarded and the recorded ones kept.
+// `rawEventIds` is always empty, so a re-run uses synthetic timestamps. Stage boundaries do not
+// depend on them (they come from the move-by-move state scan), but recognition/execution/TPS do,
+// so the re-run's timings are discarded and the recorded ones kept. Only a solve that never got
+// its stages, because the window closed first, is timed from its stored move offsets.
 const TIMING_KEYS = [
   'recognitionMs', 'executionMs', 'tps', 'pauseCount',
   'longestPauseMs', 'longestPauseAfter', 'longestPauseBefore', 'rotationMs'
@@ -57,7 +57,8 @@ export async function reanalyseStoredSolves(version = ANALYSIS_VERSION): Promise
   for (const solve of stale) {
     const previous = allStages.filter((stage) => stage.solveId === solve.id)
     try {
-      const events = solve.moves.map((move, index) => ({ move, timestamp: index }))
+      const offsets = previous.length === 0 && solve.moveOffsetsMs?.length === solve.moves.length ? solve.moveOffsetsMs : undefined
+      const events = solve.moves.map((move, index) => ({ move, timestamp: offsets?.[index] ?? index }))
       const fresh = await analyseSolve(solve.scramble, events, solve.id)
       // A solve whose stages cannot be recomputed keeps the ones it has; an empty result would
       // otherwise delete a breakdown the user can currently read.

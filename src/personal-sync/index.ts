@@ -72,6 +72,7 @@ export function createSync({ collections, platform, backup, onApplied }: SyncOpt
       const reason = (answer.body as { error?: string } | null)?.error
       throw new Stopped(answer.status >= 500 && answer.status !== 507 ? 'offline' : 'failed', reason ?? `The server answered ${answer.status}`)
     }
+    if (!answer.body) throw new Stopped('offline', 'The connection was cut off')
     const { reset, epoch: current } = answer.body as { reset?: boolean; epoch?: string | null }
     if (reset) throw new ServerReplaced(current ?? null)
     return answer.body as T

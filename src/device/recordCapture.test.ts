@@ -1,5 +1,8 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { clearDatabase, repositories } from '../storage/database'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ANALYSIS_VERSION, PENDING_ANALYSIS } from '../domain/models'
+import { clearDatabase, repositories, setPenalty } from '../storage/database'
+import { reanalyseStoredSolves } from '../storage/reanalyseSolves'
+import { getUnsaved, saveUnsaved } from '../storage/saveSolve'
 import { recordCompletedCapture, subscribeSolveSaved, toWallClock } from './recordCapture'
 import type { CompletedCapture } from './capture'
 
@@ -60,6 +63,65 @@ describe('recordCompletedCapture', () => {
     expect(Math.abs(Date.now() - stored.endedAt)).toBeLessThan(10_000)
     expect(new Date(stored.endedAt).getFullYear()).toBeGreaterThan(2000)
     expect(stored.endedAt - stored.startedAt).toBe(900)
+  })
+})
+
+describe('a solve whose window closes early', () => {
+  beforeEach(clearDatabase)
+  afterEach(clearDatabase)
+
+  const storedOnce = async () => vi.waitFor(async () => {
+    const [solve] = await repositories.solves.all()
+    expect(solve).toBeDefined()
+    return solve
+  })
+
+  it('is saved before the next scramble and its stages are ready, and gets them at the next start', async () => {
+    void recordCompletedCapture(capture(), new Promise(() => undefined))
+    const stored = await storedOnce()
+    expect(stored.analysisVersion).toBe(PENDING_ANALYSIS)
+    expect(await repositories.stages.all()).toHaveLength(0)
+
+    expect(await reanalyseStoredSolves()).toHaveLength(1)
+    const stages = await repositories.stages.forSolve(stored.id)
+    expect(stages.length).toBeGreaterThan(0)
+    expect(stages.reduce((total, stage) => total + (stage.recognitionMs ?? 0) + (stage.executionMs ?? 0), 0)).toBeGreaterThan(100)
+    expect((await repositories.solves.get(stored.id))?.analysisVersion).toBe(ANALYSIS_VERSION)
+  })
+
+  it('keeps a penalty set, and stays deleted, while its stages are still being worked out', async () => {
+    let goOn = () => {}
+    const recording = recordCompletedCapture(capture(), new Promise<void>((resolve) => { goOn = resolve }))
+    const first = await storedOnce()
+    await setPenalty(first.id, '+2')
+    goOn()
+    await recording
+    expect(await repositories.solves.get(first.id)).toMatchObject({ penalty: '+2', analysisVersion: ANALYSIS_VERSION })
+
+    await clearDatabase()
+    const second = recordCompletedCapture(capture(), new Promise<void>((resolve) => { goOn = resolve }))
+    await repositories.solves.remove((await storedOnce()).id)
+    goOn()
+    await second
+    expect(await repositories.solves.all()).toHaveLength(0)
+    expect(await repositories.stages.all()).toHaveLength(0)
+  })
+
+  it('is saved even when the next scramble cannot be made', async () => {
+    const record = await recordCompletedCapture(capture(), Promise.reject(new Error('no scramble')))
+    expect((await repositories.stages.forSolve(record.id)).length).toBeGreaterThan(0)
+  })
+
+  it('stays in memory when the storage refuses it, and can be saved again', async () => {
+    const refused = vi.spyOn(repositories.solves, 'put').mockRejectedValueOnce(new Error('The quota has been exceeded'))
+    await expect(recordCompletedCapture(capture())).rejects.toThrow('quota')
+    refused.mockRestore()
+    expect(getUnsaved()).toMatchObject({ reason: 'The quota has been exceeded', solves: [{ moves: ['U', 'R', "U'", "R'"] }] })
+    expect(await repositories.solves.all()).toHaveLength(0)
+
+    expect(await saveUnsaved()).toHaveLength(1)
+    expect(getUnsaved().solves).toHaveLength(0)
+    expect(await repositories.solves.all()).toHaveLength(1)
   })
 })
 

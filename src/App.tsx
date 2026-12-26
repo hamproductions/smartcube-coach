@@ -7,6 +7,7 @@ import { SettingsHub } from './components/settings/SettingsHub'
 import { BrowsePage } from './components/browse/BrowsePage'
 import { SheetsPage } from './components/sheets/SheetsPage'
 import { SolveRoute } from './components/solve/SolveRoute'
+import { UnsavedSolves } from './components/solve/UnsavedSolves'
 import { TRAINER_VIEWS } from './components/train/views'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { AppShell } from './components/shell/AppShell'
@@ -41,6 +42,7 @@ function Shell() {
 
   return (
     <AppShell active={route.section} focused={route.section === 'coach' && Boolean(route.detail)} deep={Boolean(trainer)}>
+      <UnsavedSolves />
       <CoachSessionStrip />
       <ErrorBoundary surface={place} key={place}>
         {route.section === 'coach' && <CoachRoute detail={route.detail} />}

@@ -15,7 +15,7 @@ export function requestHandover(app: string, publicUrl: string, save: (data: Jso
   return new Promise<void>((resolve, reject) => {
     const reply = (step: Message['step'], message?: string) => page.postMessage({ kind: KIND, step, app, message } satisfies Message, address.origin)
     const watch = setInterval(() => {
-      if (page.closed) finish(() => reject(new Error('The other window was closed before anything was sent')))
+      if (page.closed) finish(() => reject(new Error('Nothing was sent. If the other window shows the app, close it. Then press “Open the public copy” again')))
       else reply('ready')
     }, 500)
     const finish = (settle: () => void) => {

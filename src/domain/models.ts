@@ -12,6 +12,9 @@ export const ANALYSIS_VERSION = '7'
  */
 export const IMPORTED_ANALYSIS = 'imported'
 
+/** Saved, but its stages are not written yet. If the window closes now, the next start writes them. */
+export const PENDING_ANALYSIS = 'pending'
+
 export type RawCubeEvent = {
   id: string
   solveId: string
