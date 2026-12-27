@@ -114,7 +114,23 @@ On a phone the bar with settings, battery and "Reset cube" is gone while a case 
 | Name the case | `name-the-case` | Looking and memory |
 | Edit cases and their history | `case-list` | Your cases |
 
-`cases` and `f2l-cube` still work as addresses and open Train.
+`cases` and `f2l-cube` still work as addresses and open Train: `f2l-cube` on F2L, `cases/OLL` on that set.
+
+### What went where (2026-12-28)
+
+| Was on the Train tab | Now |
+|---|---|
+| Thirteen trainers in a list with a text each, links from one to the next | The list behind More, names only |
+| Learn, Drill | The button "Algorithm" |
+| Recognise | More, "Name the case" |
+| Review, managing cases, average, best and tries of a case | More, "Edit cases and their history". After an attempt only the last five times stand under the clock |
+| F2L on the cube | Train with the set F2L. Its order and "failed first" are behind Filter, for every set |
+| "From your solves: start here" | Stats, where the same findings already stood |
+| Your plan | More |
+| Settings, light or dark, Install, battery, Reset cube | On every other page. Not while a case is on the screen, on a phone and on wider screens |
+| Search and the shape filter for cases | Time attack, when choosing cases |
+
+Gone: hints one move at a time, the count of wrong turns in an F2L case, and all setup turns.
 
 ## Plan (`#/train/plan`)
 

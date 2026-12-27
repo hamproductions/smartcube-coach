@@ -162,13 +162,6 @@ export function updateMastery(record: AlgorithmRecord, success: boolean, elapsed
   return { ...record, mastery, dueAt: timestamp + intervalDays * 86_400_000 }
 }
 
-export function progressiveHint(record: AlgorithmRecord, level: number) {
-  if (level <= 0) return `${record.set}, no hints revealed`
-  if (level === 1) return `Setup: ${record.setup}`
-  if (level === 2) return `First trigger: ${record.algorithm.split(/\s+/).slice(0, 4).join(' ')}`
-  return record.algorithm
-}
-
 export function learningState(record: AlgorithmRecord): LearningState {
   if (record.mastery >= 0.8) return 'finished'
   if (record.mastery > 0) return 'learning'
