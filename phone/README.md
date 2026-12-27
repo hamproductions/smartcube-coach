@@ -10,6 +10,19 @@ bun run android             # writes android/
 bun run ios                 # writes ios/, needs Node 24 and CocoaPods
 ```
 
+When GitHub has no Mac free, build the iPhone file on a Mac with Xcode, from the published commit and with the run number of its `apps.yml` run, so that both files carry the same version:
+
+```
+BUILD_NUMBER=<run number> bun run ios
+xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+  -destination 'generic/platform=iOS' -derivedDataPath <folder> CODE_SIGNING_ALLOWED=NO
+mkdir Payload && cp -R <folder>/Build/Products/Release-iphoneos/App.app Payload/
+zip -qry cube-coach.ipa Payload
+gh release upload app cube-coach.ipa --clobber
+```
+
+Before the upload, cancel waiting runs and compare `Payload/App.app/public` with `assets/public` in the released Android file: they must be identical.
+
 `ios/` and `android/` are written new each time by `prepare.ts` and are not in git. `install-ios.sh <team id> <device id>` signs a build for one connected device and installs it, which needs no SideStore. It keeps the app id of the first test app, so solves made there stay.
 
 ## Signing in

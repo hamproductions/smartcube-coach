@@ -1,17 +1,17 @@
 # Current task: everything the owner still opens acubemy for
 
-Live since 2026-12-27 22:54: `8881707` (coach over weeks, acubemy import without raw data, a scramble without the worker, shared links). Way back: `06b8759`. Branch `coach-next` sits on top of it and is not live: slow and one-handed solves kept apart (gap 6), two rare wordings. Publishing waits for the owner's word.
+Live since 2026-12-28: `d1e4d98` (slow and one-handed solves kept apart, gap 6), website and Android 01:15, iPhone 02:18, both apps 1.0.5. Way back: `8881707`. The iPhone file was built by hand because GitHub had no free Mac (`phone/README.md`). Branch `coach-next-2` sits on top and is not live: the space bar after a solve deleted on another device, and these documents. Publishing waits for the owner's word.
 
 ## First next action
-The review of `coach-next`, then the owner's word. After that every gap of `docs/replace-acubemy.md` is closed except the newer acubemy solves, which need a file only the owner can get: free by writing to acubemy, or with their Premium plan.
+Every gap of `docs/replace-acubemy.md` is closed except the newer acubemy solves, which need a file only the owner can get: free by writing to acubemy, or with their Premium plan. Not tested yet: 1.0.5 on a real iPhone, and a real cube with it.
 
 Phone app: `phone/`, built by GitHub on every push to `main` and then started in an emulator there (`.github/workflows/check-android.yml`). Restore from a backup is open: agree with the sync work before starting it.
 
 ## Release, after the owner's word
 1. `git fetch`; merge `origin/main` if it moved, then the full tests again. The last commit must not say `[skip ci]`.
-2. `git push origin coach-next:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
+2. `git push origin coach-next-2:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
 3. Look at the public page at 390 px: old solves still there, one simulated solve, then with the test account against a local copy of the account service.
-4. Way back: `8881707`.
+4. Way back: `d1e4d98`.
 
 An update keeps the data of an installed app: the iPad's app (its own app id, `phone/install-ios.sh`) still had its solves after several installs over it, and the Android file has the same key and id as before. Installing on a device needs the owner's word each time.
 
