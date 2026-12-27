@@ -245,7 +245,6 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
   const [selectedId, setSelectedId] = useState<string>()
   // The full breakdown opens right here, on the page you land on — not a route away.
   const [detailId, setDetailId] = useState<string>()
-  isReading.current = detailId !== undefined
   // The live cube is shown in the hold the solver actually uses.
   const [hold, setHold] = useState({ top: defaultPreferences.diagramTopColor, front: defaultPreferences.diagramFrontColor })
   useEffect(() => {
@@ -314,6 +313,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
   const pauses = selectedStages.reduce((total, stage) => total + (stage.pauseCount ?? 0), 0)
 
   const detailSolve = allSolves.find((record) => record.id === detailId)
+  isReading.current = detailSolve !== undefined
   useEffect(() => {
     if (!detailSolve) return
     let cancelled = false
