@@ -10,14 +10,15 @@ import { skillProgress } from '../../coaching/skills'
 import { caseBoard, casesWaiting, openingLine, practiceWeek } from '../../coaching/today'
 import { caseLabel, sentence } from '../../coaching/caseNames'
 import { useCoachData } from '../../coaching/useCoachData'
-import { readWeeks } from '../../coaching/weeks'
+import { openOtherExercise, readOtherExercise } from '../../coaching/otherExercise'
+import { readWeeks, type OtherExercise } from '../../coaching/weeks'
 import { caseHref, navigate, routeHref } from '../../app/route'
 import { subscribeResolvedMoves } from '../../device/CubeConnection'
 import type { AlgorithmRecord } from '../../domain/models'
 import { repositories } from '../../storage/database'
 import { useHoldRotation } from '../train/cases/hooks'
 import { Cube3D } from '../solve/Cube3D'
-import { Band, Section, bandPrimaryRaw, bandSecondaryRaw, pageFrame } from '../ui/Page'
+import { Band, Section, bandPrimaryRaw, bandSecondaryRaw, pageFrame, secondaryButton } from '../ui/Page'
 import { HistoryImport } from './HistoryImport'
 import { CasePicture } from '../ui/CaseTag'
 import { BlockTile, CaseTile, Ladder, NO_BLUETOOTH, PracticeWeek, caseLink, tile, tray, useConnectCube } from './pieces'
@@ -31,6 +32,7 @@ const WAITING_SHOWN = 8
 
 export function CoachHome() {
   const { data, error, refresh } = useCoachData()
+  const [others, setOthers] = useState<OtherExercise>()
   const [stored, setStored] = useState<AlgorithmRecord[]>([])
   const [resume, setResume] = useState<SavedRun>()
   const [doneToday, setDoneToday] = useState(false)
@@ -41,6 +43,7 @@ export function CoachHome() {
 
   useEffect(() => {
     let cancelled = false
+    void readOtherExercise().then((opened) => { if (!cancelled) setOthers(opened) }).catch(() => undefined)
     void repositories.algorithms.all().then((records) => { if (!cancelled) setStored(records) }).catch(() => undefined)
     void Promise.all([readRun('session'), sessionDoneToday()]).then(([run, done]) => {
       if (cancelled) return
@@ -61,7 +64,7 @@ export function CoachHome() {
   const full = useMemo(() => data && composeSession(data, 'full'), [data])
   const board = useMemo(() => (data ? caseBoard(data) : []), [data])
   const waiting = useMemo(() => (data ? casesWaiting(data).slice(0, WAITING_SHOWN) : []), [data])
-  const weeks = useMemo(() => (data ? readWeeks(data.solves, data.stages, data.attempts) : []), [data])
+  const weeks = useMemo(() => (data ? readWeeks(data.solves, data.stages, data.attempts, others) : []), [data, others])
   const road = useMemo(() => data && readRoad(data.solves), [data])
   const demo = useMemo(() => data && short && pickDemo(data, short.focus), [data, short])
   const records = useMemo(() => caseRecords([
@@ -163,7 +166,12 @@ export function CoachHome() {
       {weeks.length > 0 && (
         <Section id="coach-weeks" title="What your drills did" description="Your solves since you started drilling, next to the ones before.">
           <ul className={cx(tray, css({ gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } }))}>
-            {weeks.map((entry) => <li key={entry.kind} className={cx(tile, css({ p: '4', fontSize: 'md', lineHeight: '1.4', fontWeight: 'medium' }))}>{entry.text}</li>)}
+            {weeks.map((entry) => (
+              <li key={entry.kind} className={cx(tile, css({ p: '4', fontSize: 'md', lineHeight: '1.4', fontWeight: 'medium', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3' }))}>
+                {entry.text}
+                {entry.other && <button type="button" className={secondaryButton} onClick={() => void openOtherExercise(entry.kind, entry.other!.trainer)}>Try {entry.other.name} instead</button>}
+              </li>
+            ))}
           </ul>
         </Section>
       )}

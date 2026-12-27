@@ -1,20 +1,25 @@
 import { css, cx } from 'styled-system/css'
-import { navigate } from '../../app/route'
 import { composeSpot, type CoachData } from '../../coaching/compose'
 import { drillFor, ROUND } from '../../coaching/round'
-import { startRun } from '../../coaching/run/savedRun'
+import { openOtherExercise } from '../../coaching/otherExercise'
+import { ROUND_DRILL, startRun } from '../../coaching/run/savedRun'
 import type { RoundView } from '../../coaching/useRound'
 import { useFullTurn } from '../../device/cubeRemote'
 import { repositories } from '../../storage/database'
 import { TurnTrace } from '../coach/TurnTrace'
 import { bandPrimary } from '../ui/Page'
 
+const otherFor = (view: RoundView) => view.weeks?.find((entry) => entry.kind === view.loss?.kind && entry.other)
+
 async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
   if (!view.loss) return
-  const other = view.weeks?.find((entry) => entry.kind === view.loss?.kind)?.other
-  if (other) return navigate({ section: 'train', detail: other })
-  const attempts = await repositories.attempts.all()
   const reason = { kind: view.loss.kind, shown: view.loss.shown, of: view.marks.length }
+  const instead = otherFor(view)
+  if (instead?.other) {
+    await repositories.settings.put({ key: ROUND_DRILL, value: { ...reason, at: Date.now() } })
+    return openOtherExercise(instead.kind, instead.other.trainer)
+  }
+  const attempts = await repositories.attempts.all()
   await startRun({ ...composeSpot({ ...data, attempts }, drillFor(view.loss)), reason })
 }
 
@@ -22,6 +27,7 @@ async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
 export function RoundCoach({ view, data, listening }: { view: RoundView; data: Omit<CoachData, 'attempts'>; listening: boolean }) {
   const start = () => { void drill(view, data).catch(() => undefined) }
   useFullTurn(listening && view.step === 'round' && view.loss !== undefined, start)
+  const instead = otherFor(view)?.other
   const calm = view.step !== 'solve'
   const bg = calm ? 'cube.d' : view.clean ? 'go' : 'stop'
   return (
@@ -39,9 +45,10 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
         <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{view.cue}</p>
       </div>
       {view.step === 'solve' && view.trace && <TurnTrace trace={view.trace} />}
+      {view.step === 'round' && instead && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>The drill for this has not reached your solves yet, so here is another exercise.</p>}
       {view.step === 'round' && view.loss && (
         <div className={css({ display: 'flex', alignItems: 'center', gap: '3' })}>
-          <button type="button" className={cx(bandPrimary, css({ flexShrink: '0' }))} onClick={start}>Drill that now</button>
+          <button type="button" className={cx(bandPrimary, css({ flexShrink: '0' }))} onClick={start}>{instead ? `Open ${instead.name}` : 'Drill that now'}</button>
           {listening && <span className={css({ fontSize: 'sm', lineHeight: '1.3', minW: '0', maxW: '24ch' })}>Or turn one side four times. To go on, just scramble.</span>}
         </div>
       )}

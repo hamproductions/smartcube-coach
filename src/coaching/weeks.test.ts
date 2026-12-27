@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
-import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
-import { readWeeks } from './weeks'
+import { IMPORTED_ANALYSIS, type SolveRecord, type StageRecord, type TrainerAttempt } from '../domain/models'
+import { readWeeks, type OtherExercise } from './weeks'
 
 const DAY = 86_400_000
 const NAMES = ['Cross', 'F2L 1', 'F2L 2', 'F2L 3', 'F2L 4', 'OLL', 'PLL']
@@ -21,31 +21,52 @@ function history(days: number, wait: (day: number, index: number) => { first?: n
   }
   return { solves, stages }
 }
-const drills = (caseId: string, ...days: number[]) => days.flatMap((day) => Array.from({ length: 5 }, (_, rep) => ({ id: `${day}-${rep}`, sessionId: 'coach-day', caseId, recordedAt: START + day * DAY - 3_600_000 + rep * 30_000 }) as TrainerAttempt))
-const read = ({ solves, stages }: ReturnType<typeof history>, attempts: TrainerAttempt[]) => readWeeks(solves, stages, attempts, solves.at(-1)!.endedAt + 1000)
-const often = (index: number) => index % 10 < 7
+const reps = (caseId: string, days: number[], sessionId = 'coach-day') => days.flatMap((day) => Array.from({ length: 5 }, (_, rep) => ({ id: `${day}-${rep}`, sessionId, caseId, recordedAt: START + day * DAY - 3_600_000 + rep * 30_000 }) as TrainerAttempt))
+const drills = (caseId: string, ...days: number[]) => reps(caseId, days)
+const read = ({ solves, stages }: ReturnType<typeof history>, attempts: TrainerAttempt[], others?: OtherExercise) => readWeeks(solves, stages, attempts, others, solves.at(-1)!.endedAt + 1000)
+const inTen = (day: number, index: number, count: number) => (index + day * 12) * 7 % 10 < count
+const HALF = 30
 
 it('says that a drill worked when its own stop got rarer and the rest did not', () => {
-  const solves = history(30, (day, index) => ({ first: often(index + day * 12) && day < 15 ? 1500 : 200, inside: often(index + day * 12) ? 900 : 100 }))
-  expect(read(solves, drills('coach:flow-1', 15, 17, 20))).toEqual([{ kind: 'first', outcome: 'helped', text: 'Your drills for the stop after the cross work: 0 of 10 solves now, 7 of 10 before.' }])
+  const solves = history(60, (day, index) => ({ first: inTen(day, index, day < HALF ? 7 : 0) ? 1500 : 200, inside: inTen(day, index, 7) ? 900 : 100 }))
+  expect(read(solves, drills('coach:flow-1', 30, 40, 50))).toEqual([{ kind: 'first', outcome: 'helped', text: 'Your drills for the stop after the cross work: 0 of 10 solves now, 7 of 10 before.' }])
 })
 
 it('does not give the drill the credit when everything got better', () => {
-  const solves = history(30, (day, index) => (often(index + day * 12) && day < 15 ? { first: 1500, inside: 900, rest: 1500 } : {}))
-  expect(read(solves, drills('coach:flow-1', 15, 17, 20))).toMatchObject([{ outcome: 'better', text: expect.stringContaining('all over') }])
+  const solves = history(60, (day, index) => (inTen(day, index, day < HALF ? 7 : 0) ? { first: 1500, inside: 900, rest: 1500 } : {}))
+  expect(read(solves, drills('coach:flow-1', 30, 40, 50))).toMatchObject([{ outcome: 'better', text: expect.stringContaining('all over') }])
 })
 
-it('moves on to another exercise when nothing changed, but only after five days of drilling', () => {
-  const solves = history(30, (day, index) => ({ first: often(index + day * 12) ? 1500 : 200 }))
-  expect(read(solves, drills('coach:flow-1', 15, 17, 20))).toEqual([])
-  expect(read(solves, drills('coach:flow-1', 15, 17, 20, 22, 25))).toMatchObject([{ outcome: 'same', other: 'cross-goal' }])
+it('never speaks of getting cleaner all over when only the drilled habit moved', () => {
+  const solves = history(60, (day, index) => ({ first: (index + day * 12) % (day < HALF ? 9 : 50) === 0 ? 1500 : 200 }))
+  expect(read(solves, drills('coach:flow-1', 30, 40, 50, 52, 54)).map((entry) => entry.outcome)).not.toContain('better')
+  expect(read(solves, drills('coach:flow-1', 30, 40, 50, 52, 54)).map((entry) => entry.outcome)).not.toContain('same')
+})
+
+it('offers another exercise when nothing changed, only after five days, and judges that one from its first day', () => {
+  const solves = history(60, (day, index) => ({ first: inTen(day, index, 7) ? 1500 : 200 }))
+  expect(read(solves, drills('coach:flow-1', 30, 40, 50))).toEqual([])
+  expect(read(solves, drills('coach:flow-1', 30, 35, 40, 45, 50))).toMatchObject([{ outcome: 'same', other: { trainer: 'cross-goal', name: 'Cross to pairs' } }])
+  const later = history(90, (day, index) => ({ first: inTen(day, index, day < 60 ? 7 : 0) ? 1500 : 200 }))
+  const opened = [60, 65, 80].map((day) => START + day * DAY - 1000)
+  expect(read(later, drills('coach:flow-1', 30, 35, 40, 45, 50), { first: opened })).toEqual([{ kind: 'first', outcome: 'helped', text: 'Cross to pairs works for the stop after the cross: 0 of 10 solves now, 7 of 10 before.' }])
 })
 
 it('stays silent without enough drills, solves or days, and forgets a drill that rests', () => {
-  const solves = history(30, (day, index) => ({ first: often(index) && day < 15 ? 1500 : 200 }))
+  const solves = history(60, (day, index) => ({ first: inTen(day, index, day < HALF ? 7 : 0) ? 1500 : 200 }))
   expect(read(solves, [])).toEqual([])
-  expect(read(solves, drills('coach:flow-1', 15, 17))).toEqual([])
-  expect(read(solves, drills('coach:flow-1', 26, 27, 28))).toEqual([])
+  expect(read(solves, drills('coach:flow-1', 30, 40))).toEqual([])
+  expect(read(solves, drills('coach:flow-1', 55, 56, 57))).toEqual([])
   expect(read(solves, drills('coach:flow-1', 1, 2, 3))).toEqual([])
-  expect(readWeeks([], [], drills('coach:flow-1', 15, 17, 20), START + 30 * DAY)).toEqual([])
+  expect(readWeeks([], [], drills('coach:flow-1', 30, 40, 50), {}, START + 60 * DAY)).toEqual([])
+})
+
+it('counts only what was drilled for a habit, and never compares two ways of cutting a solve', () => {
+  const solves = history(60, (day, index) => ({ inside: inTen(day, index, 7) ? 900 : 100 }))
+  const days = [30, 35, 40, 45, 50]
+  expect(read(solves, drills('f2l-fr-36', ...days))).toEqual([])
+  expect(read(solves, reps('f2l-stuck-edge-1', days, 'trainer-f2l'))).toEqual([])
+  expect(read(solves, drills('f2l-stuck-edge-1', ...days))).toMatchObject([{ kind: 'inside', outcome: 'same' }])
+  const mixed = { ...solves, solves: solves.solves.map((solve, index) => (index < HALF * 12 ? { ...solve, analysisVersion: IMPORTED_ANALYSIS } : solve)) }
+  expect(read(mixed, drills('f2l-stuck-edge-1', ...days))).toEqual([])
 })

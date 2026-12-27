@@ -1,7 +1,7 @@
 import { analyseSolve } from '../../domain/analyseOffThread'
 import { ANALYSIS_VERSION, IMPORTED_ANALYSIS, type SolveRecord, type StageRecord } from '../../domain/models'
 import { putHistory, repositories, updateSolve } from '../../storage/database'
-import { importAcubemyRows, parseAcubemyExport } from './acubemy'
+import { REBUILT, importAcubemyRows, parseAcubemyExport } from './acubemy'
 
 const IMPORT_KEY = 'coach.history'
 const IMPORTED_KEY = 'coach.history.ids'
@@ -27,6 +27,9 @@ export async function importHistoryText(text: string): Promise<HistoryReceipt> {
     ...before.filter((id) => !kept.has(id)),
     ...[...kept.values()].filter((solve) => solve.source === 'acubemy' && solve.analysisVersion !== IMPORTED_ANALYSIS).map((solve) => solve.id)
   ])
+  // Raw turns take the place of rebuilt ones, also where the solve was analysed here since.
+  const analysedAgain = history.solves.filter(({ id }) => settled.has(id) && !history.rebuilt.has(id) && kept.get(id)?.verificationDetail === REBUILT)
+  for (const { id } of analysedAgain) settled.delete(id)
   // Turns worked out from the plain solution never replace the raw ones of an earlier file.
   for (const id of history.rebuilt) if (kept.has(id)) settled.add(id)
   const merged = history.solves.filter((solve) => !settled.has(solve.id)).map((solve) => {
@@ -34,6 +37,11 @@ export async function importHistoryText(text: string): Promise<HistoryReceipt> {
     return own ? { ...solve, penalty: own.penalty, sessionId: own.sessionId, comment: own.comment } : solve
   })
   await putHistory(merged, history.stages.filter((stage) => !settled.has(stage.solveId)))
+  const imported = new Set(history.stages.map((stage) => stage.id))
+  for (const { id } of analysedAgain) {
+    const outdated = (await repositories.stages.forSolve(id)).filter((stage) => !imported.has(stage.id))
+    await Promise.all(outdated.map((stage) => repositories.stages.remove(stage.id)))
+  }
   await repositories.settings.put({ key: IMPORTED_KEY, value: [...new Set([...before, ...history.solves.map((solve) => solve.id)])] })
   const receipt = { solves: history.solves.length, skipped: history.skipped, importedAt: Date.now(), added: merged.filter((solve) => !kept.has(solve.id)).length }
   await repositories.settings.put({ key: IMPORT_KEY, value: receipt })

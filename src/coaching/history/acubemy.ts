@@ -26,6 +26,8 @@ const PHASES: Array<[PhaseKey, string]> = [
   ['cross', 'Cross'], ['f2l_pair1', 'F2L 1'], ['f2l_pair2', 'F2L 2'], ['f2l_pair3', 'F2L 3'], ['f2l_pair4', 'F2L 4'], ['oll', 'OLL'], ['pll', 'PLL']
 ]
 const STOP_MS = 500
+/** Said by a solve whose turns were worked out from the plain solution, so that raw ones can still take their place. */
+export const REBUILT = 'imported from acubemy, turns worked out from the solution'
 /** Between the two quarters of a half turn: the middle value of 3,978 solves with raw data. */
 const QUARTER_MS = 135
 const OTHER_PRACTICE = /\b(oh|one.?hand(ed)?|slow|bld|blind(fold(ed)?)?|feet)\b/i
@@ -67,7 +69,7 @@ function plainTurns(row: AcubemyRow): Turns | undefined {
   const offsets: number[] = []
   let hold = ''
   for (const [index, entry] of written.entries()) {
-    const several = /^([^xyz])([23])('?)$/.exec(entry)
+    const several = /^(.)([2-9])('?)$/.exec(entry)
     const count = Number(several?.[2] ?? 1)
     const before = offsets.at(-1) ?? 0
     for (let left = count - 1; left >= 0; left -= 1) {
@@ -102,7 +104,7 @@ function convert(row: AcubemyRow): { solve: SolveRecord; stages: StageRecord[]; 
     moveOffsetsMs: offsets,
     source: 'acubemy',
     stateVerified: false,
-    verificationDetail: 'imported from acubemy'
+    verificationDetail: raw ? 'imported from acubemy' : REBUILT
   }
   if (row.analysis_type !== 'CFOP' || row.cross_time === undefined) return { solve, stages: [], isRebuilt: !raw }
 

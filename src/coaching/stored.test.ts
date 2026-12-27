@@ -58,6 +58,11 @@ describe('what the coach keeps', () => {
     expect(rebuilt.moves).toHaveLength(7)
     expect(rebuilt.moves.slice(0, 2)).toEqual(['D', 'D'])
     expect(rebuilt.moveOffsetsMs).toEqual([265, 400, 900, 1265, 1265, 1400, 1400])
+    await repositories.solves.put({ ...rebuilt, analysisVersion: 'analysed here', penalty: '+2' })
+    await repositories.stages.put({ id: 'old', solveId: 'acubemy-3', method: 'CFOP', name: 'Cross', startEvent: 0, endEvent: 1, moveCount: 2 } as never)
+    await importHistoryText(JSON.stringify([row(3)]))
+    expect(await repositories.solves.get('acubemy-3')).toMatchObject({ moves: ["U'", "R'"], penalty: '+2', verificationDetail: 'imported from acubemy' })
+    expect(await repositories.stages.forSolve('acubemy-3')).toEqual([])
   })
 
   it('does not bring back an imported solve that was deleted', async () => {

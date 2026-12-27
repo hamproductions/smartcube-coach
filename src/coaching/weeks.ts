@@ -1,25 +1,27 @@
-import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
+import { IMPORTED_ANALYSIS, type SolveRecord, type StageRecord, type TrainerAttempt } from '../domain/models'
 import { LOOK_ID } from './compose'
 import { dayOf } from './mastery'
 import { LOSS_KINDS, goodLevel, shows, solveCosts, stagesBySolve, type LossKind, type SolveCosts } from './round'
 import { RUNGS } from './skills'
 
 const DAY = 86_400_000
-const SOLVES = 100
+/** A few days of solving, so that one good day decides nothing. */
+const SOLVES = 300
 const LEAST_DAYS = 7
 const DRILL_DAYS = 3
 const DRILL_DAYS_FOR_NO = 5
 const REPS_A_DAY = 3
 const REST = 21 * DAY
 const BASELINE = 1000
-/**
- * Tried on 99 days of a real history in which nothing was drilled: with these two, chance and getting better
- * anyway pass for a drill that helped on 2 of 100 days at most. Without the second one it was up to 37.
- */
-const SURE = 2.5
+const SURE = 3
 const MORE_THAN_THE_REST = 0.15
+/** The rest counts as better when it fell by this much, and by a third of what the drilled habit fell. */
+const REST_FELL = 0.05
+const CANNOT_BE_HALVED = 1.6
+/** Every half of the time since has to be better than every half of the time before, so that no good stretch counts as a habit. */
+const HALVES_APART = 0.05
 
-type Habit = Exclude<LossKind, 'case' | 'long'>
+export type Habit = Exclude<LossKind, 'case' | 'long'>
 const HABITS: Record<Habit, { name: string; other: { trainer: string; name: string } }> = {
   cross: { name: 'stopping in the cross', other: { trainer: 'cross-plan', name: 'Plan the cross' } },
   first: { name: 'the stop after the cross', other: { trainer: 'cross-goal', name: 'Cross to pairs' } },
@@ -28,13 +30,17 @@ const HABITS: Record<Habit, { name: string; other: { trainer: string; name: stri
   look: { name: 'the wait before the last layer', other: { trainer: 'cases', name: 'Algorithm cases' } }
 }
 
+/** When the other exercise was opened for a habit, one entry each time. */
+export const OTHER_EXERCISE = 'coach.other'
+export type OtherExercise = Partial<Record<Habit, number[]>>
+
 export type Weeks = {
   kind: Habit
   /** `better` is when everything got better, so nobody can say that it was the drill. */
   outcome: 'helped' | 'better' | 'same'
   text: string
   /** Another exercise for the same thing, when the drill changed nothing. */
-  other?: string
+  other?: { trainer: string; name: string }
 }
 
 function habitOf(attempt: TrainerAttempt): Habit | undefined {
@@ -43,41 +49,62 @@ function habitOf(attempt: TrainerAttempt): Habit | undefined {
   if (RUNGS.cross.some((rung) => rung.id === attempt.caseId)) return 'cross'
   if (attempt.caseId === RUNGS.flow[0].id) return 'first'
   if (RUNGS.flow.some((rung) => rung.id === attempt.caseId)) return 'pairs'
-  return attempt.caseId.startsWith('f2l-') ? 'inside' : undefined
+  return attempt.caseId.startsWith('f2l-stuck-edge-') ? 'inside' : undefined
 }
 
-/** The days a habit was drilled, up to the last break of three weeks. */
-function drillDays(attempts: TrainerAttempt[], now: number) {
-  const reps = new Map<Habit, Map<number, number[]>>()
-  for (const attempt of attempts) {
-    const habit = habitOf(attempt)
-    if (!habit) continue
-    const days = reps.get(habit) ?? new Map<number, number[]>()
-    const day = dayOf(attempt.recordedAt!)
-    days.set(day, [...(days.get(day) ?? []), attempt.recordedAt!])
-    reps.set(habit, days)
+type Campaign = { days: number; since: number; last: number }
+
+/** The days something was practised, up to the last break of three weeks. */
+function campaign(times: number[], repsADay: number, now: number): Campaign | undefined {
+  const days = new Map<number, number[]>()
+  for (const at of times) {
+    const day = dayOf(at)
+    const list = days.get(day)
+    if (list) list.push(at)
+    else days.set(day, [at])
   }
-  return [...reps].flatMap(([habit, days]) => {
-    const drilled = [...days].filter(([, at]) => at.length >= REPS_A_DAY).sort(([left], [right]) => right - left)
-    if (!drilled.length || now - drilled[0][0] > REST) return []
-    const pause = drilled.findIndex(([day], index) => index > 0 && drilled[index - 1][0] - day > REST)
-    const recent = pause < 0 ? drilled : drilled.slice(0, pause)
-    return [{ habit, days: recent.length, since: Math.min(...recent.at(-1)![1]), last: recent[0][0] }]
-  }).sort((left, right) => right.last - left.last)
+  const practised = [...days].filter(([, at]) => at.length >= repsADay).sort(([left], [right]) => right - left)
+  if (!practised.length || now - practised[0][0] > REST) return undefined
+  const pause = practised.findIndex(([day], index) => index > 0 && practised[index - 1][0] - day > REST)
+  const recent = pause < 0 ? practised : practised.slice(0, pause)
+  return { days: recent.length, since: Math.min(...recent.at(-1)![1]), last: Math.max(...recent[0][1]) }
 }
 
 const ofTen = (share: number) => (share > 0 && share < 0.05 ? 'hardly any' : share > 0.95 && share < 1 ? 'nearly all' : `${Math.round(share * 10)} of 10`)
 
-/** What the drills of the last weeks did to the solves, the latest drill first. Silent while it cannot be told. */
-export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts: TrainerAttempt[], now = Date.now()): Weeks[] {
-  const drilled = drillDays(attempts, now).filter(({ days }) => days >= DRILL_DAYS)
-  if (!drilled.length) return []
+/**
+ * What the drills of the last weeks did to the solves, the latest drill first. Silent while it cannot be told.
+ * The solves since the first drill are compared with the ones before it, and with everything that was not drilled.
+ */
+export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts: TrainerAttempt[], others: OtherExercise = {}, now = Date.now()): Weeks[] {
+  const times = new Map<Habit, number[]>()
+  for (const attempt of attempts) {
+    const habit = habitOf(attempt)
+    if (habit) times.set(habit, [...(times.get(habit) ?? []), attempt.recordedAt!])
+  }
+  const drilled = [...times].flatMap(([habit, at]) => {
+    const other = campaign(others[habit] ?? [], 1, now)
+    const own = campaign(at, REPS_A_DAY, now)
+    const isOther = other !== undefined && other.last > (own?.since ?? 0)
+    const entry = isOther ? other : own
+    return entry ? [{ habit, isOther, ...entry }] : []
+  }).sort((left, right) => right.last - left.last)
+  const ready = drilled.filter(({ days }) => days >= DRILL_DAYS)
+  if (!ready.length) return []
+
+  const timed = solves.filter((solve) => solve.moveOffsetsMs?.length).sort((left, right) => left.endedAt - right.endedAt)
+  // acubemy cuts a solve into stages in its own way, so its solves are only compared with each other.
+  const isImported = timed.at(-1)?.analysisVersion === IMPORTED_ANALYSIS
+  const ordered = timed.filter((solve) => (solve.analysisVersion === IMPORTED_ANALYSIS) === isImported)
   const grouped = stagesBySolve(stages)
-  const ordered = solves.filter((solve) => solve.moveOffsetsMs?.length).sort((left, right) => left.endedAt - right.endedAt)
-  const costsOf = (list: SolveRecord[]) => list.flatMap((solve): SolveCosts | SolveCosts[] => solveCosts(solve, grouped.get(solve.id) ?? []) ?? [])
+  const known = new Map<string, SolveCosts | undefined>()
+  const costsOf = (list: SolveRecord[]) => list.flatMap((solve): SolveCosts | SolveCosts[] => {
+    if (!known.has(solve.id)) known.set(solve.id, solveCosts(solve, grouped.get(solve.id) ?? []))
+    return known.get(solve.id) ?? []
+  })
   const untouched = LOSS_KINDS.filter((kind) => !drilled.some(({ habit }) => habit === kind))
 
-  return drilled.flatMap(({ habit, days, since }): Weeks[] => {
+  return ready.flatMap(({ habit, isOther, days, since }): Weeks[] => {
     const after = ordered.filter((solve) => solve.endedAt >= since)
     if (!after.length || after.at(-1)!.endedAt - since < LEAST_DAYS * DAY) return []
     const baseline = costsOf(ordered.filter((solve) => solve.endedAt < since).slice(-BASELINE))
@@ -88,17 +115,22 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
     const good = goodLevel(baseline)
     const share = (list: SolveCosts[], kind: LossKind) => list.filter((entry) => shows(entry, good, kind)).length / list.length
     const fall = (kind: LossKind) => share(was, kind) - share(is, kind)
-    const [before, now] = [share(was, habit), share(is, habit)]
-    const middle = (before + now) / 2
-    const sure = (before - now) / Math.sqrt(Math.max(1e-6, middle * (1 - middle) * (1 / was.length + 1 / is.length)))
+    const before = share(was, habit)
+    const present = share(is, habit)
+    const middle = (before + present) / 2
+    const doubt = Math.sqrt(Math.max(1e-6, middle * (1 - middle) * (1 / was.length + 1 / is.length)))
     const others = untouched.map(fall).sort((left, right) => left - right)
     const rest = others[others.length >> 1] ?? 0
+    const own = before - present
 
     const { name, other } = HABITS[habit]
-    const count = `${ofTen(now)} solves now, ${ofTen(before)} before`
-    if (sure >= SURE && fall(habit) - rest >= MORE_THAN_THE_REST) return [{ kind: habit, outcome: 'helped', text: `Your drills for ${name} work: ${count}.` }]
-    if (sure >= SURE) return [{ kind: habit, outcome: 'better', text: `Your solves got cleaner all over, ${name} too: ${count}.` }]
-    if (days < DRILL_DAYS_FOR_NO || before === 0) return []
-    return [{ kind: habit, outcome: 'same', other: other.trainer, text: `Your drills for ${name} have not reached your solves yet: ${count}. Next comes another exercise for it, ${other.name}.` }]
+    const count = `${ofTen(present)} solves now, ${ofTen(before)} before`
+    const isSure = own >= SURE * doubt
+    const halves = (list: SolveCosts[]) => [list.slice(0, list.length >> 1), list.slice(list.length >> 1)].map((half) => share(half, habit))
+    const isSteady = Math.min(...halves(was)) - Math.max(...halves(is)) >= HALVES_APART
+    if (isSure && isSteady && own - rest >= Math.min(MORE_THAN_THE_REST, before * 0.6)) return [{ kind: habit, outcome: 'helped', text: `${isOther ? `${other.name} works for ${name}` : `Your drills for ${name} work`}: ${count}.` }]
+    if (isSure && rest >= REST_FELL && rest * 3 >= own) return [{ kind: habit, outcome: 'better', text: `Your solves got cleaner all over, ${name} too: ${count}.` }]
+    if (days < DRILL_DAYS_FOR_NO || own + CANNOT_BE_HALVED * doubt >= before / 2) return []
+    return [{ kind: habit, outcome: 'same', other: isOther ? undefined : other, text: `${isOther ? `${other.name} has` : `Your drills for ${name} have`} not reached your solves yet: ${count}${isOther ? ` for ${name}` : ''}.` }]
   })
 }

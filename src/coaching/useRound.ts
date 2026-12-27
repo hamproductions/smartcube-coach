@@ -5,7 +5,8 @@ import { repositories } from '../storage/database'
 import { solveTrace, type Trace, type Verdict } from './feedback'
 import { ROUND_DRILL } from './run/savedRun'
 import { ROUND, baselineCosts, goodLevel, isOwn, judgeSolve, losses, readSitting, sayChange, sayLoss, shows, solveCosts, stagesBySolve, type Focus, type Loss, type SolveCosts } from './round'
-import { readWeeks, type Weeks } from './weeks'
+import { readOtherExercise } from './otherExercise'
+import { readWeeks, type OtherExercise, type Weeks } from './weeks'
 
 const LATELY = 15
 const MONTH_MS = 30 * 86_400_000
@@ -80,9 +81,13 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
 export function useRound(solves: SolveRecord[], stages: StageRecord[]) {
   const [drill, setDrill] = useState<Focus>()
   const [attempts, setAttempts] = useState<TrainerAttempt[]>([])
-  useEffect(() => { void repositories.attempts.all().then(setAttempts).catch(() => undefined) }, [])
+  const [others, setOthers] = useState<OtherExercise>()
+  useEffect(() => {
+    void repositories.attempts.all().then(setAttempts).catch(() => undefined)
+    void readOtherExercise().then(setOthers).catch(() => undefined)
+  }, [])
   useEffect(() => { void repositories.settings.get(ROUND_DRILL).then((stored) => setDrill(stored?.value as Focus | undefined)).catch(() => undefined) }, [])
-  const weeks = useMemo(() => readWeeks(solves, stages, attempts), [solves, stages, attempts])
+  const weeks = useMemo(() => readWeeks(solves, stages, attempts, others), [solves, stages, attempts, others])
   return useMemo(() => {
     const view = solves.length ? readRound(solves, stages, drill, Date.now()) : undefined
     return view && { ...view, weeks }
