@@ -1,0 +1,26 @@
+import { App } from '@capacitor/app'
+import { CapacitorHttp } from '@capacitor/core'
+import type { PhoneHost } from '../../src/personal/phoneAccount'
+
+function deviceName({ userAgent, maxTouchPoints } = navigator) {
+  if (/iPhone/.test(userAgent)) return 'iPhone'
+  if (/iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) return 'iPad'
+  return /Android [\d.]+; ([^;)]+?)(?: Build\/[^;)]*)?[;)]/.exec(userAgent)?.[1] ?? 'Phone'
+}
+
+export const host: PhoneHost = {
+  deviceName: deviceName(),
+  // Both phones hand an address outside the app to their own browser and stay where they are.
+  openBrowser: (address) => window.location.assign(address),
+  onOpened(listener) {
+    void App.addListener('appUrlOpen', ({ url }) => listener(url))
+    void App.getLaunchUrl().then((launch) => { if (launch?.url) listener(launch.url) })
+  },
+  async post(url, data, token) {
+    const { status, data: body } = await CapacitorHttp.post({
+      url, data, responseType: 'json', connectTimeout: 15_000, readTimeout: 60_000,
+      headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }
+    })
+    return { status, body: typeof body === 'object' ? body : null }
+  }
+}

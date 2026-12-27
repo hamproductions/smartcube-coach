@@ -7,6 +7,7 @@ import { repositories } from '../storage/database'
 import { parseRoute } from '../app/route'
 import { createAccount, isSent } from '../personal-sync/pages'
 import { collections, fromBackup, isSyncedSetting } from './collections'
+import { createPhoneAccount } from './phoneAccount'
 
 const APP = 'smartcube-coach'
 const ACCOUNT = import.meta.env.VITE_PERSONAL_ORIGIN ?? 'https://personal.ham-san.net'
@@ -15,8 +16,11 @@ const onApplied = (collection: string, ids: string[]) => {
   if (collection === 'solves') void showNewer(ids).catch(() => undefined)
 }
 
-/** The public page syncs with a token of its own. The copy on the owner's server is signed in already. */
-export const direct = import.meta.env.VITE_PERSONAL ? undefined : createDirect({
+const phone = globalThis.cubeCoachPhone
+export const phoneAccount = phone && createPhoneAccount({ app: APP, server: ACCOUNT, phone, collections, onApplied })
+
+/** The public page and the phone app sync with a token of their own. The copy on the owner's server is signed in already. */
+export const direct = import.meta.env.VITE_PERSONAL ? undefined : phoneAccount ?? createDirect({
   app: APP,
   publicUrl: import.meta.env.VITE_PUBLIC_COPY ?? 'https://hamproductions.github.io/smartcube-coach/',
   server: ACCOUNT,

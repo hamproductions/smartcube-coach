@@ -62,21 +62,28 @@ export function createDirect({ app, publicUrl, collections, onApplied, server = 
     return fetch(`${server}/auth/token`, { method: 'POST', body: '{}', credentials: 'omit', signal: AbortSignal.timeout(3_000) }).then(() => true, () => false)
   }
 
+  /** Answers with the page the owner had left from, when that is another one than this. */
   async function finish(answer: URLSearchParams) {
     const left = JSON.parse(sessionStorage.getItem(LEFT) ?? 'null') as Left | null
     sessionStorage.removeItem(LEFT)
     const isMine = left?.app === app && left.state === answer.get('state')
-    window.history.replaceState(null, '', isMine ? left.back : window.location.pathname)
-    if (!isMine) return
-    if (answer.has('error')) return mark()
+    const isElsewhere = isMine && new URL(left.back, window.location.href).pathname !== window.location.pathname
+    window.history.replaceState(null, '', isMine && !isElsewhere ? left.back : window.location.pathname)
+    if (!isMine) return undefined
+    const back = isElsewhere ? left.back : undefined
+    if (answer.has('error')) {
+      mark()
+      return back
+    }
     const response = await fetch(`${server}/auth/token`, {
       method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(10_000),
       body: JSON.stringify({ code: answer.get('code'), code_verifier: left.verifier })
     })
-    if (!response.ok) return
+    if (!response.ok) return back
     token = ((await response.json()) as { token: string }).token
     await store.write([{ table: 'meta', key: 'token', value: token }])
     mark('on')
+    return back
   }
 
   const replace = (address: string) => window.location.replace(address)
@@ -89,8 +96,13 @@ export function createDirect({ app, publicUrl, collections, onApplied, server = 
     async open(start: () => unknown = () => sync.start()) {
       const address = new URL(window.location.href)
       const answer = new URLSearchParams(address.hash.slice(1))
-      if (answer.has('state') && (answer.has('code') || answer.has('error'))) await finish(answer).catch(() => undefined)
-      else if (address.searchParams.has('sync')) {
+      if (answer.has('state') && (answer.has('code') || answer.has('error'))) {
+        const back = await finish(answer).catch(() => undefined)
+        if (back) {
+          replace(back)
+          return true
+        }
+      } else if (address.searchParams.has('sync')) {
         address.searchParams.delete('sync')
         window.history.replaceState(null, '', address.pathname + address.search + address.hash)
         if (!isConnected()) return connect(replace).then(() => true, () => false)

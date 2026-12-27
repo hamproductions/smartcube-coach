@@ -10,18 +10,32 @@ const FIRST_MOMENT = 1_500
 
 const count = (value: number) => value.toLocaleString('en-US')
 
+const WORDS = {
+  en: {
+    unsent: (n: string) => `, ${n} not sent yet`, sending: 'Sending', receiving: 'Receiving', progress: (done: string, total: string) => ` ${done} of ${total}`,
+    checking: 'Comparing with your account', offline: 'Not connected', signedOut: 'Signed out', failed: 'The last sync did not finish', never: 'Not synced yet',
+    now: 'just now', minutes: (n: number) => `${n} min ago`, synced: (when: string) => `Synced ${when}`, locale: 'en-GB'
+  },
+  ja: {
+    unsent: (n: string) => `、未送信 ${n}件`, sending: '送信中', receiving: '受信中', progress: (done: string, total: string) => ` ${done} / ${total}`,
+    checking: 'アカウントと照合中', offline: '接続なし', signedOut: 'サインアウト済み', failed: '前回の同期が完了していません', never: '未同期',
+    now: 'たった今', minutes: (n: number) => `${n}分前`, synced: (when: string) => `同期済み（${when}）`, locale: 'ja-JP'
+  }
+}
+
 /** One short sentence about the sync, for any app that has no wording of its own. */
-export function describeSync({ phase, done, total, waiting, lastSynced, message }: Status, now = Date.now()) {
-  const unsent = waiting ? `, ${count(waiting)} not sent yet` : ''
-  if (phase === 'sending' || phase === 'receiving') return `${phase === 'sending' ? 'Sending' : 'Receiving'}${total ? ` ${count(done)} of ${count(total)}` : ''}`
-  if (phase === 'checking') return 'Comparing with your account'
-  if (phase === 'offline') return `Not connected${unsent}`
-  if (phase === 'signed-out') return `Signed out${unsent}`
-  if (phase === 'full' || phase === 'failed') return message ?? 'The last sync did not finish'
-  if (lastSynced === undefined) return 'Not synced yet'
+export function describeSync({ phase, done, total, waiting, lastSynced, message }: Status, now = Date.now(), language: string = 'en') {
+  const words = WORDS[language.startsWith('ja') ? 'ja' : 'en']
+  const unsent = waiting ? words.unsent(count(waiting)) : ''
+  if (phase === 'sending' || phase === 'receiving') return `${words[phase]}${total ? words.progress(count(done), count(total)) : ''}`
+  if (phase === 'checking') return words.checking
+  if (phase === 'offline') return `${words.offline}${unsent}`
+  if (phase === 'signed-out') return `${words.signedOut}${unsent}`
+  if (phase === 'full' || phase === 'failed') return message ?? words.failed
+  if (lastSynced === undefined) return words.never
   const minutes = Math.floor((now - lastSynced) / 60_000)
-  const when = minutes < 1 ? 'just now' : minutes < 60 ? `${minutes} min ago` : new Date(lastSynced).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
-  return `Synced ${when}${unsent}`
+  const when = minutes < 1 ? words.now : minutes < 60 ? words.minutes(minutes) : new Date(lastSynced).toLocaleString(words.locale, { dateStyle: 'medium', timeStyle: 'short' })
+  return `${words.synced(when)}${unsent}`
 }
 
 export async function readAll(app: string, collections: Record<string, Collection>): Promise<Saved> {

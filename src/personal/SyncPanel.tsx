@@ -1,18 +1,23 @@
 import { useState, useSyncExternalStore } from 'react'
-import { css } from 'styled-system/css'
+import { css, cx } from 'styled-system/css'
 import { Section, card, primaryButton, secondaryButton } from '../components/ui/Page'
-import { accountPage, direct, sync } from './sync'
+import { accountPage, direct, phoneAccount, sync } from './sync'
 import { sayPhase, sayWhen } from './words'
 
+const noProblem = () => undefined
 const row = css({ display: 'flex', gap: '2', flexWrap: 'wrap' })
 
 export function SyncPanel() {
   const status = useSyncExternalStore(sync.subscribe, sync.getStatus)
+  const problem = useSyncExternalStore(phoneAccount?.onProblem ?? (() => noProblem), phoneAccount?.problem ?? noProblem)
   const [busy, setBusy] = useState(false)
   if (direct && !direct.isConnected()) {
     return (
-      <Section id="account" title="Sync with my account" description="Keeps this browser the same as your other devices on personal.ham-san.net. Only the owner can sign in there.">
-        <div className={card}><button type="button" className={secondaryButton} onClick={() => void direct?.connect()}>Connect</button></div>
+      <Section id="account" title="Sync with my account" description="Keeps your solves the same on all your devices, through your account on personal.ham-san.net. Only the owner can sign in there.">
+        <div className={cx(card, css({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3' }))}>
+          {problem && <p role="alert" className={css({ fontWeight: 'medium' })}>{problem}</p>}
+          <button type="button" className={secondaryButton} onClick={() => void direct?.connect()}>Connect</button>
+        </div>
       </Section>
     )
   }

@@ -11,7 +11,7 @@ const MINUTE = 60_000
 /** A session that is running belongs to the device it runs on. */
 const ONLY_HERE = new Set(['coach.run', 'coach.drill'])
 const SETTING_NAMES: Record<string, string> = {
-  preferences: 'Settings', 'ao1k-settings': 'Cube look', 'coach.done': 'Last finished session', 'coach.history.ids': 'Imported solves',
+  preferences: 'Settings', 'ao1k-settings': 'Cube look', 'coach.done': 'Last finished session', 'coach.round.drill': 'Last drill', 'coach.history.ids': 'Imported solves',
   'coach.voice': 'Spoken coaching', 'practice.crossF2l.attempts': 'Cross practice', 'practice.crossF2l.goal': 'Cross goal',
   'trainer-cases': 'Case trainer', 'trainer-time-attack': 'Time attack', 'bld-config': 'Blindfold letters', 'ao1k-notimer-checklist': 'Solve checklist'
 }

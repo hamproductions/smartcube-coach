@@ -1,4 +1,5 @@
-import type { Collection, Json, Platform, RuleFor, SyncStore, Table, Write } from './types'
+import { entryCollection, type EntryOptions, type TextStorage } from './stored'
+import type { Json, Platform, SyncStore, Table, Write } from './types'
 
 const TABLES: Table[] = ['known', 'staged', 'queue', 'meta']
 
@@ -112,62 +113,22 @@ export function browserPlatform(app: string, token?: () => string | undefined, s
   }
 }
 
-function fromText(text: string): Json {
-  try {
-    const value: Json = JSON.parse(text)
-    if ((value !== null && typeof value === 'object') || JSON.stringify(value) === text) return { value }
-  } catch { return { text } }
-  return { text }
+const put = (key: string, text: string | null) => {
+  if (text === null) localStorage.removeItem(key)
+  else localStorage.setItem(key, text)
 }
 
-const toText = (content: Json) => {
-  const { text, value } = content as { text?: string; value?: Json }
-  return text ?? JSON.stringify(value)
-}
+/** localStorage for data the app only reads at its start. */
+export const quietStorage: TextStorage = { keys: () => Object.keys(localStorage), get: (key) => localStorage.getItem(key), set: put }
 
-type LocalStorageOptions = {
-  /** Which entries belong to this collection. Leave out caches and anything that only makes sense on one device. */
-  includes: (key: string) => boolean
-  /** true when the app reads the entry again before each change and listens for `storage` events. */
-  live?: boolean
-  every?: number
-  /** Names the entry that shows this storage was not cleared since the last sync. One name for each app and collection. */
-  mark: string
-  rules?: Record<string, RuleFor>
-  titles?: Record<string, string>
-}
-
-/** One record for each localStorage entry. The record id is the entry's key. Changes are found by comparing, so nothing has to be reported. */
-export function localStorageCollection({ includes, live = false, every, mark, rules = {}, titles = {} }: LocalStorageOptions): Collection {
-  const MARK = `personal-sync:${mark}`
-  const read = (key: string) => {
-    const text = includes(key) ? localStorage.getItem(key) : null
-    return text === null ? undefined : fromText(text)
-  }
-  const keys = () => Object.keys(localStorage).filter(includes)
-  return {
-    live,
-    every,
-    unreported: {
-      check: () => localStorage.getItem(MARK) !== null,
-      mark: () => localStorage.setItem(MARK, '1')
-    },
-    ids: async () => keys(),
-    entries: async () => keys().map((key): [string, Json] => [key, read(key)]),
-    read: async (key) => read(key),
-    async replace(key, decide) {
-      if (!includes(key)) return
-      const decision = decide(read(key))
-      if (!decision) return
-      const next = 'remove' in decision ? null : toText(decision.write)
-      if (next === null) localStorage.removeItem(key)
-      else localStorage.setItem(key, next)
-      if (live) window.dispatchEvent(new StorageEvent('storage', { key, newValue: next, storageArea: localStorage }))
-    },
-    rule: (key) => {
-      const rule = rules[key]
-      return rule && ((path) => (path[0] === 'value' ? rule(path.slice(1)) : undefined))
-    },
-    title: (key) => titles[key]
+/** localStorage for data the app follows while it runs: it is told like another window would be. */
+export const liveStorage: TextStorage = {
+  ...quietStorage,
+  set(key, text) {
+    put(key, text)
+    window.dispatchEvent(new StorageEvent('storage', { key, newValue: text, storageArea: localStorage }))
   }
 }
+
+export const localStorageCollection = (options: Omit<EntryOptions, 'storage'>) =>
+  entryCollection({ ...options, mark: `personal-sync:${options.mark}`, storage: options.live ? liveStorage : quietStorage })
