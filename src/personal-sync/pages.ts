@@ -86,7 +86,8 @@ export async function openAtOnce(sync: Sync, start: () => unknown = () => sync.s
     if (phase !== 'idle') return
     stop()
     if (!staged) return
-    if (isTouched) showNote('Your progress is here', { label: 'Show it', run: () => window.location.reload() })
+    const [text, label] = document.documentElement.lang.startsWith('ja') ? ['学習記録を受け取りました', '表示する'] : ['Your progress is here', 'Show it']
+    if (isTouched) showNote(text, { label, run: () => window.location.reload() })
     else window.location.reload()
   })
 }
