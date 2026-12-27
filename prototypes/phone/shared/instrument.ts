@@ -1,4 +1,4 @@
-/** Adds two measuring squares to the app's own CubeRenderer: grey level = turns received so far, black or white = frame drawn. */
+/** Adds two measuring squares to the app's own CubeRenderer: grey level = turns that have started to move so far, black or white = frame drawn. */
 export function instrument(source: string, target: 'web' | 'native') {
   const swap = (from: string, to: string) => {
     if (!source.includes(from)) throw new Error(`CubeRenderer changed, not found: ${from}`)
@@ -6,7 +6,7 @@ export function instrument(source: string, target: 'web' | 'native') {
   }
   swap('    this.build()\n  }', '    this.build()\n    this.marks = new Marks(this.scene, this.camera)\n  }')
   swap('  private frame = 0\n', '  private frame = 0\n  private marks!: Marks\n')
-  swap('  enqueue(moves: string[]) {\n', '  enqueue(moves: string[]) {\n    this.marks.count(moves.length)\n    this.dirty = true\n')
+  swap('    const turn = this.queue.shift()!\n', '    const turn = this.queue.shift()!\n    this.marks.count(1)\n    this.dirty = true\n')
   swap('    if (!this.dirty) return\n', '    if (!this.dirty && !this.marks.everyFrame) return\n    this.marks.draw(now)\n')
   source += `
 const bench = (globalThis as { bench?: { locate: boolean; everyFrame: boolean; turns: number; frames: number[]; draws: Array<[number, number]> } })

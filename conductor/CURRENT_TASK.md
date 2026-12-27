@@ -3,7 +3,7 @@
 Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
 
 ## First next action
-Investigation finished: the recommendation is the web app in a native shell, measured on the owner's iPad Air 4 (sections 4b and 5 of `docs/research/phone-app-2026-12-26.md`). Building it waits for the owner's word; the first step would be drawing turns at once (`src/device/cubedex/moveTracker.ts`). The real GAN i4 connects on the iPad without an address prompt. Open check: how the turns feel, in the fixed "Cube Coach Test" (the first one lagged and closed after 20 s because of leftover measuring code), installed on the iPad (signed 2026-12-27, runs 7 days) and on the Pixel 3a XL. The iPhone has nothing installed. Restore from a backup is open: agree with the sync work before starting it.
+Investigation finished: the recommendation is the web app in a native shell, measured on the owner's iPad Air 4 (sections 4b and 5 of `docs/research/phone-app-2026-12-26.md`). Step 1, drawing every turn at once, is done on this branch and in the iPad test app (section 4c). Publishing it on the website waits for the owner's word. The next steps in section 5 are shown to the owner one by one first. The real GAN i4 connects on the iPad without an address prompt. Open check: how the turns feel, in the fixed "Cube Coach Test" (the first one lagged and closed after 20 s because of leftover measuring code), installed on the iPad (signed 2026-12-27, runs 7 days) and on the Pixel 3a XL. The iPhone has nothing installed. Restore from a backup is open: agree with the sync work before starting it.
 
 ## State
 | Item | State |
@@ -16,7 +16,6 @@ Investigation finished: the recommendation is the web app in a native shell, mea
 | Baseline in Chrome | Done: five runs in `prototypes/phone/results/` |
 
 ## Found on the way, not fixed here
-- Every turn during a solve is held for up to 100 ms before it is drawn (`src/device/cubedex/moveTracker.ts`).
 - Reconnecting after a drop is not connected to anything (`src/device/reconnect.ts`).
 - The acubemy import leaves out 409 solves by session name, and rotation data.
 

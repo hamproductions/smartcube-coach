@@ -11,6 +11,7 @@ const button = (label: string) => [...document.querySelectorAll('button')].find(
 const statuses = ((globalThis as unknown as { benchStatuses: string[] }).benchStatuses = [])
 subscribeCapture((snapshot) => { if (statuses.at(-1) !== snapshot.status) statuses.push(snapshot.status) })
 void whenLocated(async () => {
+  while (!button('Connect cube')) await new Promise((resolve) => setTimeout(resolve, 100))
   await setSharedScramble(stream.scramble)
   button('Connect cube')?.click()
   const pin = setInterval(() => { if (!button('Connect cube')) { clearInterval(pin); void setSharedScramble(stream.scramble) } }, 20)

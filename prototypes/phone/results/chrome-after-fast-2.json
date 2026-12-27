@@ -1,0 +1,19 @@
+{
+ "label": "chrome-after-fast-2",
+ "speed": 2.0,
+ "turnsSent": 531,
+ "turnsShown": 531,
+ "packetToDrawnFrameMs": {
+  "median": 9.2,
+  "p95": 16.8,
+  "max": 19.2,
+  "count": 531
+ },
+ "frameGapMs": {
+  "median": 16.7,
+  "p95": 16.7,
+  "max": 16.8,
+  "count": 2311
+ },
+ "gapsOver50ms": 0
+}

@@ -12,7 +12,7 @@ The packets come from a library capture of a GAN i4. The last turn of each round
 
 ## How a turn is timed
 
-The app plays the packets with their recorded timing. A small square in the scene shows how many turns have been drawn as a grey level. The app photographs that square every 4 ms, in one of two ways: `view` (UIKit's `drawHierarchy`) sees web content and is used for the shell, `window` (the app's own window) sees native GPU layers and is used for Expo. `BENCH_CALIBRATE=1` compares the two on a plain blinking square. The `window` camera has not produced a valid run. The time from handing over the packet to the first photo with the new grey level is the number. A second square flips on every frame and gives the frame times.
+The app plays the packets with their recorded timing. A small square in the scene shows how many turns have started to move as a grey level. The app photographs that square every 4 ms, in one of two ways: `view` (UIKit's `drawHierarchy`) sees web content and is used for the shell, `window` (the app's own window) sees native GPU layers and is used for Expo. `BENCH_CALIBRATE=1` compares the two on a plain blinking square. The `window` camera has not produced a valid run. The time from handing over the packet to the first photo with the new grey level is the number. A second square flips on every frame and gives the frame times.
 
 ## Run
 
@@ -39,7 +39,7 @@ Both kinds of app use the `view` camera there; it sees web pages and native GPU 
 
 ## Test on an iPhone or iPad with a real cube
 
-`shell/build-iphone.sh <team id>` builds and signs the whole app with the phone's Bluetooth (page `phone`: no measuring squares, turns drawn at once, so an M turn shows as two turns). If `node_modules` or `ios/App/Pods` were cleaned away, run `bun install` here and in `shell/` first. Then, with the device on a cable and unlocked:
+`shell/build-iphone.sh <team id>` builds and signs the whole app with the phone's Bluetooth (page `phone`: no measuring squares). If `node_modules` or `ios/App/Pods` were cleaned away, run `bun install` here and in `shell/` first. Then, with the device on a cable and unlocked:
 
 ```
 xcrun devicectl list devices
