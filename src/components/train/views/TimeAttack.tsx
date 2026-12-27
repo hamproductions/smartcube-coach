@@ -37,6 +37,8 @@ export function TimeAttackTrainer() {
   const [queue, setQueue] = useState<AlgorithmRecord[]>([])
   const [results, setResults] = useState<RunResult[]>([])
   const [error, setError] = useState('')
+  const [algorithmShown, setAlgorithmShown] = useState(false)
+  const cubeOn = Boolean(cubeLink.handle)
   const run = useRef({ id: '', index: 0, queue: [] as AlgorithmRecord[], missed: [] as string[] })
 
   const byId = useMemo(() => new Map(library.algorithms.map((record) => [record.id, record])), [library.algorithms])
@@ -115,11 +117,11 @@ export function TimeAttackTrainer() {
     if (current === 'pick' && key === 'Enter' && ordered.length) { setScreen('targets'); return true }
     if (current === 'summary' && (key === 'Space' || key === 'Enter')) { startRun(runMisses.length ? runMisses : queue); return true }
     if (current !== 'run' || !attempt.state) return
-    if (key === 'Space' || key === 'Enter' || key === '1') { attempt.finish(true); return true }
+    if (!cubeOn && (key === 'Space' || key === 'Enter' || key === '1')) { attempt.finish(true); return true }
+    if (key === 'h' || key === 'H') { setAlgorithmShown((shown) => !shown); return true }
     if (key === '2') { attempt.finish(false); return true }
   })
 
-  const cubeOn = Boolean(cubeLink.handle)
   useAnyTurn(cubeOn && library.loaded && current === 'targets' && ordered.length > 0, () => startRun(ordered))
   useAnyTurn(cubeOn && current === 'summary', () => startRun(runMisses.length ? runMisses : queue))
 
@@ -137,6 +139,8 @@ export function TimeAttackTrainer() {
         results={results}
         rotation={rotation}
         error={error}
+        algorithmShown={algorithmShown}
+        onAlgorithm={() => setAlgorithmShown((shown) => !shown)}
         onDone={() => attempt.finish(true)}
         onGiveUp={() => attempt.finish(false)}
         onStop={() => { attempt.stop(); setScreen(results.length ? 'summary' : 'targets') }}
@@ -204,7 +208,7 @@ export function TimeAttackTrainer() {
   )
 }
 
-function RunScreen({ state, puzzle, position, total, targetMs, results, rotation, error, onDone, onGiveUp, onStop }: {
+function RunScreen({ state, puzzle, position, total, targetMs, results, rotation, error, algorithmShown, onAlgorithm, onDone, onGiveUp, onStop }: {
   state: AttemptState
   puzzle: KPuzzle | undefined
   position: number
@@ -213,6 +217,8 @@ function RunScreen({ state, puzzle, position, total, targetMs, results, rotation
   results: RunResult[]
   rotation: string
   error: string
+  algorithmShown: boolean
+  onAlgorithm: () => void
   onDone: () => void
   onGiveUp: () => void
   onStop: () => void
@@ -236,15 +242,18 @@ function RunScreen({ state, puzzle, position, total, targetMs, results, rotation
       </div>
       {error && <p role="alert" className={css({ color: 'error', fontSize: 'sm' })}>{error}</p>}
       <Stage label="Case" tone={over ? 'wrong' : 'turn'} cube={<CaseStage record={state.record} puzzle={puzzle} rotation={rotation} moves={state.moves} />}>
-        <div className={css({ display: 'grid', gap: '1' })}>
-          <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{caseTitle(state.record.name) || `${state.record.set} case`}</h2>
-          <p className={algorithm}>{state.record.algorithm}</p>
-        </div>
+        {algorithmShown && (
+          <div className={css({ display: 'grid', gap: '1' })}>
+            <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{caseTitle(state.record.name) || `${state.record.set} case`}</h2>
+            <p className={algorithm}>{state.record.algorithm}</p>
+          </div>
+        )}
         <p aria-label="Timer" className={clock}>{seconds(elapsed)}</p>
         <p className={cx(mono, say)}>Target {seconds(targetMs)}{cube && firstTurn === undefined ? '. The clock starts on your first turn.' : ''}</p>
         <div className={row}>
           {!cube && <Action primary hotkey="Space" onClick={onDone}>Done</Action>}
           <Action hotkey="2" onClick={onGiveUp}>Give up</Action>
+          <Action hotkey="H" aria-pressed={algorithmShown} onClick={onAlgorithm}>Algorithm</Action>
         </div>
         <SkipHint />
       </Stage>

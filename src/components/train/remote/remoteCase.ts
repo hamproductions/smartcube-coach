@@ -68,13 +68,17 @@ export class RemoteCase {
   /** One half of a slice has arrived and the screen waits for the other. */
   get isHalfway() { return this.waiting.length > 0 }
 
+  /** Some cases are solved from more than one side by the same turns, so they say nothing about the hold. */
+  get showsHold() { return GRIPS.filter((grip) => this.isSolvedIn(grip)).length === 1 }
+
   /** The other way to hold the cube that would have solved the case, when this way did not. */
   otherGrip?: Grip
 
-  /** How the cube is held once the case is done, when the algorithm says so. After another one nobody knows. */
-  get gripAfter() {
+  /** How the cube is most likely held once the case is done. Not sure after an algorithm that turns the cube, or another than the one written. */
+  get gripAfter(): { grip: Grip; isSure: boolean } {
     const last = this.places[this.places.length - 1]
-    return !this.loose.length && this.at.state.isIdentical(last.state) ? afterRotation(this.grip, last.frame) : undefined
+    const isWritten = !this.loose.length && this.at.state.isIdentical(last.state)
+    return { grip: isWritten ? afterRotation(this.grip, last.frame) : this.grip, isSure: isWritten && !last.frame }
   }
 
   turn(move: string) {

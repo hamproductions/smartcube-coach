@@ -46,7 +46,8 @@ const chip = css({
 
 export function CrossF2lPractice() {
   const cube = useCubeConnection()
-  const [goal, setGoal] = useState<PracticeGoal>(() => ({ pairs: readPlanHandoff('cross-goal')?.pairs ?? 1, face: 'any' }))
+  const [handed] = useState(() => readPlanHandoff('cross-goal')?.pairs)
+  const [goal, setGoal] = useState<PracticeGoal>({ pairs: handed ?? 1, face: 'any' })
   useEffect(() => {
     if (readPlanHandoff('cross-goal')) clearPlanHandoff()
   }, [])
@@ -80,7 +81,7 @@ export function CrossF2lPractice() {
 
   useEffect(() => {
     void readAttempts().then(setAttempts).catch(() => undefined)
-    void readGoal().then((stored) => { if (stored) setGoal(stored) }).catch(() => undefined)
+    void readGoal().then((stored) => { if (stored) setGoal(handed === undefined ? stored : { ...stored, pairs: handed }) }).catch(() => undefined)
     void readPreferences().then((prefs) => {
       setScheme(schemeFor(prefs.diagramTopColor, prefs.diagramFrontColor) ?? defaultScheme)
       setViewRotation(viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor))
@@ -88,7 +89,7 @@ export function CrossF2lPractice() {
       setViewRotation(viewRotationForHold(defaultPreferences.diagramTopColor, defaultPreferences.diagramFrontColor))
     })
     void generate()
-  }, [generate])
+  }, [generate, handed])
 
   const chooseGoal = useCallback((next: PracticeGoal) => {
     setGoal(next)
@@ -177,7 +178,7 @@ export function CrossF2lPractice() {
   const status = state.phase === 'solving' ? `Solving to ${goalLabel(goal.pairs).toLowerCase()}. The clock stops by itself.` : 'Look, then turn. The clock starts on your first turn.'
 
   const live = state.phase === 'ready' || state.phase === 'solving'
-  useFullTurn(connected, () => void generate(), startPattern.current ? 'solve' : 'none')
+  useFullTurn(connected, () => void generate(), state.readyAt)
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
       <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4' })}>

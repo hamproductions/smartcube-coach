@@ -31,6 +31,12 @@ export class RemoteRun {
     this.spin = []
   }
 
+  /** Something else ended with a turn at this time. What follows at once still belongs to it. */
+  endedBefore(at: number) {
+    this.lastTurnAt = at
+    this.isTrailing = () => true
+  }
+
   /** Whether more was turned than the four turns that ask for the next case. */
   get isTried() { return (this.remote?.turns ?? 0) > this.spun }
   private get spun() { return this.spin.length === SPIN && this.spin.every((move) => move === this.spin[0]) ? SPIN : 0 }
@@ -47,8 +53,9 @@ export class RemoteRun {
     }
     this.spin = still > SPIN_PAUSE_MS ? [move] : [...this.spin, move].slice(-SPIN)
     if (this.remote.turn(move)) {
-      this.gripIsSure = this.remote.gripAfter !== undefined
-      this.grip = this.remote.gripAfter ?? this.remote.grip
+      const { grip, isSure } = this.remote.gripAfter
+      this.gripIsSure = isSure && ((this.gripIsSure && this.remote.grip === this.grip) || this.remote.showsHold)
+      this.grip = grip
       this.likely = undefined
       this.isTrailing = (next) => throughGrip(next, this.grip)[0] === 'U'
       return 'solved'

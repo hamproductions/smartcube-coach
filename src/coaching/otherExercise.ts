@@ -31,7 +31,7 @@ function change(habit: Habit, next: (known: Known) => Known) {
 /** Opens the exercise that takes the place of a drill, and notes the day, so that it is judged like a drill. */
 export async function openOtherExercise(habit: Habit, trainer: string) {
   await change(habit, (known) => ({ ...known, opened: [...known.opened, Date.now()] })).catch(() => undefined)
-  navigate({ section: 'train', detail: trainer })
+  navigate({ section: 'train', detail: trainer, item: trainer === 'cases' ? 'PLL' : undefined })
 }
 
 /** Writes down once what came of another exercise. */

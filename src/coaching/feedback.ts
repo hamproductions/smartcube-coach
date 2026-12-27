@@ -63,7 +63,7 @@ export function gradeCase(caseId: string, times: number[], seeMs: number, usualS
     if (turnMs > aim.turnMs) return { clean: false, stops: 0, headline: 'In one piece, at your old speed.', cue: 'Push the speed a little, even if it gets messy.' }
     return { clean: true, stops: 0, headline: `${sentence(name)}, quicker than usual.`, cue: 'Hold that speed.' }
   }
-  if (seeMs > usualSeeMs) return { clean: false, stops: 0, headline: 'In one piece, but you hesitated first.', cue: 'Look at the shape as you do the last setup turn, then start at once.' }
+  if (seeMs > usualSeeMs) return { clean: false, stops: 0, headline: 'In one piece, but you hesitated first.', cue: 'Read the shape while the case before is still ending, then start at once.' }
   return { clean: true, stops: 0, headline: `${sentence(name)} in one piece.`, cue: 'Same solution next time.' }
 }
 
@@ -72,7 +72,7 @@ export function gradeLook(caseId: string, times: number[], topTurns: number, see
   const name = sentence(caseLabel(caseId))
   const stops = stopsIn(times).length
   if (topTurns > 1) return { clean: false, stops, headline: 'You turned the top to check.', cue: `That was ${name}. Read it from where it sits, then start.` }
-  if (seeMs > lookMs) return { clean: false, stops, headline: 'Too long a look.', cue: `That was ${name}. Look for it while the last setup turn is still moving.` }
+  if (seeMs > lookMs) return { clean: false, stops, headline: 'Too long a look.', cue: `That was ${name}. Read the top first, then one side.` }
   return { clean: true, stops, headline: 'Straight in.', cue: stops ? `${name}. It broke in the middle, but here only the start counts.` : `${name}. Next one.` }
 }
 

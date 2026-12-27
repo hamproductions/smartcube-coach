@@ -77,7 +77,7 @@ export const PLAN: PlanGroup[] = [
       {
         id: 'stuck-edge', title: 'Edge stuck in another slot', trainer: 'f2l-cube', preset: { kind: 'f2l', ids: stuckEdges }, family: 'algorithm',
         problem: 'Corner on top, its edge in another empty slot. You dig the edge out, stop, then solve a new case.',
-        steps: ['The trainer sets the case up on your cube.', 'Solve it with the one direct solution it shows. Same one every time.'],
+        steps: ['The case is on the screen. Your cube turns it.', 'Solve it with the one direct solution shown under it. Same one every time.'],
         counts: 'A rep counts when you started turning without a stop.'
       },
       {

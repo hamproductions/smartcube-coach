@@ -1,6 +1,7 @@
 import type { KPattern, KPuzzle } from 'cubing/kpuzzle'
 import { Alg } from 'cubing/alg'
 import { faceTurns, solverMove } from '../../components/train/cases/caseState'
+import { STRAIGHT, throughGrip } from '../../components/train/remote/grips'
 import { RemoteRun } from '../../components/train/remote/remoteRun'
 import { TRAILING_MS } from '../../device/screenCube'
 import { crossProgress } from '../../domain/crossF2lPractice'
@@ -114,6 +115,7 @@ export class RunEngine {
     const record = isCase ? this.deps.caseRecord(block.caseIds[this.state.rep]) : undefined
     if (isCase && !record) { this.advance(); return }
     this.run.show(record)
+    if (record && !this.state.record) this.run.endedBefore(this.lastTurnAt)
     const cube = record ? heldSetup(record.setup) : this.deps.mix().join(' ')
     this.pattern = this.deps.puzzle.defaultPattern().applyAlg(new Alg(cube))
     this.start = this.pattern
@@ -128,10 +130,10 @@ export class RunEngine {
   /** The turns of the real cube move the one on the screen. Where the real one stands is never asked. */
   private turn({ move, at }: Turn) {
     const { phase, record, cube } = this.state
-    if (this.stopped || (phase !== 'ready' && phase !== 'turning')) return
-    const held = solverMove(move, this.deps.rotation)
     const still = at - this.lastTurnAt
     this.lastTurnAt = at
+    if (this.stopped || (phase !== 'ready' && phase !== 'turning')) return
+    const held = solverMove(move, this.deps.rotation)
     if (record) {
       const outcome = this.run.turn(held, at)
       if (outcome === 'trailing') return
@@ -186,7 +188,8 @@ export class RunEngine {
     const times = turned.map((turn) => turn.at)
     const seeMs = (this.state.startedAt ?? at) - (this.state.readyAt ?? at)
     if (block?.kind === 'look') {
-      const topTurns = turned.findIndex((turn) => turn.move[0] !== 'U') - (record.algorithm.trim().startsWith('U') ? 1 : 0)
+      const grip = this.run.remote?.grip ?? STRAIGHT
+      const topTurns = turned.findIndex((turn) => throughGrip(turn.move, grip)[0] !== 'U') - (record.algorithm.trim().startsWith('U') ? 1 : 0)
       this.finish(gradeLook(record.id, times, topTurns, seeMs, this.deps.lookMs(record)), `${LOOK_ID}${record.id}`, turned, at, { seeMs })
       return
     }

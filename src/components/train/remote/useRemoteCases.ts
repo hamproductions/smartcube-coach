@@ -26,6 +26,8 @@ type Options = {
 type Machine = {
   run?: RemoteRun
   queue: AlgorithmRecord[]
+  /** Cases as they are after what was done here, which the list learns a moment later. */
+  updated: Map<string, AlgorithmRecord>
   before?: AlgorithmRecord
   shownAt: number
   startedAt?: number
@@ -36,7 +38,7 @@ type Machine = {
 export function useRemoteCases(options: Options) {
   const latest = useRef(options)
   latest.current = options
-  const machine = useRef<Machine>({ queue: [], shownAt: 0, results: [] })
+  const machine = useRef<Machine>({ queue: [], updated: new Map(), shownAt: 0, results: [] })
   const [, setVersion] = useState(0)
   const [error, setError] = useState('')
   const refresh = useCallback(() => setVersion((version) => version + 1), [])
@@ -45,7 +47,7 @@ export function useRemoteCases(options: Options) {
     const m = machine.current
     const { puzzle } = latest.current
     if (!m.run && puzzle) m.run = new RemoteRun(puzzle)
-    m.run?.show(record)
+    m.run?.show(record && (m.updated.get(record.id) ?? latest.current.pool.find((entry) => entry.id === record.id) ?? record))
     m.shownAt = performance.now()
     m.startedAt = undefined
   }, [])
@@ -72,7 +74,9 @@ export function useRemoteCases(options: Options) {
       input: byCube ? 'smart-cube' : 'keyboard', startedAt: m.shownAt, recognizedAt: m.startedAt, endedAt: at, success, moves: [...remote.shown], hintLevel: latest.current.algorithmShown ? 3 : 0
     })
     m.results = [...m.results, { id: attempt.id, record, success, lookMs: m.startedAt - m.shownAt, turnMs: at - m.startedAt }]
-    latest.current.onRecord(attempt, updateMastery(record, success, at - m.startedAt)).catch(() => setError('This attempt could not be saved. Local storage is unavailable.'))
+    const updated = updateMastery(record, success, at - m.startedAt)
+    m.updated.set(record.id, updated)
+    latest.current.onRecord(attempt, updated).catch(() => setError('This attempt could not be saved. Local storage is unavailable.'))
     if (!success && latest.current.failedFirst) m.queue = requeueFailed([record, ...m.queue], 0, record).slice(1)
   }, [])
 
@@ -123,6 +127,15 @@ export function useRemoteCases(options: Options) {
     if (!latest.current.pool.some((record) => record.id === current)) takeNext()
     refresh()
   }, [puzzle, choice, takeNext, refresh])
+
+  /** What was turned or timed before a list was opened over the case is forgotten. */
+  const { active } = options
+  useEffect(() => {
+    if (!active) return
+    const record = machine.current.run?.remote?.record
+    if (record) show(record)
+    refresh()
+  }, [active, show, refresh])
 
   /** Without a cube the clock is started and stopped by hand. */
   const press = useCallback(() => {

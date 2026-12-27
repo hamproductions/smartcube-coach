@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { css, cx } from 'styled-system/css'
 import type { AlgorithmRecord } from '../../../domain/models'
 import { learningState } from '../../../domain/training'
@@ -22,12 +22,14 @@ const SETS: CaseSet[] = [...new Set<CaseSet>(['F2L', 'OLL', 'PLL', ...CASE_SETS]
 
 const STATE = { unlearned: 'new', learning: 'learning', finished: 'learned' } as const
 
-export function CaseSheet({ choice, chosen, building, onChange, onClose }: {
+export function CaseSheet({ choice, chosen, building, onChange, onClose, opener }: {
   choice: Choice
   chosen: ReturnType<typeof chosenCases>
   building: boolean
   onChange: (patch: Partial<Choice>) => void
   onClose: () => void
+  /** What gets the keyboard back. */
+  opener: RefObject<HTMLButtonElement | null>
 }) {
   const [isFiltering, setIsFiltering] = useState(false)
   const filters = [choice.subset !== 'All', choice.learning !== 'All', choice.order !== 'smart', choice.failedFirst].filter(Boolean).length
@@ -42,13 +44,25 @@ export function CaseSheet({ choice, chosen, building, onChange, onClose }: {
   useEffect(() => {
     dialog.current?.focus()
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        close.current()
+      }
+      if (event.key !== 'Tab') return
+      const stops = [...dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), select') ?? []]
+      const edge = event.shiftKey ? stops[0] : stops.at(-1)
+      if (document.activeElement !== edge && dialog.current?.contains(document.activeElement) && document.activeElement !== dialog.current) return
       event.preventDefault()
-      close.current()
+      const goal = event.shiftKey ? stops.at(-1) : stops[0]
+      goal?.focus()
     }
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [])
+    const { current } = opener
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      current?.focus()
+    }
+  }, [opener])
 
   return (
     <div ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-label="Cases to practise" className={css({ position: 'fixed', inset: '0', zIndex: '50', bg: 'body', color: 'onBody', display: 'flex', flexDirection: 'column', outline: 'none', pt: 'env(safe-area-inset-top, 0px)' })}>

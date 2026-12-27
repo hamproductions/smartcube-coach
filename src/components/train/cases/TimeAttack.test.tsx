@@ -25,6 +25,8 @@ describe('Time attack trainer', () => {
 
     await user.click(screen.getByRole('button', { name: /^Start run/ }))
     expect(screen.getByText('1 of 1')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Aa perm' })).not.toBeInTheDocument()
+    await user.keyboard('h')
     expect(screen.getByRole('heading', { name: 'Aa perm' })).toBeInTheDocument()
     await user.keyboard(' ')
 
@@ -48,6 +50,7 @@ describe('Time attack trainer', () => {
     expect(within(queue).getAllByRole('listitem').map((item) => item.textContent?.match(/[A-Z] perm/)?.[0])).toEqual(['Y perm', 'T perm'])
 
     await user.keyboard(' ')
+    await user.keyboard('h')
     expect(screen.getByRole('heading', { name: 'Y perm' })).toBeInTheDocument()
     await user.keyboard('2')
     expect(await screen.findByRole('heading', { name: 'T perm' })).toBeInTheDocument()

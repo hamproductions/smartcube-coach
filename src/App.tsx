@@ -14,6 +14,7 @@ import { AppShell } from './components/shell/AppShell'
 import { MorePage } from './components/train/MorePage'
 import { RemoteTrainer } from './components/train/remote/RemoteTrainer'
 import { TrainerPage } from './components/train/TrainerPage'
+import { CASE_SETS } from './components/train/cases/catalogue'
 import { trainerById } from './components/train/trainers'
 import { PlanPage } from './components/train/plan/PlanPage'
 import { CoachRoute } from './components/coach/CoachRoute'
@@ -28,11 +29,11 @@ function Trainer({ id }: { id: string }) {
   return View ? <View /> : null
 }
 
-function Train({ detail }: { detail?: string }) {
+function Train({ detail, item }: { detail?: string; item?: string }) {
   const trainer = trainerById(detail)
   if (detail === 'plan') return <PlanPage />
   if (detail === 'more') return <MorePage />
-  if (!trainer || trainer.kind === 'cases-now') return <RemoteTrainer />
+  if (!trainer || trainer.kind === 'cases-now') return <RemoteTrainer key={`${detail}/${item}`} wanted={detail === 'f2l-cube' ? 'F2L' : CASE_SETS.find((set) => set === item)} />
   return <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage>
 }
 
@@ -58,7 +59,7 @@ function Shell() {
         {route.section === 'coach' && <CoachRoute detail={route.detail} />}
         {route.section === 'solve' && <SolveRoute onOpenStatistics={() => navigate({ section: 'stats' })} />}
         {route.section === 'stats' && <HistoryRoute />}
-        {route.section === 'train' && <Train detail={route.detail} />}
+        {route.section === 'train' && <Train detail={route.detail} item={route.item} />}
         {route.section === 'sheets' && <SheetsPage id={route.detail} />}
         {route.section === 'browse' && <BrowsePage tab={route.detail} item={route.item} />}
         {route.section === 'settings' && <SettingsHub />}

@@ -31,3 +31,6 @@ export const TRAINERS: TrainerInfo[] = [
 export function trainerById(id: string | undefined) {
   return TRAINERS.find((trainer) => trainer.id === id)
 }
+
+/** The set that goes with a stage of the last layer, for links that open Train on it. */
+export const lastLayerSet = (stage = '') => /^(OLL|PLL)/i.exec(stage)?.[1].toUpperCase()

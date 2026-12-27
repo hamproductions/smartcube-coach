@@ -1,3 +1,4 @@
+import { lastLayerSet } from '../train/trainers'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import { stageAdvice } from '../../domain/stageAdvice'
@@ -312,7 +313,7 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
                         <StageCase stage={stage} record={records.get(stage.caseId ?? '')} />
                         {!single && <span className={cx(mono, css({ fontSize: 'xs', color: 'inkVariant' }))}>{secs(stageMs(stage))}s</span>}
                         {judged?.deltaMs !== undefined && Math.abs(judged.deltaMs) >= 100 && <span className={cx(mono, css({ fontSize: 'xs', color: judged.deltaMs < 0 ? 'good' : 'error' }))} title={`Your usual ${slotLabel(stage)}: ${secs(judged.usualMs)}s`}>{signed(judged.deltaMs)}</span>}
-                        {trainerForStage(stage.name) && <a href={routeHref({ section: 'train', detail: trainerForStage(stage.name) })} className={css({ ml: 'auto', minH: '44px', px: '2', display: 'inline-flex', alignItems: 'center', fontSize: 'sm', fontWeight: 'semibold', color: 'ink', textDecoration: 'underline', textUnderlineOffset: '3px', _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}>Train</a>}
+                        {trainerForStage(stage.name) && <a href={routeHref({ section: 'train', detail: trainerForStage(stage.name), item: lastLayerSet(stage.name) })} className={css({ ml: 'auto', minH: '44px', px: '2', display: 'inline-flex', alignItems: 'center', fontSize: 'sm', fontWeight: 'semibold', color: 'ink', textDecoration: 'underline', textUnderlineOffset: '3px', _focusVisible: { outline: '3px solid', outlineColor: 'ink' } })}>Train</a>}
                         {tips && <button type="button" aria-expanded={openTips === stage.id} aria-label={`Tips for ${slotLabel(stage)}`} onClick={() => setOpenTips((current) => current === stage.id ? undefined : stage.id)} className={css({ ml: trainerForStage(stage.name) ? '0' : 'auto', w: '44px', h: '44px', display: 'grid', placeItems: 'center', color: 'inkVariant', cursor: 'pointer', _hover: { color: 'ink' } })}><Icon d={openTips === stage.id ? 'M6 15l6-6 6 6' : 'M9 18l6-6-6-6'} size={16} /></button>}
                       </div>
                       <p className={cx(mono, css({ display: 'flex', flexWrap: 'wrap', columnGap: '1', rowGap: '1', fontSize: 'md', pl: single ? '0' : '1' }))}>

@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { setPlanHandoff } from '../../../coaching/handoff'
 import { clearDatabase, repositories } from '../../../storage/database'
 import { cubeMovesFor, fakeCube, renderWithCube } from '../cases/testing'
 import { faceTurns } from '../cases/caseState'
@@ -72,5 +73,35 @@ describe('Train', () => {
     await user.click(screen.getByRole('button', { name: 'Go, 2 cases' }))
     expect(screen.getByRole('button', { name: /^PLL 2 picked/ })).toBeInTheDocument()
     await waitFor(async () => expect((await repositories.settings.get(CHOICE_KEY))?.value).toMatchObject({ picked: { PLL: ['pll-aa', 'pll-t'] } }))
+  }, 60_000)
+
+  it('says so when nothing is left under a filter, and keeps a case that was just learned', async () => {
+    await repositories.settings.put({ key: CHOICE_KEY, value: { set: 'PLL', subset: 'All', learning: 'Learned', mode: 'Drill', chosen: true } })
+    const user = userEvent.setup()
+    const { unmount } = renderWithCube(<RemoteTrainer />)
+    expect(await screen.findByText('No learned cases in PLL.', {}, { timeout: 20_000 })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Practise all of them' }))
+    await waitFor(() => expect(document.querySelector('[data-testid=cube-3d]')).toBeInTheDocument())
+    unmount()
+
+    const [last, ...rest] = (await repositories.algorithms.all()).filter((record) => record.set === 'PLL' && !record.id.startsWith('cubedex-'))
+    await Promise.all(rest.map((record) => repositories.algorithms.put({ ...record, mastery: 1 })))
+    await repositories.settings.put({ key: CHOICE_KEY, value: { ...FIRST_CHOICE, learning: 'Unlearned' } })
+    renderWithCube(<RemoteTrainer />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start the clock' })).toBeEnabled(), { timeout: 20_000 })
+    for (const press of ['Start the clock', 'Stop the clock', 'Start the clock', 'Stop the clock']) await user.click(screen.getByRole('button', { name: press }))
+    await waitFor(async () => expect((await repositories.algorithms.get(last.id))?.mastery).toBeCloseTo(0.36))
+    expect(document.querySelector('[data-testid=cube-3d]')).toBeInTheDocument()
+  }, 60_000)
+
+  it('opens the wanted set, and shows a drill that was handed over as the cases picked', async () => {
+    const user = userEvent.setup()
+    setPlanHandoff({ trainer: 'cases', caseIds: ['oll-21', 'oll-22', 'oll-27'] })
+    renderWithCube(<RemoteTrainer wanted="OLL" />)
+    await user.click(await screen.findByRole('button', { name: /^OLL 3 picked/ }, { timeout: 20_000 }))
+    expect(screen.getByRole('button', { name: 'Go, 3 cases' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Clear' }))
+    await user.click(screen.getByRole('button', { name: 'Go, all 57 cases' }))
+    expect(screen.getByRole('button', { name: /^OLL all 57/ })).toHaveFocus()
   }, 60_000)
 })

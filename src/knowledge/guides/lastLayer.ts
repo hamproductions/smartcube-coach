@@ -75,7 +75,7 @@ export const lastLayerGuides: Guide[] = [
       { kind: 'text', text: 'Counts differ a little between lists. COLL first is common advice. The rest is debated: some coaches say start ZBLL below 15 seconds, others say leave it to the very fastest.' },
       { kind: 'rule', text: 'A set is learned when you use it in a timed solve without thinking.' }
     ],
-    sheets: ['coll', 'winter'], drills: [{ trainer: 'cases' }], related: ['edges-on-the-last-pair', 'practise-one-case', 'stop-less'],
+    sheets: ['coll', 'winter'], drills: [{ trainer: 'cases', preset: { kind: 'cases', set: 'COLL', mode: 'Drill', ids: [] } }], related: ['edges-on-the-last-pair', 'practise-one-case', 'stop-less'],
     sources: [SOURCES.sets, SOURCES.zbll, SOURCES.f2lTips]
   }
 ]

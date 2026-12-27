@@ -11,7 +11,7 @@ import { defaultAlgorithms, f2lCatalogueRecords } from '../../../domain/training
 import { heldSetup } from '../../../domain/heldSetup'
 import { CUBEDEX_SETS_NEW_TO_THIS_APP } from '../../../domain/cubedex/defaultAlgs'
 import { cubedexRecords } from '../cases/catalogue'
-import { GRIPS, STRAIGHT, throughGrip } from './grips'
+import { GRIPS, STRAIGHT } from './grips'
 import { RemoteCase } from './remoteCase'
 
 let puzzle: KPuzzle
@@ -81,7 +81,7 @@ describe('a case moved by a cube in any state', () => {
       const remote = new RemoteCase(puzzle, record)
       for (const move of quarters(record.algorithm)) if (!remote.solved) remote.turn(heldAs(grip, move))
       if (!remote.solved) wrong.push(`${record.algorithm} held ${grip}`)
-      else expect(throughGrip(heldAs(remote.grip, 'R'), remote.grip)).toBe('R')
+      else if (remote.showsHold && remote.grip !== grip) wrong.push(`${record.algorithm} held ${grip}, taken for ${remote.grip}`)
     }
     expect(wrong).toEqual([])
   })

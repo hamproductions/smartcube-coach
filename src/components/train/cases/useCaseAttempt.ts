@@ -63,10 +63,9 @@ export function useCaseAttempt({ puzzle, rotation, cube, onDone }: Options) {
     for (const { move } of resolved.rawMoves) {
       const current = stateRef.current
       if (!run.current?.remote || !current || current.endedAt !== undefined) return
-      const { remote } = run.current
       const outcome = run.current.turn(solverMove(move, context.current.rotation), at)
       if (outcome === 'trailing') continue
-      commit({ ...current, input: 'smart-cube', recognizedAt: current.recognizedAt ?? at, moves: [...remote.shown] })
+      commit({ ...current, input: 'smart-cube', recognizedAt: current.recognizedAt ?? at, moves: [...run.current.remote.shown] })
       if (outcome !== 'turned') finish(outcome === 'solved', at)
     }
   }), [commit, finish])

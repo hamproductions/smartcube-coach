@@ -6,7 +6,7 @@ import type { CaseSet } from './cases/catalogue'
 import { CHOICE_KEY, FIRST_CHOICE, type Choice } from './remote/choice'
 
 async function openCases(patch: Partial<Choice>, ids: string[]) {
-  setPlanHandoff({ trainer: 'cases', caseIds: ids })
+  if (ids.length) setPlanHandoff({ trainer: 'cases', caseIds: ids })
   const stored = await repositories.settings.get(CHOICE_KEY)
   const previous = stored && typeof stored.value === 'object' && stored.value ? stored.value : FIRST_CHOICE
   await repositories.settings.put({ key: CHOICE_KEY, value: { ...previous, subset: 'All', learning: 'All', ...patch } })
@@ -24,7 +24,7 @@ async function prepare(preset: PlanPreset | undefined) {
     await repositories.settings.put({ key: 'trainer-time-attack', value: { ...previous, set: preset.set, order: preset.ids } })
   }
   if (preset?.kind === 'f2l') {
-    await openCases({ set: 'F2L', order: 'slow' }, preset.ids)
+    await openCases({ set: 'F2L', order: 'slow', algorithm: true }, preset.ids)
   }
   if (preset?.kind === 'cross-goal') setPlanHandoff({ trainer: 'cross-goal', pairs: preset.pairs })
 }

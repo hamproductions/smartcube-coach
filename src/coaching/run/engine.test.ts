@@ -171,6 +171,21 @@ describe('coached session on a turned cube', () => {
     expect(hands.engine.snapshot.phase).toBe('turning')
   })
 
+  it('leaves a turn that still belongs to a cross rep out of the first case after it', async () => {
+    const { blocks: [cross] } = skill('coach:cross-2', 1)
+    const plan = cases(['pll-t'])
+    const hands = new Hands({ ...plan, blocks: [cross, ...plan.blocks] }, ['pll-t'])
+    await hands.start()
+    for (const move of undo(hands.mix)) { if (hands.engine.snapshot.phase === 'grading') break; hands.turn(move) }
+    hands.turn('U', 120)
+    await hands.until('ready')
+    hands.turn('U', 120)
+    expect(hands.engine.snapshot).toMatchObject({ phase: 'ready', record: { id: 'pll-t' } })
+    hands.look()
+    for (const move of caseDisplay(puzzle, hands.engine.snapshot.record!).replay) hands.turn(move)
+    expect(hands.results[1]).toMatchObject({ clean: true, headline: 'T perm in one piece.' })
+  })
+
   it('skips the rep when one side is turned all the way round', async () => {
     const hands = new Hands(skill('coach:flow-1', 2), [])
     await hands.start()
