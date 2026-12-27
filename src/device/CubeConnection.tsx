@@ -140,7 +140,7 @@ export type CubedexTrackerState = SolveTrackerSnapshot & { lastMove: ResolvedCub
 
 // Wires the ported cubedex move/scramble/solve-timing logic (src/device/cubedex/)
 // into the shared cube connection: every event this app's device layer already emits
-// on `subscribe` is fed through CubedexMoveTracker (slice pairing + pattern tracking)
+// on `subscribe` is fed through CubedexMoveTracker (pattern tracking)
 // and then CubedexSolveTracker (scramble-to-target matching + solved-state timing).
 // Tracked cube state must outlive any single page, exactly as the connection does. While
 // these refs were per-component, navigating away mid-scramble destroyed the tracker: the
@@ -211,16 +211,10 @@ let trackerBusUnsubscribe: (() => void) | null = null
 /**
  * The one door an event takes into the shared tracker — Bluetooth, replay and the keyboard
  * cube all come through here.
- *
- * Pairing is decided BEFORE the event is buffered. Setting it after a move resolved left the
- * first turn of every scramble going through slice pairing, where it could be merged with the
- * next turn and lost — so move one of a scramble read as "off the scramble".
  */
 export function injectCubeEvent(event: CubeEvent) {
   if (event.type === 'GYRO' && !captureSuspended) ensureSharedCapture().recordGyro(event.quaternion, event.timestamp)
-  const tracker = sharedMoveTracker.current
-  if (tracker) tracker.slicePairing = ensureSharedCapture().snapshot.status !== 'scrambling'
-  void tracker?.handleEvent(event)
+  void sharedMoveTracker.current?.handleEvent(event)
 }
 
 /**

@@ -27,7 +27,6 @@ export async function replaySessionIntoStorage(json: string, sessionId: string):
   for (const entry of session.events) {
     await moveTracker.handleEvent(entry.event as CubeEvent)
   }
-  await moveTracker.finish()
 
   const snapshot = solveTracker.snapshot()
   if (snapshot.status !== 'stopped' || snapshot.durationMs == null) return undefined

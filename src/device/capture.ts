@@ -359,7 +359,7 @@ export class CaptureSession {
       // the cube's own timestamps.
       this.state.startedAtWall = Date.now()
     }
-    this.state.solveMoves.push(move)
+    const turn = this.state.solveMoves.push(move)
     this.solveEvents.push({ move, timestamp: hostTimestamp })
 
     let complete: boolean
@@ -372,9 +372,12 @@ export class CaptureSession {
       this.emit()
       return
     }
-    if (generation !== this.generation) return
+    if (generation !== this.generation || this.state.status !== 'solving') return
     this.state.evaluationUnsupported = false
     if (complete) {
+      // Turns that came in the same packet as the last one belong to the next scramble.
+      this.state.solveMoves.length = turn
+      for (const late of this.solveEvents.splice(turn)) this.pendingMoves.push({ move: late.move, cubeTimestamp: null, hostTimestamp: late.timestamp })
       this.state.status = 'complete'
       this.state.endedAt = hostTimestamp
       // Emit BEFORE the completion side effects. onComplete records the solve and issues the

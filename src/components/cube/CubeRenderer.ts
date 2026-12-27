@@ -15,8 +15,9 @@ export const DEFAULT_CUBE_COLOURS: CubeColours = {
 
 type Axis = 'x' | 'y' | 'z'
 type Turn = { axis: Axis; layers: number[]; quarter: number }
+type QueuedTurn = Turn & { batch: number }
 type Cubie = { mesh: THREE.Group; home: THREE.Vector3; stickers: Array<{ mesh: THREE.Mesh; face: keyof CubeColours }> }
-type Animation = { turn: Turn; pivot: THREE.Group; cubies: Cubie[]; start: number; duration: number }
+type Animation = { turn: QueuedTurn; pivot: THREE.Group; cubies: Cubie[]; start: number; duration: number }
 
 const FACE_TURNS: Record<string, { axis: Axis; layers: number[]; sign: number }> = {
   R: { axis: 'x', layers: [1], sign: -1 },
@@ -95,8 +96,9 @@ export class CubeRenderer {
   private readonly root = new THREE.Group()
   private readonly puzzle = new THREE.Group()
   private cubies: Cubie[] = []
-  private readonly queue: Turn[] = []
-  private animation: Animation | null = null
+  private readonly queue: QueuedTurn[] = []
+  private animations: Animation[] = []
+  private batch = 0
   private frame = 0
   private dirty = true
   private orientation = new THREE.Quaternion()
@@ -201,7 +203,7 @@ export class CubeRenderer {
   }
 
   reset() {
-    this.finishAnimation()
+    this.finishAnimations()
     this.queue.length = 0
     for (const cubie of this.cubies) {
       cubie.mesh.position.copy(cubie.home)
@@ -211,7 +213,7 @@ export class CubeRenderer {
   }
 
   applyInstant(moves: string[]) {
-    this.finishAnimation()
+    this.finishAnimations()
     for (const token of this.drainQueue()) this.rotateLayer(token, 1)
     for (const move of moves) {
       const turn = parseTurn(move)
@@ -221,9 +223,10 @@ export class CubeRenderer {
   }
 
   enqueue(moves: string[]) {
+    this.batch += 1
     for (const move of moves) {
       const turn = parseTurn(move)
-      if (turn) this.queue.push(turn)
+      if (turn) this.queue.push({ ...turn, batch: this.batch })
     }
   }
 
@@ -255,12 +258,12 @@ export class CubeRenderer {
   }
 
   private step(now: number) {
-    if (!this.animation && this.queue.length) this.beginAnimation(now)
-    if (this.animation) {
-      const progress = Math.min(1, (now - this.animation.start) / this.animation.duration)
+    this.beginWaitingTurns(now)
+    for (const animation of [...this.animations]) {
+      const progress = Math.min(1, (now - animation.start) / animation.duration)
       const eased = 1 - (1 - progress) ** 3
-      this.animation.pivot.quaternion.setFromAxisAngle(AXES[this.animation.turn.axis], (Math.PI / 2) * this.animation.turn.quarter * eased)
-      if (progress >= 1) this.finishAnimation()
+      animation.pivot.quaternion.setFromAxisAngle(AXES[animation.turn.axis], (Math.PI / 2) * animation.turn.quarter * eased)
+      if (progress >= 1) this.finishAnimation(animation)
       this.dirty = true
     }
     if (this.orientationTarget) {
@@ -277,6 +280,17 @@ export class CubeRenderer {
     return this.cubies.filter((cubie) => turn.layers.includes(Math.round(cubie.mesh.position[turn.axis])))
   }
 
+  /** A turn made on the cube starts at once: next to a turn of the opposite side, and in place of any other turn still moving. Turns queued together play one after the other. */
+  private beginWaitingTurns(now: number) {
+    while (this.queue.length) {
+      const [next] = this.queue
+      const blocking = this.animations.filter(({ turn }) => turn.axis !== next.axis || turn.layers.some((layer) => next.layers.includes(layer)))
+      if (blocking.some(({ turn }) => turn.batch === next.batch)) return
+      if (blocking.length) this.finishAnimations()
+      this.beginAnimation(now)
+    }
+  }
+
   private beginAnimation(now: number) {
     const turn = this.queue.shift()!
     const backlog = this.queue.length
@@ -290,13 +304,15 @@ export class CubeRenderer {
     this.puzzle.add(pivot)
     const cubies = this.layerCubies(turn)
     for (const cubie of cubies) pivot.attach(cubie.mesh)
-    this.animation = { turn, pivot, cubies, start: now, duration }
+    this.animations.push({ turn, pivot, cubies, start: now, duration })
   }
 
-  private finishAnimation() {
-    const animation = this.animation
-    if (!animation) return
-    this.animation = null
+  private finishAnimations() {
+    for (const animation of [...this.animations]) this.finishAnimation(animation)
+  }
+
+  private finishAnimation(animation: Animation) {
+    this.animations = this.animations.filter((other) => other !== animation)
     animation.pivot.quaternion.setFromAxisAngle(AXES[animation.turn.axis], (Math.PI / 2) * animation.turn.quarter)
     animation.pivot.updateMatrixWorld()
     for (const cubie of animation.cubies) this.puzzle.attach(cubie.mesh)

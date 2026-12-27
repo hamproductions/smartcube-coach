@@ -42,7 +42,6 @@ async function replayThroughCubedexPort(record: DeviceSessionRecord): Promise<Re
       scrambleTracked = true
     }
   }
-  await moveTracker.finish()
 
   const finalSnapshot = solveTracker.snapshot()
   return {

@@ -41,7 +41,6 @@ async function replay(file: string) {
   for (const entry of session.events) {
     await moveTracker.handleEvent(entry.event as CubeEvent)
   }
-  await moveTracker.finish()
   return solveTracker
 }
 
