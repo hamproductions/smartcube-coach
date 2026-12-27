@@ -2,6 +2,10 @@ import { css } from 'styled-system/css'
 import type { Trace } from '../../coaching/feedback'
 import { stopsIn } from '../../coaching/reading'
 
+/** Room a label needs, in percent of the narrowest bar, so that the next one starts beside it. */
+const CROSS_ROOM = 10
+const NUMBER_ROOM = 5
+
 export function TurnTrace({ trace, playhead }: { trace: Trace; playhead?: number }) {
   const total = trace.at.at(-1) ?? 0
   if (total <= 0) return null
@@ -11,6 +15,11 @@ export function TurnTrace({ trace, playhead }: { trace: Trace; playhead?: number
   const place = (ms: number) => (ms / total) * 100
   let pair = 0
   const joins = trace.joins.map((join) => ({ at: trace.at[Math.min(join.index, trace.at.length) - 1], label: join.name === 'cross' ? 'cross' : String(pair += 1) }))
+  const labels = joins.reduce<Array<{ label: string; left: number }>>((placed, join) => {
+    const before = placed.at(-1)
+    const free = before ? before.left + (before.label === 'cross' ? CROSS_ROOM : NUMBER_ROOM) : 0
+    return [...placed, { label: join.label, left: Math.max(place(join.at), free) }]
+  }, [])
   const gaps = stops.map((stop) => ({ from: trace.at[stop.after - 1], to: trace.at[stop.after] }))
   const label = stops.length ? `${stops.length} ${stops.length === 1 ? 'stop' : 'stops'} in ${trace.at.length} turns` : `${trace.at.length} turns without a stop`
   return (
@@ -24,9 +33,10 @@ export function TurnTrace({ trace, playhead }: { trace: Trace; playhead?: number
             <span key={run.from} className={css({ position: 'absolute', top: '0', h: '18px', minW: '8px', borderRadius: '5px', bg: 'onBody' })} style={{ left: `min(${place(run.from)}%, calc(100% - 8px))`, width: `${place(run.to - run.from)}%` }} />
           ))}
           {joins.map((join) => (
-            <span key={`${join.label}-${join.at}`} className={css({ position: 'absolute', top: '-2px', h: '22px', w: '3px', ml: '-1.5px', bg: 'body' })} style={{ left: `${place(join.at)}%` }}>
-              <span className={css({ position: 'absolute', top: '28px', left: '50%', transform: 'translateX(-50%)', fontSize: 'xs', fontWeight: 'medium', lineHeight: '1', color: 'ink', whiteSpace: 'nowrap' })} data-join="">{join.label}</span>
-            </span>
+            <span key={`${join.label}-${join.at}`} className={css({ position: 'absolute', top: '-2px', h: '22px', w: '3px', ml: '-1.5px', bg: 'body' })} style={{ left: `${place(join.at)}%` }} />
+          ))}
+          {labels.map((entry) => (
+            <span key={entry.label} data-join="" className={css({ position: 'absolute', top: '26px', transform: 'translateX(-50%)', fontSize: 'xs', fontWeight: 'medium', lineHeight: '1', color: 'ink', whiteSpace: 'nowrap' })} style={{ left: `${entry.left}%` }}>{entry.label}</span>
           ))}
           {playhead !== undefined && <span className={css({ position: 'absolute', top: '-8px', h: '34px', w: '4px', ml: '-2px', borderRadius: '2px', bg: 'stop', boxShadow: '0 0 0 2px {colors.body}' })} style={{ left: `${Math.min(100, place(playhead))}%` }} />}
         </div>
