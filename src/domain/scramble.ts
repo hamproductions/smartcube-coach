@@ -19,15 +19,19 @@ function randomIndex(length: number) {
 }
 
 const PATIENCE_MS = 6000
+let isWorkerLost = false
 
-/** cubing.js never recovers when its worker could not be loaded once, so the solver of this app takes over. */
+const fromWorker = async () => (await (await import('cubing/scramble')).randomScrambleForEvent('333')).toString()
+
+/** cubing.js never recovers when its worker could not be loaded once, so the solver of this app takes over for the rest of the visit. */
 export async function generateScramble(): Promise<string> {
+  if (isWorkerLost) return randomStateScramble()
   let waiting: ReturnType<typeof setTimeout> | undefined
+  const tooLong = new Promise<never>((_, reject) => { waiting = setTimeout(() => reject(new Error('The scramble worker does not answer')), PATIENCE_MS) })
   try {
-    const { randomScrambleForEvent } = await import('cubing/scramble')
-    const tooLong = new Promise<never>((_, reject) => { waiting = setTimeout(() => reject(new Error('The scramble worker does not answer')), PATIENCE_MS) })
-    return (await Promise.race([randomScrambleForEvent('333'), tooLong])).toString()
+    return await Promise.race([fromWorker(), tooLong])
   } catch {
+    isWorkerLost = true
     return randomStateScramble()
   } finally {
     clearTimeout(waiting)

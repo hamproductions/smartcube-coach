@@ -1,9 +1,19 @@
 import { useEffect } from 'react'
 import { navigate } from '../app/route'
 import { repositories } from '../storage/database'
-import { OTHER_EXERCISE, type Habit, type OtherExercise, type Weeks } from './weeks'
+import { OTHER_EXERCISE, isHabit, type Habit, type OtherExercise, type Weeks } from './weeks'
 
-export const readOtherExercise = async () => ((await repositories.settings.get(OTHER_EXERCISE))?.value ?? {}) as OtherExercise
+/** Only what can be understood: a damaged backup or another version of the app must not keep a page from opening. */
+export async function readOtherExercise(): Promise<OtherExercise> {
+  const stored = (await repositories.settings.get(OTHER_EXERCISE))?.value
+  if (!stored || typeof stored !== 'object') return {}
+  return Object.fromEntries(Object.entries(stored as OtherExercise).flatMap(([habit, entry]) => {
+    if (!isHabit(habit) || !entry || typeof entry !== 'object') return []
+    const { opened, verdict } = entry
+    const isWhole = verdict && typeof verdict.text === 'string' && typeof verdict.at === 'number'
+    return [[habit, { opened: Array.isArray(opened) ? opened.filter((at) => typeof at === 'number') : [], ...(isWhole ? { verdict } : {}) }]]
+  }))
+}
 
 type Known = NonNullable<OtherExercise[Habit]>
 let last: Promise<unknown> = Promise.resolve()
@@ -12,8 +22,7 @@ let last: Promise<unknown> = Promise.resolve()
 function change(habit: Habit, next: (known: Known) => Known) {
   const done = last.then(async () => {
     const all = await readOtherExercise()
-    const known = all[habit]
-    await repositories.settings.put({ key: OTHER_EXERCISE, value: { ...all, [habit]: next({ ...known, opened: Array.isArray(known?.opened) ? known.opened : [] }) } })
+    await repositories.settings.put({ key: OTHER_EXERCISE, value: { ...all, [habit]: next(all[habit] ?? { opened: [] }) } })
   })
   last = done.catch(() => undefined)
   return done

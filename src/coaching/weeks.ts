@@ -51,6 +51,8 @@ export type Weeks = {
   isOld?: boolean
 }
 
+export const isHabit = (name: string): name is Habit => name in HABITS
+
 function habitOf(attempt: TrainerAttempt): Habit | undefined {
   if (!attempt.sessionId.startsWith('coach-') || attempt.recordedAt === undefined) return undefined
   if (attempt.caseId.startsWith(LOOK_ID)) return 'look'
@@ -84,9 +86,9 @@ const mostOften = (ways: string[]) => [...new Set(ways)].sort((left, right) => w
 
 const ofTen = (share: number) => (share > 0 && share < 0.05 ? 'hardly any' : share > 0.95 && share < 1 ? 'nearly all' : `${Math.round(share * 10)} of 10`)
 /** How often it happens in the solves, so that nobody has to guess what is counted or whether less is better. */
-const sayCount = (does: string, present: number, before: number) => {
+const sayCount = (does: string, present: number, before: number, isLess: boolean) => {
   const [now, once] = [ofTen(present), ofTen(before)]
-  if (now === once) return `you ${does} in ${now} solves, as before.`
+  if (now === once) return isLess ? `you ${does} less often now, in about ${now} solves.` : `you ${does} in ${now} solves, as before.`
   return `you ${present === 0 ? `never ${does} now` : `${does} in ${now} solves now`}. It was ${once}.`
 }
 
@@ -155,14 +157,14 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
 
     const { does, other } = HABITS[habit]
     const practice = isOther ? other.name : 'Your drills'
-    const count = sayCount(does, present, before)
     const isSure = own >= SURE * doubt
+    const count = sayCount(does, present, before, isSure)
     const halves = (list: SolveCosts[]) => [list.slice(0, list.length >> 1), list.slice(list.length >> 1)].map((half) => share(half, habit))
     const isSteady = Math.min(...halves(was)) - Math.max(...halves(is)) >= HALVES_APART
     if (isSure && isSteady && own - rest >= Math.min(MORE_THAN_THE_REST, before * 0.6)) return { kind: habit, outcome: 'helped', text: `${practice} ${isOther ? 'works' : 'work'}: ${count}` }
     if (isSure && rest >= REST_FELL && rest * 3 >= own && others[0] >= 0 && LOSS_KINDS.every((kind) => fall(kind) > -REST_FELL + 1e-9)) return { kind: habit, outcome: 'better', text: `Your solves got cleaner all over: ${count}` }
     if (isSure || days < DRILL_DAYS_FOR_NO || own + RULED_OUT * doubt >= before * USEFUL) return undefined
-    return { kind: habit, outcome: 'same', text: `${practice} ${isOther ? 'has' : 'have'} not changed this yet: ${count}` }
+    return { kind: habit, outcome: 'same', text: `${practice} ${isOther ? 'has' : 'have'} not helped with this yet: ${count}` }
   }
 
   const found = drilled.flatMap((entry): Weeks[] => {

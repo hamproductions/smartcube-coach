@@ -100,7 +100,7 @@ it('offers another exercise when nothing changed, only after five days, and judg
   const once = { opened: [START + 56 * DAY] }
   expect(read(solves, drills('coach:flow-1', 30, 35, 40, 45, 50, 57), { first: once })).toMatchObject([{ outcome: 'trying', other: { trainer: 'cross-goal' } }])
   const noUse = read(history(90, (day, index) => ({ first: inTen(day, index, 7) ? 1500 : 200 })), drills('coach:flow-1', 30, 35, 40, 45, 50), { first: { opened: [60, 65, 70, 75, 85].map((day) => START + day * DAY - 1000) } })
-  expect(noUse).toMatchObject([{ outcome: 'same', text: expect.stringContaining('Cross to pairs has not changed this yet: you stop after the cross in 7 of 10 solves, as before.') }])
+  expect(noUse).toMatchObject([{ outcome: 'same', text: expect.stringContaining('Cross to pairs has not helped with this yet: you stop after the cross in 7 of 10 solves, as before.') }])
   expect(noUse[0].other).toBeUndefined()
 })
 
@@ -123,4 +123,13 @@ it('counts only what was drilled for a habit, and never compares two ways of cut
   expect(read(mixed, drills('f2l-stuck-edge-1', ...days))).toEqual([])
   const imported = { ...solves, solves: solves.solves.map((solve, index, all) => (index < all.length - 1 ? { ...solve, analysisVersion: IMPORTED_ANALYSIS } : solve)) }
   expect(read(imported, drills('f2l-stuck-edge-1', ...days))).toMatchObject([{ outcome: 'same' }])
+})
+
+it('never contradicts itself in the numbers', () => {
+  const fewer = history(60, (day, index) => ({ first: (index + day * 12) % 100 < (day < HALF ? 14 : 5) ? 1500 : 200 }))
+  const [praise] = read(fewer, drills('coach:flow-1', 30, 40, 50))
+  expect(praise.text).toBe('Your drills work: you stop after the cross less often now, in about 1 of 10 solves.')
+  const slightly = history(60, (day, index) => ({ first: (index + day * 12) * 7 % 20 < (day < HALF ? 11 : 9) ? 1500 : 200 }))
+  const [notYet] = read(slightly, drills('coach:flow-1', 30, 35, 40, 45, 50))
+  expect(notYet?.text).toBe('Your drills have not helped with this yet: you stop after the cross in 5 of 10 solves now. It was 6 of 10.')
 })
