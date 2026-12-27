@@ -2,7 +2,7 @@
 
 The website's own pages in a native app for Android, iPhone and iPad (Capacitor), with the phone's Bluetooth behind `navigator.bluetooth`. `src/` here holds only that bridge. Everything else is `../src`.
 
-GitHub builds both files on every push to `main` (`.github/workflows/apps.yml`) and puts them on the release `app`. The Install buttons on the website point there. The Android file is signed with the key in the repository secrets `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`; an update installs only over a build with the same key. The iPhone file is unsigned, because signing would publish device numbers and an account name. SideStore signs it on the phone.
+GitHub builds both files on every push to `main` (`.github/workflows/apps.yml`) and puts them on the release `app`. The Android file goes out as soon as it is built and is then started in an emulator. The iPhone file follows when GitHub has a Mac free; when it gives up after 15 minutes, `gh run rerun <run> --failed` tries again. The Install buttons on the website point there. The Android file is signed with the key in the repository secrets `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`; an update installs only over a build with the same key. The iPhone file is unsigned, because signing would publish device numbers and an account name. SideStore signs it on the phone.
 
 ```
 bun install                 # here and in the repository root

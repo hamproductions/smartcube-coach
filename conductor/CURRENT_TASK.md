@@ -1,6 +1,6 @@
 # Current task: everything the owner still opens acubemy for
 
-Live since 2026-12-27 20:50: `06b8759` (sync in the phone app, faster start). Way back: `e407c1d`. Branch `coach-weeks` sits on top of it and is not live. Publishing waits for the owner's word.
+Live since 2026-12-27: `06b8759` (sync in the phone app, faster start), website 20:50, both phone apps 21:31 as version 1.0.3. Way back: `e407c1d`. Branch `coach-weeks` sits on top of it and is not live. Publishing waits for the owner's word.
 
 ## First next action
 The list is `docs/replace-acubemy.md`. Gaps 1 to 5 are live. On the branch: the coach says over weeks whether a drill helped (`src/coaching/weeks.ts`), and the acubemy import works without raw data. Next: the independent review of the branch, then the owner's word, then sessions (gap 6). Newer acubemy solves need a file only the owner can get: free by writing to acubemy, or with their Premium plan.

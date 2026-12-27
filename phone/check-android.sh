@@ -3,11 +3,12 @@
 set -euo pipefail
 app=net.hamsan.cubecoach
 mkdir -p shots
+# A slow emulator complains about its own home screen, right over the app. Hangs of the app itself are read from the log below.
+adb shell settings put global hide_error_dialogs 1
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null
 adb install -r "$1"
 installed=$(adb shell dumpsys package "$app")
 grep versionName <<<"$installed"
-# A slow emulator complains about its own home screen, right over the app. Hangs of the app itself are read from the log below.
-adb shell settings put global hide_error_dialogs 1
 adb logcat -c
 
 start() {
@@ -37,5 +38,6 @@ adb shell pidof "$app"
 opened=$(adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'smartcube-coach://auth?state=check'")
 echo "$opened"
 grep -q "$app" <<<"$opened"
-crashes=$(adb logcat -d | grep -E -A5 'FATAL EXCEPTION|ANR in' || true)
-if grep "$app" <<<"$crashes"; then exit 1; fi
+log=$(adb logcat -d)
+if grep "ANR in $app" <<<"$log"; then exit 1; fi
+if grep -A1 'FATAL EXCEPTION' <<<"$log" | grep "Process: $app"; then exit 1; fi

@@ -78,10 +78,9 @@ jobs:
           name: ios
           path: cube-coach.ipa
 
-  # GitHub is sometimes out of Macs. The Android file does not wait for one.
-  release:
-    needs: [android, ios]
-    if: ${{ !cancelled() && needs.android.result == 'success' }}
+  # GitHub is sometimes out of Macs, so the Android file goes out as soon as it is built.
+  release-android:
+    needs: android
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -89,8 +88,26 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          merge-multiple: true
+          name: android
       - run: |
-          gh release view app >/dev/null 2>&1 || gh release create app --title "Cube Coach for Android and iPhone" --notes "Always the newest build of the app. Install it from https://hamproductions.github.io/smartcube-coach/#/settings"
-          gh release upload app cube-coach.* --clobber
-          gh release edit app --title "Cube Coach 1.0.$BUILD_NUMBER for ${{ needs.ios.result == 'success' && 'Android and iPhone' || 'Android, the iPhone file is from an earlier build' }}"
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Cube Coach" --notes "Always the newest build of the app. Install it from https://hamproductions.github.io/smartcube-coach/#/settings"
+          gh release upload app cube-coach.apk --clobber
+          gh release edit app --title "Cube Coach 1.0.$BUILD_NUMBER for Android, the iPhone file follows"
+
+  check-android:
+    needs: release-android
+    uses: ./.github/workflows/check-android.yml
+
+  release-ios:
+    needs: [release-android, ios]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios
+      - run: |
+          gh release upload app cube-coach.ipa --clobber
+          gh release edit app --title "Cube Coach 1.0.$BUILD_NUMBER for Android and iPhone"

@@ -10,7 +10,7 @@ import { skillProgress } from '../../coaching/skills'
 import { caseBoard, casesWaiting, openingLine, practiceWeek } from '../../coaching/today'
 import { caseLabel, sentence } from '../../coaching/caseNames'
 import { useCoachData } from '../../coaching/useCoachData'
-import { openOtherExercise, readOtherExercise } from '../../coaching/otherExercise'
+import { openOtherExercise, readOtherExercise, useOtherVerdicts } from '../../coaching/otherExercise'
 import { readWeeks, type OtherExercise } from '../../coaching/weeks'
 import { caseHref, navigate, routeHref } from '../../app/route'
 import { subscribeResolvedMoves } from '../../device/CubeConnection'
@@ -65,6 +65,8 @@ export function CoachHome() {
   const board = useMemo(() => (data ? caseBoard(data) : []), [data])
   const waiting = useMemo(() => (data ? casesWaiting(data).slice(0, WAITING_SHOWN) : []), [data])
   const weeks = useMemo(() => (data ? readWeeks(data.solves, data.stages, data.attempts, others) : []), [data, others])
+  useOtherVerdicts(weeks)
+  const shownWeeks = weeks.filter((entry) => !entry.isOld)
   const road = useMemo(() => data && readRoad(data.solves), [data])
   const demo = useMemo(() => data && short && pickDemo(data, short.focus), [data, short])
   const records = useMemo(() => caseRecords([
@@ -163,10 +165,10 @@ export function CoachHome() {
         </div>
       </Section>
 
-      {weeks.length > 0 && (
+      {shownWeeks.length > 0 && (
         <Section id="coach-weeks" title="What your drills did" description="Your solves since you started drilling, next to the ones before.">
           <ul className={cx(tray, css({ gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } }))}>
-            {weeks.map((entry) => (
+            {shownWeeks.map((entry) => (
               <li key={entry.kind} className={cx(tile, css({ p: '4', fontSize: 'md', lineHeight: '1.4', fontWeight: 'medium', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3' }))}>
                 {entry.text}
                 {entry.other && <button type="button" className={secondaryButton} onClick={() => void openOtherExercise(entry.kind, entry.other!.trainer)}>{entry.outcome === 'same' ? `Try ${entry.other.name} instead` : `Open ${entry.other.name}`}</button>}

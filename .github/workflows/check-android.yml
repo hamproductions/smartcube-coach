@@ -1,11 +1,7 @@
 name: Start the Android app
 
 on:
-  workflow_run:
-    workflows:
-      - Build phone apps
-    types:
-      - completed
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -13,7 +9,6 @@ permissions:
 
 jobs:
   start:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

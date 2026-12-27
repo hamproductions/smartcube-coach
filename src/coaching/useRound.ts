@@ -5,7 +5,7 @@ import { repositories } from '../storage/database'
 import { solveTrace, type Trace, type Verdict } from './feedback'
 import { ROUND_DRILL } from './run/savedRun'
 import { ROUND, baselineCosts, goodLevel, isOwn, judgeSolve, losses, readSitting, sayChange, sayLoss, shows, solveCosts, stagesBySolve, type Focus, type Loss, type SolveCosts } from './round'
-import { readOtherExercise } from './otherExercise'
+import { readOtherExercise, useOtherVerdicts } from './otherExercise'
 import { readWeeks, type OtherExercise, type Weeks } from './weeks'
 
 const LATELY = 15
@@ -88,6 +88,7 @@ export function useRound(solves: SolveRecord[], stages: StageRecord[]) {
   }, [])
   useEffect(() => { void repositories.settings.get(ROUND_DRILL).then((stored) => setDrill(stored?.value as Focus | undefined)).catch(() => undefined) }, [])
   const weeks = useMemo(() => readWeeks(solves, stages, attempts, others), [solves, stages, attempts, others])
+  useOtherVerdicts(weeks)
   return useMemo(() => {
     const view = solves.length ? readRound(solves, stages, drill, Date.now()) : undefined
     return view && { ...view, weeks }

@@ -35,7 +35,7 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
   useFullTurn(listening && view.step === 'round' && view.loss !== undefined, start)
   const switched = otherFor(view)
   const instead = switched?.other
-  const good = view.weeks?.find((entry) => entry.outcome === 'helped' || entry.outcome === 'better')
+  const good = view.weeks?.find((entry) => !entry.isOld && (entry.outcome === 'helped' || entry.outcome === 'better'))
   const calm = view.step !== 'solve'
   const bg = calm ? 'cube.d' : view.clean ? 'go' : 'stop'
   return (
