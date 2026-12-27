@@ -176,6 +176,44 @@ describe('a cube that comes back', () => {
     expect(cube.stopped).toBe(0)
   })
 
+  it('goes on looking when the picker is closed without a choice', async () => {
+    const cube = await connected()
+    cube.asleep = true
+    await act(async () => { await cube.drop() })
+    await waitFor(() => expect(cube.starts).toBeGreaterThan(1), { timeout: 8000 })
+    const closed: CubeInputSource = { id: 'bluetooth', label: '', start: async () => { throw new Error('Device picker closed') } }
+    await act(async () => { await link.connect(closed).catch(() => undefined) })
+    cube.asleep = false
+    await waitFor(() => expect(link.handle?.deviceId).toBe(cube.id), { timeout: 8000 })
+  })
+
+  it('takes the turn that woke the cube as the first of the scramble', async () => {
+    const cube = await connected()
+    const [first, ...rest] = app.currentTargetScramble().split(' ')
+    await act(async () => { await cube.drop() })
+    await cube.turn(first)
+    await back(cube)
+    await waitFor(() => expect(app.ensureSharedCapture().snapshot).toMatchObject({ status: 'scrambling', matchedIndex: 1, offTrack: false }))
+    expect(app.currentTargetScramble()).toBe([first, ...rest].join(' '))
+  })
+
+  it('counts turns made right after a solve once', async () => {
+    const cube = await connected()
+    const scramble = app.currentTargetScramble()
+    await act(async () => { await cube.turn(scramble) })
+    await waitFor(() => expect(app.ensureSharedCapture().snapshot.status).toBe('ready'))
+    const solution = scramble.split(' ').reverse().map((move) => (move.endsWith("'") ? move[0] : move.endsWith('2') ? move : `${move}'`)).join(' ')
+    await act(async () => { await cube.turn(`${solution} U R`) })
+    await waitFor(() => expect(app.currentTargetScramble()).not.toBe(scramble), { timeout: 8000 })
+    await settle()
+    await act(async () => { await cube.turn(app.currentTargetScramble()) })
+    await waitFor(() => expect(app.ensureSharedCapture().snapshot.status).toBe('ready'), { timeout: 8000 })
+    expect(where()).toBe(patternToFacelets(cube.state))
+    const { startAlg, scrambleMoves } = app.ensureSharedCapture().snapshot
+    const believed = (await solvedPattern()).applyAlg([startAlg ?? '', ...scrambleMoves].join(' '))
+    expect(patternToFacelets(believed)).toBe(patternToFacelets(cube.state))
+  })
+
   it('keeps the cube the solver chose when the old one wakes up later', async () => {
     const old = await connected()
     let wake = () => undefined as void

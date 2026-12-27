@@ -29,7 +29,7 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
         </span>
         {view.step !== 'before' && <Marks marks={view.marks} />}
       </div>
-      {view.step === 'round' && view.change && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{view.change.text}</p>}
+      {view.change && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{view.change.text}</p>}
       <div aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
         <h2 className={css({ fontSize: { base: '22px', md: '30px' }, lineHeight: '1.05', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })}>{view.headline}</h2>
         <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{view.cue}</p>

@@ -107,7 +107,10 @@ describe('a sitting in fives', () => {
     for (let minute = 510; minute < 515; minute += 1) solve(minute, minute === 512 ? { 1: 1600 } : {})
     expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: { good: true, text: 'It helped. You stopped after the cross in 1 of 5. Before the drill: 4 of 5.' } })
     expect(sayChange({ ...drill, shown: 1 }, solves.slice(-5).map(costsOf), goodLevel([])).good).toBe(false)
-    for (let minute = 520; minute < 525; minute += 1) solve(minute)
+    const afterBreak = { ...drill, at: solves.at(-3)!.endedAt }
+    solve(700); solve(701); solve(702)
+    expect(readRound(solves, stages, afterBreak, now())).toMatchObject({ step: 'solve', change: { text: expect.stringContaining('of 5. Before the drill: 4 of 5.') } })
+    for (let minute = 703; minute < 705; minute += 1) solve(minute)
     expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: undefined })
     for (let minute = 2000; minute < 2005; minute += 1) solve(minute)
     expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: undefined })

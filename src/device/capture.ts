@@ -180,6 +180,11 @@ export class CaptureSession {
     }
   }
 
+  /** The next scramble starts from a cube these turns are already in, so they must not be made again. */
+  dropPending() {
+    this.pendingMoves = []
+  }
+
   reset() {
     this.generation += 1
     this.solveEvents = []

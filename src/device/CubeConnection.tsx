@@ -389,6 +389,7 @@ export async function newSharedScramble() {
   const next = await generateScramble()
   ensureSharedTrackers(next)
   const pattern = trackedPattern()
+  ensureSharedCapture().dropPending()
   const unsolved = pattern && !(await isSolvedPattern(pattern).catch(() => true))
   const route = unsolved ? await getScrambleToSolution(new Alg(next).invert().toString(), pattern).catch(() => undefined) : undefined
   // Replace, don't ensure: the solve tracker is built once at app start, before the first
@@ -398,7 +399,9 @@ export async function newSharedScramble() {
   if (route !== undefined && pattern) {
     await ensureSharedCapture().setScramble(next, { pattern, route })
   } else {
-    await sharedMoveTracker.current?.reset()
+    // Turned while the scramble was made: those turns are in the tracker and wait in the capture.
+    const turnedSince = !unsolved && trackedPattern() !== pattern
+    if (!turnedSince) await sharedMoveTracker.current?.reset()
     await ensureSharedCapture().setScramble(next)
   }
   const shown = route ?? next

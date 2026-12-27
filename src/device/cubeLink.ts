@@ -18,6 +18,22 @@ const untilVisible = (now: boolean) => new Promise<void>((resolve) => {
   check()
 })
 
+/** Milliseconds this page was in sight since the call. A phone in a pocket is not looking for anything. */
+function sightClock() {
+  let total = 0
+  let since = visible() ? Date.now() : undefined
+  const change = () => {
+    if (since !== undefined) total += Date.now() - since
+    since = visible() ? Date.now() : undefined
+  }
+  document.addEventListener('visibilitychange', change)
+  return () => {
+    change()
+    document.removeEventListener('visibilitychange', change)
+    return total
+  }
+}
+
 export type LinkHost = {
   deliver(event: CubeEvent): void | Promise<void>
   /** A cube is there. `held` are its events so far, which wait until this is done. The answer is something to tell the solver. */
@@ -36,13 +52,23 @@ export class CubeLink {
   private opening?: number
   private drops: number[] = []
   private late: CubeInputHandle[] = []
+  private missing?: { source: CubeInputSource; message: string }
 
   constructor(private readonly host: LinkHost) {}
 
   async connect(source: CubeInputSource, onStatus: (status: string) => void) {
     this.drops = []
     this.host.show({ searching: false })
-    return this.open(source, onStatus)
+    const attempt = this.open(source, onStatus)
+    const mine = this.latest
+    try {
+      const cube = await attempt
+      if (cube) this.missing = undefined
+      return cube
+    } catch (error) {
+      if (this.missing && mine === this.latest) void this.search(this.missing.source, this.missing.message, 400)
+      throw error
+    }
   }
 
   async disconnect() {
@@ -57,6 +83,7 @@ export class CubeLink {
   close() {
     this.latest += 1
     this.opening = undefined
+    this.missing = undefined
     this.release()
   }
 
@@ -121,23 +148,27 @@ export class CubeLink {
   }
 
   private async search(source: CubeInputSource, message: string, firstWait: number) {
+    this.missing = { source, message }
     let mine = ++this.latest
     const over = () => mine !== this.latest
     for (;;) {
       this.host.show({ searching: true, status: message })
       let left = SEARCH_MS
       for (let wait = firstWait; left > 0; wait = Math.min(LONGEST_WAIT_MS, Math.max(400, wait * 2))) {
+        const seen = sightClock()
         await pause(wait)
         await untilVisible(true)
-        if (over()) return
-        const began = Date.now()
+        if (over()) return void seen()
         const attempt = this.open(source, () => undefined).catch(() => undefined)
         mine = this.latest
         const found = await attempt
+        left -= seen()
         if (over()) return
-        if (found) return this.host.show({ searching: false })
+        if (found) {
+          this.missing = undefined
+          return this.host.show({ searching: false })
+        }
         this.host.show({ status: message })
-        left -= wait + Date.now() - began
       }
       this.host.show({ searching: false, status: GAVE_UP })
       await untilVisible(false)

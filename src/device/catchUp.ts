@@ -38,7 +38,7 @@ export class CatchUp {
     const where = cube.capabilities.facelets && this.memory.knows(cube.name) ? await this.whereIs(cube, held) : undefined
     this.memory.begin(cube.name)
     this.agrees = where !== undefined
-    if (where) return this.moveTo(where)
+    if (where) return this.moveTo(where, wasLost)
     if (!wasLost) return undefined
     await this.app.reset()
     await this.app.newScramble()
@@ -60,7 +60,8 @@ export class CatchUp {
     return undefined
   }
 
-  private async moveTo(where: KPattern): Promise<string | undefined> {
+  /** A gap while the app was open is worth a word. A cube found when the app opens is simply where it is. */
+  private async moveTo(where: KPattern, wasLost: boolean): Promise<string | undefined> {
     const from = this.app.tracked()
     const turns = from ? await turnsBetween(from, where) : undefined
     if (turns && !turns.length) return undefined
@@ -70,12 +71,12 @@ export class CatchUp {
       return undefined
     }
     const capture = this.app.capture()
-    const { status, scrambleMoves } = capture.snapshot
-    if (status === 'scrambling' && turns && scrambleMoves.length && turns.length <= FEW_TURNS && await finishScramble(capture, turns)) return undefined
+    const { status } = capture.snapshot
+    if (status === 'scrambling' && turns && wasLost && turns.length <= FEW_TURNS && await finishScramble(capture, turns)) return undefined
     const wasSolving = ['ready', 'inspection', 'solving'].includes(status) || ['solving', 'ready'].includes(capture.snapshot.status)
     await this.app.newScramble()
     if (wasSolving) return SOLVE_LOST
-    return scrambleMoves.length ? TURNED_AWAY : undefined
+    return wasLost ? TURNED_AWAY : undefined
   }
 }
 

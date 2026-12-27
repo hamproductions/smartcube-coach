@@ -18,10 +18,12 @@ export type RoundView = {
   cue: string
   /** What to keep in mind in the next solve. */
   rule?: string
+  /** Said once, on the fifth solve after a drill. */
+  change?: { good: boolean; text: string }
 } & (
   | { step: 'before' }
   | { step: 'solve'; clean: boolean; trace?: Trace }
-  | { step: 'round'; ao5?: number; best: boolean; change?: { good: boolean; text: string } }
+  | { step: 'round'; ao5?: number; best: boolean }
 )
 
 export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: Focus | undefined, now: number): RoundView | undefined {
@@ -29,11 +31,13 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
   const read = (solve: SolveRecord) => solveCosts(solve, grouped.get(solve.id) ?? [])
   const known = (list: SolveRecord[]) => list.flatMap((solve): SolveCosts | SolveCosts[] => read(solve) ?? [])
   const sitting = readSitting(solves, now, drill?.at)
-  const since = drill ? solves.filter((solve) => isOwn(solve) && solve.endedAt > drill.at).length : 0
-  const waiting = drill && since < ROUND ? drill : undefined
+  const since = drill ? solves.filter((solve) => isOwn(solve) && solve.endedAt > drill.at) : []
+  const waiting = drill && since.length < ROUND ? drill : undefined
   const mine = [...(sitting.round ?? []), ...sitting.open]
   const good = goodLevel(baselineCosts(solves, grouped, mine[0]?.endedAt))
   const round = sitting.round && known(sitting.round)
+  const after = drill && since.length === ROUND ? known(since) : []
+  const change = drill && after.length ? sayChange(drill, after, good) : undefined
   const roundTop = round?.length ? losses(round, good)[0] : undefined
 
   if (!sitting.open.length && sitting.round && round?.length) {
@@ -44,7 +48,7 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
       step: 'round', ...said, loss: roundTop, rule: roundTop && said.cue,
       marks: round.map((entry) => !roundTop || !shows(entry, good, roundTop.kind)),
       ao5: sitting.ao5, best: sitting.ao5 !== undefined && before !== undefined && sitting.ao5 < before,
-      change: drill && since === ROUND ? sayChange(drill, round, good) : undefined
+      change
     }
   }
 
@@ -57,7 +61,7 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
     const open = known(sitting.open)
     const rule = [...losses(open, good), ...losses(known(lately), good)].find((loss) => loss.kind === carried)
     return {
-      rule: rule && sayLoss(rule, 1).cue,
+      rule: rule && sayLoss(rule, 1).cue, change,
       step: 'solve', clean: verdict.clean, headline: verdict.headline, cue: verdict.cue,
       trace: solveTrace(last, grouped.get(last.id) ?? []),
       marks: open.map((entry) => (carried ? !shows(entry, good, carried) : !losses([entry], good).length)),
