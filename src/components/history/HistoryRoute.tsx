@@ -13,8 +13,12 @@ import { Icon, IC } from '../ui/Icon'
 import { pageFrameRaw } from '../ui/Page'
 import type { SolveRecord, StageRecord } from '../../domain/models'
 
+/** Kept while the app is open, because opening a solve and coming back builds this page anew. */
+let lastShown: SolveKind = 'default'
+
 function AllStats({ solves, stages, onOpenSolve }: { solves: SolveRecord[]; stages: StageRecord[]; onOpenSolve(id: string): void }) {
-  const [kind, setKind] = useState<SolveKind>('default')
+  const [kind, setKind] = useState(lastShown)
+  const pick = (next: SolveKind) => { lastShown = next; setKind(next) }
   const shown = useMemo(() => ofKind(solves, stages, kind), [solves, stages, kind])
   const offered = useOfferForHistory(solves)
   const hasOthers = useMemo(() => solves.some((solve) => kindOf(solve) !== 'default'), [solves])
@@ -26,8 +30,8 @@ function AllStats({ solves, stages, onOpenSolve }: { solves: SolveRecord[]; stag
       onOpenSolve={onOpenSolve}
       above={(hasOthers || offered) && (
         <>
-          {hasOthers && <KindPicker kind={kind} onPick={setKind} label="Show solves" />}
-          {offered && <KindOfferCard offer={offered.offer} isHistory onAccept={offered.accept} onDecline={offered.decline} />}
+          {hasOthers && <KindPicker kind={kind} onPick={pick} label="Show solves" />}
+          {offered && <KindOfferCard asked={offered} isHistory />}
         </>
       )}
     />

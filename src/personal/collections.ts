@@ -12,7 +12,7 @@ const MINUTE = 60_000
 /** A session that is running belongs to the device it runs on. */
 const ONLY_HERE = new Set(['coach.run', 'coach.drill'])
 const SETTING_NAMES: Record<string, string> = {
-  preferences: 'Settings', 'ao1k-settings': 'Cube look', 'coach.done': 'Last finished session', 'coach.round.drill': 'Last drill', 'coach.other': 'Other exercises', 'coach.history.ids': 'Imported solves',
+  preferences: 'Settings', 'ao1k-settings': 'Cube look', 'coach.done': 'Last finished session', 'coach.round.drill': 'Last drill', 'coach.other': 'Other exercises', 'solve.kind.no': 'Solves kept as they are', 'coach.history.ids': 'Imported solves',
   'coach.voice': 'Spoken coaching', 'practice.crossF2l.attempts': 'Cross practice', 'practice.crossF2l.goal': 'Cross goal',
   'trainer-cases': 'Case trainer', 'trainer-time-attack': 'Time attack', 'bld-config': 'Blindfold letters', 'ao1k-notimer-checklist': 'Solve checklist'
 }
@@ -146,7 +146,7 @@ export const collections = {
   revisions: plain('revisions', { keepBase: false }),
   settings: plain('settings', {
     live: false, every: 10 * MINUTE,
-    rule: (key) => (key === 'coach.history.ids' ? (path) => (path[0] === 'value' ? 'set' : undefined)
+    rule: (key) => (key === 'coach.history.ids' || key === 'solve.kind.no' ? (path) => (path[0] === 'value' ? 'set' : undefined)
       : key === OTHER_EXERCISE ? (path) => (path[2] === 'opened' ? 'set' : path[2] === 'verdict' ? laterVerdict : undefined) : undefined),
     title: (key) => SETTING_NAMES[key] ?? key
   }, isSyncedSetting),

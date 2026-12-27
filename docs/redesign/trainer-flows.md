@@ -77,7 +77,7 @@ Rule 1 above still holds: the solve timer never starts on its own.
 
 Above the scramble stands one switch: Normal, Slow, One-handed. It takes one tap and holds while solves keep coming; 45 minutes after the last one it is Normal again. Each kind has its own list and averages. Slow and one-handed solves get no tip, because the coach's limits come from normal ones. A coached session is always normal.
 
-When two solves in a row look one-handed, the place of the tip asks: keep them apart, or no. One tap moves them and sets the switch. When both hands are back on the cube, it asks to go back. On Stats the same question comes once for solves of the past. A no counts for the solves it was asked about. In the breakdown of a solve its kind can be changed by hand.
+When two solves in a row look one-handed, the place of the tip asks: keep them apart, or no. It names the whole unbroken run, because nobody answers with both hands on the cube. One tap moves them and sets the switch, unless the answer comes hours later. When both hands are back on the cube, it asks to go back. On Stats the same question comes once for solves of the past. A no counts for these solves on every page and every device (`solve.kind.no`), and it is quiet for the rest of the sitting. A forgotten Slow is not asked about, because slow solves can mostly not be told from normal ones. In the breakdown of a solve its kind can be changed by hand.
 
 ## Hub
 

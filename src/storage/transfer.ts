@@ -1,5 +1,5 @@
 import type { SmartCubeCoachBackup } from '../domain/models'
-import { KINDS, kindOf } from '../domain/solveKind'
+import { kindOf } from '../domain/solveKind'
 import { exportCsTimerCsv, importCsTimerCsv } from '../domain/csTimerFormat'
 import { clearDatabase, repositories } from './database'
 
@@ -93,15 +93,10 @@ export function downloadBackup(backup: SmartCubeCoachBackup) {
 }
 
 export async function exportSessionAsCsTimerCsv(sessionId: string) {
-  const solves = (await repositories.solves.all()).filter((solve) => solve.sessionId === sessionId)
+  const solves = (await repositories.solves.all()).filter((solve) => solve.sessionId === sessionId || kindOf(solve) === sessionId)
   return exportCsTimerCsv(solves)
 }
 
-/** One file for each kind that has solves, because csTimer keeps one average for each file. */
-export async function exportForCsTimer() {
-  const used = new Set((await repositories.solves.all()).map(kindOf))
-  for (const { id } of KINDS) if (used.has(id)) downloadCsTimerCsv(await exportSessionAsCsTimerCsv(id), id)
-}
 
 export async function importSessionFromCsTimerCsv(text: string, sessionId: string) {
   const result = importCsTimerCsv(text, sessionId)

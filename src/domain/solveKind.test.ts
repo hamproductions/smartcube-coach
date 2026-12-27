@@ -31,6 +31,20 @@ describe('the kind the last solves look like', () => {
     expect(offerNow(solves.slice(0, -1), 'one-handed', after(solves))).toBeUndefined()
   })
 
+  it('names the whole run when the answer comes late, both ways', () => {
+    const eight = [...usual(), solve(40), ...Array.from({ length: 8 }, (_, index) => solve(42 + index * 2, oneHanded))]
+    expect(offerNow(eight, 'default', after(eight))?.ids).toHaveLength(8)
+    const back = [...usual(), solve(41, { ...oneHanded, kind: 'one-handed' }), ...Array.from({ length: 5 }, (_, index) => solve(43 + index, { kind: 'one-handed' }))]
+    expect(offerNow(back, 'one-handed', after(back))?.ids).toEqual(['s43', 's44', 's45', 's46', 's47'])
+  })
+
+  it('is quiet after a no until the next sitting', () => {
+    const solves = [...usual(), ...Array.from({ length: 6 }, (_, index) => solve(41 + index * 2, oneHanded))]
+    expect(offerNow(solves, 'default', after(solves), new Set(['s41', 's43']))).toBeUndefined()
+    const evening = [...solves, solve(400, oneHanded), solve(402, oneHanded)]
+    expect(offerNow(evening, 'default', after(evening), new Set(['s41', 's43']))?.ids).toEqual(['s400', 's402'])
+  })
+
   it('asks about slow practice only after five that turn much slower', () => {
     const slower = (gap: number) => [...usual(), ...Array.from({ length: 5 }, (_, index) => solve(41 + index, { gap }))]
     expect(offerNow(slower(180), 'default', after(slower(180)))).toMatchObject({ to: 'slow', ids: ['s41', 's42', 's43', 's44', 's45'] })
@@ -38,11 +52,12 @@ describe('the kind the last solves look like', () => {
     expect(offerNow(slower(180).slice(0, -1), 'default', after(slower(180)))).toBeUndefined()
   })
 
-  it('finds one-handed solves of the past, and asks about newer ones only after a no', () => {
+  it('finds one-handed solves of the past, and never names one again after a no', () => {
     const solves = [...usual(), solve(50, oneHanded), solve(52, oneHanded), ...Array.from({ length: 5 }, (_, index) => solve(60 + index)), solve(70, oneHanded), solve(80), solve(90, oneHanded), solve(92, oneHanded)]
     expect(offerForHistory(solves)?.ids).toEqual(['s50', 's52', 's90', 's92'])
-    expect(offerForHistory(solves, solves.find(({ id }) => id === 's52')!.endedAt)?.ids).toEqual(['s90', 's92'])
-    expect(offerForHistory(solves, after(solves))).toBeUndefined()
+    expect(offerForHistory(solves, new Set(['s50', 's52']))?.ids).toEqual(['s90', 's92'])
+    const more = [...solves, solve(94, oneHanded)]
+    expect(offerForHistory(more, new Set(['s50', 's52', 's90', 's92']))).toBeUndefined()
   })
 })
 

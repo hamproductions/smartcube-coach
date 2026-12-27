@@ -9,7 +9,7 @@ import { Cube3D } from './Cube3D'
 import { SolveAnalysis } from './SolveAnalysis'
 import { useRound } from '../../coaching/useRound'
 import { kindForSolve, setCurrentKind, useCurrentKind } from '../../device/currentKind'
-import { KINDS, ofKind } from '../../domain/solveKind'
+import { KINDS, kindOf, ofKind } from '../../domain/solveKind'
 import { KindOfferCard, KindPicker } from './KindPicker'
 import { useOfferNow } from './useKindOffer'
 import { RoundCoach } from './RoundCoach'
@@ -310,7 +310,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
   const turns = selected?.moves.length
   const pauses = selectedStages.reduce((total, stage) => total + (stage.pauseCount ?? 0), 0)
 
-  const detailSolve = solves.find((record) => record.id === detailId)
+  const detailSolve = allSolves.find((record) => record.id === detailId)
   useEffect(() => {
     if (!detailSolve) return
     let cancelled = false
@@ -394,7 +394,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
       reminder={capture.status === 'ready' ? round?.rule : undefined}
       sessionName={`${KINDS.find((entry) => entry.id === kind)!.name} solves`}
       kindPicker={<KindPicker kind={kind} onPick={setCurrentKind} />}
-      kindOffer={kindOffer && <KindOfferCard offer={kindOffer.offer} onAccept={kindOffer.accept} onDecline={kindOffer.decline} />}
+      kindOffer={kindOffer && <KindOfferCard asked={kindOffer} />}
       kindNote={isNormal ? undefined : 'These count on their own. The coach leaves them out.'}
       // Drives a recorded capture through the LIVE path — the same tracker, cube and
       // timer a physical cube feeds — so the scramble tracker and the turning cube are
@@ -441,8 +441,8 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
       >
         <SolveAnalysis
           solve={detailSolve}
-          stages={stages.filter((stage) => stage.solveId === detailSolve.id).sort((left, right) => left.startEvent - right.startEvent)}
-          history={stages}
+          stages={allStages.filter((stage) => stage.solveId === detailSolve.id).sort((left, right) => left.startEvent - right.startEvent)}
+          history={ofKind(allSolves, allStages, kindOf(detailSolve)).stages}
           onDeleted={() => { closeDetail(); setReload((count) => count + 1) }}
           penalty={detailSolve.penalty === '+2' ? 'plus_two' : detailSolve.penalty === 'dnf' ? 'dnf' : 'none'}
           onPenalty={(next) => {

@@ -7,7 +7,8 @@ import { bluetoothSource } from '../../device/sources'
 import { supportsWebBluetooth } from '../../device/webBluetooth'
 import { HistoryImport } from '../coach/HistoryImport'
 import { repositories } from '../../storage/database'
-import { downloadBackup, exportAllData, exportForCsTimer } from '../../storage/transfer'
+import { KINDS, kindOf, type SolveKind } from '../../domain/solveKind'
+import { downloadBackup, downloadCsTimerCsv, exportAllData, exportSessionAsCsTimerCsv } from '../../storage/transfer'
 import { readPreferences, writePreference, type Preferences } from '../../storage/preferences'
 import { parseAppSettings, type SettingsStore } from '../../domain/ao1k/settings'
 import { Ao1kSettingsPanel } from '../ao1k/Ao1kSettingsPanel'
@@ -43,7 +44,7 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
 export function SettingsHub() {
   const cube = useCubeConnection()
   const [prefs, setPrefs] = useState<Preferences>()
-  const [counts, setCounts] = useState<{ solves: number; stages: number; studies: number }>()
+  const [counts, setCounts] = useState<{ solves: number; stages: number; studies: number; kinds: SolveKind[] }>()
   const [busy, setBusy] = useState<string>()
   const [notice, setNotice] = useState<string>()
   const [diagnostics, setDiagnostics] = useState(false)
@@ -52,7 +53,7 @@ export function SettingsHub() {
   useEffect(() => {
     void readPreferences().then(setPrefs).catch(() => undefined)
     void Promise.all([repositories.solves.all(), repositories.stages.all(), repositories.studies.all()])
-      .then(([solves, stages, studies]) => setCounts({ solves: solves.length, stages: stages.length, studies: studies.length }))
+      .then(([solves, stages, studies]) => setCounts({ solves: solves.length, stages: stages.length, studies: studies.length, kinds: KINDS.map(({ id }) => id).filter((id) => solves.some((solve) => kindOf(solve) === id)) }))
       .catch(() => undefined)
   }, [])
 
@@ -183,17 +184,20 @@ export function SettingsHub() {
               }}
               className={secondaryButton}
             >{busy === 'export' ? 'Exporting...' : 'Export all data'}</button>
-            <button
-              type="button"
-              disabled={busy !== undefined || counts?.solves === 0}
-              onClick={() => {
-                setBusy('cstimer')
-                void exportForCsTimer().finally(() => setBusy(undefined))
-              }}
-              className={secondaryButton}
-            >{busy === 'cstimer' ? 'Exporting...' : 'Export solves for csTimer'}</button>
+            {(counts?.kinds.length ? counts.kinds : ['default' as const]).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                disabled={busy !== undefined || counts?.solves === 0}
+                onClick={() => {
+                  setBusy(kind)
+                  void exportSessionAsCsTimerCsv(kind).then((csv) => downloadCsTimerCsv(csv, kind)).finally(() => setBusy(undefined))
+                }}
+                className={secondaryButton}
+              >{busy === kind ? 'Exporting...' : kind === 'default' ? 'Export solves for csTimer' : `Export ${KINDS.find(({ id }) => id === kind)!.name.toLowerCase()} solves for csTimer`}</button>
+            ))}
           </div>
-          <p className={note}>The full export is a JSON backup of every solve, stage, study and setting. The csTimer file holds your solve times, one file for each kind of solves.</p>
+          <p className={note}>The full export is a JSON backup of every solve, stage, study and setting. A csTimer file holds the times of one kind of solves.</p>
         </div>
       </Section>
 
