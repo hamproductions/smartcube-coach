@@ -24,6 +24,7 @@ final class CubeBench {
   private var sampler: DispatchSourceTimer?
 
   var enabled: Bool { env["BENCH_OUT"] != nil }
+  private var out: String? { env["BENCH_OUT"].map { $0.hasPrefix("/") ? $0 : NSHomeDirectory() + "/Documents/" + $0 } }
   private var speed: Double { Double(env["BENCH_SPEED"] ?? "") ?? 1 }
   private var seconds: Double { Double(env["BENCH_SECONDS"] ?? "") ?? 60 }
 
@@ -73,6 +74,7 @@ final class CubeBench {
 
   /// Looks for the two measuring squares, then samples them every 4 ms on the main thread, the only place UIKit allows it.
   func watch(_ view: @escaping () -> UIView?, onLocated: @escaping () -> Void) {
+    DispatchQueue.main.async { UIApplication.shared.isIdleTimerDisabled = true }
     let timer = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
     timer.schedule(deadline: .now(), repeating: .milliseconds(4), leeway: .nanoseconds(0))
     var spot: CGRect?
@@ -121,6 +123,7 @@ final class CubeBench {
   }
 
   private func onScreen() -> Bool {
+    guard ProcessInfo.processInfo.isMacCatalystApp else { return UIApplication.shared.applicationState == .active }
     let rows = list?(1, 0)?.takeRetainedValue() as? [[String: Any]] ?? []
     return rows.contains { $0["kCGWindowOwnerPID"] as? Int32 == getpid() && $0["kCGWindowLayer"] as? Int == 0 }
   }
@@ -137,7 +140,7 @@ final class CubeBench {
       "page": (try? JSONSerialization.jsonObject(with: Data(page.utf8))) ?? page
     ]
     lock.unlock()
-    if let out = env["BENCH_OUT"], let data = try? JSONSerialization.data(withJSONObject: result) { try? data.write(to: URL(fileURLWithPath: out)) }
+    if let out, let data = try? JSONSerialization.data(withJSONObject: result) { try? data.write(to: URL(fileURLWithPath: out)) }
   }
 
   private typealias Camera = (UIView, CGRect?) -> Pixels?
@@ -180,19 +183,23 @@ final class CubeBench {
     square.backgroundColor = .magenta
     view.addSubview(square)
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-      window = nil
-      guard let box = windowCamera(view, nil)?.magenta() else { fputs("calibration square not found\n", stderr); exit(4) }
-      let spots = [CGRect(x: 68, y: 128, width: 4, height: 2), CGRect(x: CGFloat(box.minX + box.maxX) / 2, y: CGFloat(box.minY) + 10, width: 4, height: 2)]
-      let cameras: [Camera] = [viewCamera, windowCamera]
+      var spots = [CGRect(x: 68, y: 128, width: 4, height: 2)]
+      var cameras: [Camera] = [viewCamera]
+      if ProcessInfo.processInfo.isMacCatalystApp {
+        window = nil
+        guard let box = windowCamera(view, nil)?.magenta() else { fputs("calibration square not found\n", stderr); exit(4) }
+        spots.append(CGRect(x: CGFloat(box.minX + box.maxX) / 2, y: CGFloat(box.minY) + 10, width: 4, height: 2))
+        cameras.append(windowCamera)
+      }
       var lags: [[Double]] = [[], []]
       var flips = 0
       func flip() {
         guard flips < 120 else {
-          for (name, values) in zip(["view", "window"], lags) { fputs("\(name) camera: median \(values.sorted()[values.count / 2]) ms, \(values.count) flips\n", stderr) }
+          for (name, values) in zip(["view", "window"], lags) where !values.isEmpty { fputs("\(name) camera: median \(values.sorted()[values.count / 2]) ms, \(values.count) flips\n", stderr) }
           exit(0)
         }
-        let which = flips % 2
-        let white = (flips / 2) % 2 == 0
+        let which = flips % cameras.count
+        let white = (flips / cameras.count) % 2 == 0
         flips += 1
         let start = now()
         CATransaction.begin()
@@ -218,11 +225,11 @@ final class CubeBench {
   private func keepWindow() {
     guard let window, let image = grab?(window.bounds, 8, window.number, 1 | 16)?.takeRetainedValue() else { fputs("no window image, \(String(describing: window))\n", stderr); return }
     fputs("window \(window) image \(image.width)x\(image.height) \(image.bitsPerPixel) bits\n", stderr)
-    if let out = env["BENCH_OUT"] { try? UIImage(cgImage: image).pngData()?.write(to: URL(fileURLWithPath: out + ".window.png")) }
+    if let out { try? UIImage(cgImage: image).pngData()?.write(to: URL(fileURLWithPath: out + ".window.png")) }
   }
 
   private func keep(_ view: UIView) {
-    guard let out = env["BENCH_OUT"] else { return }
+    guard let out else { return }
     let image = UIGraphicsImageRenderer(size: view.bounds.size).image { _ in view.drawHierarchy(in: view.bounds, afterScreenUpdates: false) }
     try? image.pngData()?.write(to: URL(fileURLWithPath: out + ".png"))
   }

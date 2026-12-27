@@ -12,7 +12,7 @@ The packets come from a library capture of a GAN i4. The last turn of each round
 
 ## How a turn is timed
 
-The app plays the packets with their recorded timing. A small square in the scene shows how many turns have been drawn as a grey level. The app photographs that square every 4 ms, in one of two ways: `view` (UIKit's `drawHierarchy`) sees web content and is used for the shell, `window` (the app's own window) sees native GPU layers and is used for Expo. `BENCH_CALIBRATE=1` compares the two on a plain blinking square. The `window` camera and the calibration have not produced a valid run yet. The time from handing over the packet to the first photo with the new grey level is the number. A second square flips on every frame and gives the frame times.
+The app plays the packets with their recorded timing. A small square in the scene shows how many turns have been drawn as a grey level. The app photographs that square every 4 ms, in one of two ways: `view` (UIKit's `drawHierarchy`) sees web content and is used for the shell, `window` (the app's own window) sees native GPU layers and is used for Expo. `BENCH_CALIBRATE=1` compares the two on a plain blinking square. The `window` camera has not produced a valid run. The time from handing over the packet to the first photo with the new grey level is the number. A second square flips on every frame and gives the frame times.
 
 ## Run
 
@@ -27,15 +27,26 @@ python3 prototypes/phone/measure.py prototypes/phone/shell/apps/minimal.app shel
 
 `guard.sh` refuses a build below 10 GB of free disk or above 4 GB of swap in use. The builds are the iPhone code compiled for the Mac (Mac Catalyst), signed locally. No Apple account and no EAS.
 
-## Test on an iPhone with a real cube
+## Measure on a real iPad or iPhone
 
-`shell/build-iphone.sh` prepares the whole app with the phone's Bluetooth and compiles it for iPhone without signing (page `phone`: no measuring squares, turns drawn at once, so an M turn shows as two turns). If `node_modules` or `ios/App/Pods` were cleaned away, run `bun install` here and in `shell/`, then the script again. Then in Xcode:
+```
+prototypes/phone/shell/build-ipad-bench.sh <team id>
+prototypes/phone/expo/build-ipad.sh <team id>
+prototypes/phone/ipad-suite.sh <device id> shell/apps/ipad-minimal.app:shell-minimal expo/apps/ipad-native.app:expo
+```
 
-1. Open `shell/ios/App/App.xcworkspace`, select the target App, Signing & Capabilities, and choose the personal team. If the bundle identifier is refused, add a suffix.
-2. Connect the iPhone by cable, trust the Mac, and select the phone at the top.
-3. Press Run. On the first run, turn on Developer Mode in Settings, Privacy & Security, restart, and run again.
-4. If the phone refuses to open the app: Settings, General, VPN & Device Management, trust the account.
-5. In the app press Connect cube, allow Bluetooth, and turn a side.
+Both kinds of app use the `view` camera there; it sees web pages and native GPU layers. All bench builds share one app id, because a free account allows three apps on a device. Uninstall the bench between the shell and Expo (`ipad-suite.sh` does): iPadOS restores the window setup of the previous app, and Expo then stays black.
+
+## Test on an iPhone or iPad with a real cube
+
+`shell/build-iphone.sh <team id>` builds and signs the whole app with the phone's Bluetooth (page `phone`: no measuring squares, turns drawn at once, so an M turn shows as two turns). If `node_modules` or `ios/App/Pods` were cleaned away, run `bun install` here and in `shell/` first. Then, with the device on a cable and unlocked:
+
+```
+xcrun devicectl list devices
+xcrun devicectl device install app --device <device id> prototypes/phone/shell/build/Build/Products/Release-iphoneos/App.app
+```
+
+The device needs Developer Mode (Settings, Privacy & Security) and trust for the account (Settings, General, VPN & Device Management). In the app press Connect cube, allow Bluetooth, and turn a side.
 
 Look for: connects without asking for an address, turns follow the hand, time from tapping the icon to a usable screen. With a free account the app runs for 7 days. It keeps its own empty history and does not touch the website's.
 

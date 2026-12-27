@@ -3,7 +3,7 @@
 Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
 
 ## First next action
-The owner tests the shell on the iPhone 12 mini with the GAN i4, steps in `prototypes/phone/README.md`. Then finish section 5 of `docs/research/phone-app-2026-12-26.md`. The side by side run of shell and Expo is dropped unless the phone test misses the targets: the Mac was never idle long enough. The Android APK of the same page (`prototypes/phone/shell/apps/cube-coach-test.apk`, not in git) is installed on the Pixel 3a XL since 2026-12-27; it starts without a crash behind the lock screen, and its page and Bluetooth are unseen until the owner opens it. The iPhone can be installed from the command line: Xcode on this Mac already has the owner's free personal team, so only the cable, an unlocked phone and the owner's word are missing. The case averages fix is live since 2026-12-27 (`5771c28`), and the public page is the one synced app since `ba8ec38`. Restore from a backup is open: agree with the sync work before starting it. The iPhone project and the APK are both built from `658a1c7`.
+Investigation finished: the recommendation is the web app in a native shell, measured on the owner's iPad Air 4 (sections 4b and 5 of `docs/research/phone-app-2026-12-26.md`). Building it waits for the owner's word; the first step would be drawing turns at once (`src/device/cubedex/moveTracker.ts`). Open check, not blocking: "Connect cube" with the real GAN i4 in "Cube Coach Test", installed on the iPad (signed 2026-12-27, runs 7 days) and on the Pixel 3a XL. The iPhone has nothing installed. Restore from a backup is open: agree with the sync work before starting it.
 
 ## State
 | Item | State |
@@ -12,14 +12,13 @@ The owner tests the shell on the iPhone 12 mini with the GAN i4, steps in `proto
 | Targets, constraints, options | Done: sections 1 to 3 of the research note |
 | Web shell prototype (test page, whole app, whole app without the wait) | Builds and runs |
 | Expo prototype | Builds and runs without EAS and without an Apple account |
-| Measurements of the phone builds | Short trials only, no valid comparison |
+| Measurements of the phone builds | Done on the iPad: 744 turns for each version, five cold starts each |
 | Baseline in Chrome | Done: five runs in `prototypes/phone/results/` |
 
 ## Found on the way, not fixed here
 - Every turn during a solve is held for up to 100 ms before it is drawn (`src/device/cubedex/moveTracker.ts`).
 - Reconnecting after a drop is not connected to anything (`src/device/reconnect.ts`).
 - The acubemy import leaves out 409 solves by session name, and rotation data.
-- Case averages can use the wrong attempts after a page reload: `caseAverages` (`src/domain/training.ts`) and `caseRunning` (`src/components/train/cases/ReviewTable.tsx`) order attempts by `endedAt`, which is `performance.now()` and restarts on every load. Order by `recordedAt`; attempts from before 2026-11-20 may lack it and need a fallback.
 
 ## Next after this, from before
 Summer variation, sheets and maps for ZBLS and ZBLL, newer solves. All three wait for the owner's order.

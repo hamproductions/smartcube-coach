@@ -1,1 +1,1 @@
-{ "appId": "net.hamsan.cubeshell", "appName": "Cube Shell", "webDir": "www" }
+{ "appId": "net.hamsan.cubeshell", "appName": "Cube Shell", "webDir": "www", "ios": { "contentInset": "always", "backgroundColor": "#e6e7eb" } }

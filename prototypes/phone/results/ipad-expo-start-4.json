@@ -1,0 +1,33 @@
+{
+ "label": "ipad-expo-start-4",
+ "speed": 1.0,
+ "turnsSent": 12,
+ "turnsShown": 12,
+ "turnToPixelMs": {
+  "median": 46.0,
+  "p95": 53.4,
+  "max": 53.4,
+  "count": 12
+ },
+ "packetToDrawnFrameMs": {
+  "median": 0.2,
+  "p95": 0.7,
+  "max": 0.7,
+  "count": 12
+ },
+ "coldStartMs": 855,
+ "framesPerSecond": 60.0,
+ "frameMs": 16.15,
+ "framesOnTimePercent": 100.0,
+ "frameGapMs": {
+  "median": 16.2,
+  "p95": 20.0,
+  "max": 20.4,
+  "count": 220
+ },
+ "gapsOver50ms": 0,
+ "processorSecondsPerMinute": null,
+ "memoryMb": null,
+ "probeIntervalMs": 3.84,
+ "appMb": 42.6
+}

@@ -1,0 +1,4 @@
+view camera: median 15.794666662812233 ms, 120 flips
+The app terminated with the exit code 0.
+view camera: median 15.841833338141441 ms, 120 flips
+The app terminated with the exit code 0.

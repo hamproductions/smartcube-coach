@@ -1,0 +1,33 @@
+{
+ "label": "ipad-shell-instant-fast",
+ "speed": 2.0,
+ "turnsSent": 531,
+ "turnsShown": 531,
+ "turnToPixelMs": {
+  "median": 42.3,
+  "p95": 54.4,
+  "max": 108.4,
+  "count": 531
+ },
+ "packetToDrawnFrameMs": {
+  "median": 11,
+  "p95": 20,
+  "max": 39,
+  "count": 531
+ },
+ "coldStartMs": 1546,
+ "framesPerSecond": 58.4,
+ "frameMs": 17.3,
+ "framesOnTimePercent": 98.18,
+ "frameGapMs": {
+  "median": 17.3,
+  "p95": 22.1,
+  "max": 99.1,
+  "count": 2143
+ },
+ "gapsOver50ms": 8,
+ "processorSecondsPerMinute": null,
+ "memoryMb": null,
+ "probeIntervalMs": 6.17,
+ "appMb": 6.8
+}
