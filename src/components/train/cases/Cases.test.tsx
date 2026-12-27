@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clearDatabase, repositories } from '../../../storage/database'
 import { twoLookOllCases } from '../../../domain/training'
-import { CaseListTrainer, NameTheCaseTrainer } from '../views/CaseTools'
+import { CaseListTrainer } from '../views/CaseTools'
 import { chooseSetup, renderWithCube } from './testing'
 
 describe('Tools for cases', () => {
@@ -12,7 +12,7 @@ describe('Tools for cases', () => {
 
   it('walks setup one row at a time and remembers it for the next visit', async () => {
     const user = userEvent.setup()
-    const { unmount } = renderWithCube(<NameTheCaseTrainer />)
+    const { unmount } = renderWithCube(<CaseListTrainer />)
 
     expect(await screen.findByRole('heading', { name: 'Choose a set' }, { timeout: 20_000 })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^PLL \d+ cases$/ }))
@@ -21,11 +21,11 @@ describe('Tools for cases', () => {
     await user.click(screen.getByRole('button', { name: /^All subsets 21 cases$/ }))
     expect(screen.getByRole('heading', { name: 'Choose which cases' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /^All 21 cases$/ }))
-    expect(screen.getByRole('button', { name: /^Start, 21 cases/ })).toBeEnabled()
+    expect(screen.getByRole('heading', { name: 'Case statistics' })).toBeInTheDocument()
     unmount()
 
-    renderWithCube(<NameTheCaseTrainer />)
-    expect(await screen.findByRole('button', { name: /^Start, 21 cases/ }, { timeout: 20_000 })).toBeEnabled()
+    renderWithCube(<CaseListTrainer />)
+    expect(await screen.findByRole('heading', { name: 'Case statistics' }, { timeout: 20_000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Set PLL/ })).toBeInTheDocument()
   }, 60_000)
 
@@ -35,31 +35,6 @@ describe('Tools for cases', () => {
     await chooseSetup(user, /^OLL \d+ cases$/)
     expect(screen.getByRole('heading', { name: 'Case statistics' })).toBeInTheDocument()
     expect(screen.getByText(/^No attempts yet\./)).toBeInTheDocument()
-  }, 60_000)
-
-  it('asks for the case from two sides only and records the choice', async () => {
-    const user = userEvent.setup()
-    renderWithCube(<NameTheCaseTrainer />)
-    await chooseSetup(user, /^OLL \d+ cases$/)
-    await user.click(screen.getByRole('button', { name: /^Start,/ }))
-
-    expect(await screen.findByRole('heading', { name: 'Which case is this?' })).toBeInTheDocument()
-    for (const side of ['Front', 'Right']) {
-      const stickers = await screen.findByRole('group', { name: `${side} stickers` }, { timeout: 15_000 })
-      expect(within(stickers).getAllByRole('img').map((sticker) => sticker.getAttribute('aria-label'))).toHaveLength(3)
-    }
-    expect(screen.queryByLabelText('Case diagram')).not.toBeInTheDocument()
-
-    const choices = screen.getAllByRole('button').filter((button) => /^\d/.test(button.textContent ?? ''))
-    expect(choices).toHaveLength(4)
-    await user.keyboard('1')
-    await screen.findByLabelText('Verdict')
-    await waitFor(async () => {
-      const [attempt] = await repositories.attempts.all()
-      expect(attempt.family).toBe('recognition')
-      expect(attempt.protocol).toBe('multiple-choice')
-      expect(attempt.answerCorrect).toBe(attempt.answer === attempt.expectedAnswer)
-    })
   }, 60_000)
 
   it('sets the learning state of every shown case in one action', async () => {

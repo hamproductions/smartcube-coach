@@ -9,9 +9,9 @@ export const STRAIGHT: Grip = FACES
 
 export const throughGrip = (move: string, grip: Grip) => grip[FACES.indexOf(move[0])] + move.slice(1)
 
-const after = (first: Grip, second: Grip) => [...first].map((face) => second[FACES.indexOf(face)]).join('')
+export const after = (first: Grip, second: Grip) => [...first].map((face) => second[FACES.indexOf(face)]).join('')
 
-const undo = (grip: Grip) => [...FACES].map((face) => FACES[grip.indexOf(face)]).join('')
+export const undo = (grip: Grip) => [...FACES].map((face) => FACES[grip.indexOf(face)]).join('')
 
 /** The hands after the whole cube was turned: `frame` is the rotation `faceTurnsOnly` folds away. */
 export function afterRotation(grip: Grip, frame: string): Grip {

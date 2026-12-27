@@ -3,6 +3,7 @@
 //   await __play.mix(40)               turns the real cube anywhere, before the page is opened or between cases
 //   await __play.again()               four turns back: the case starts again
 //   await __play.cases(10, { gap: 90, look: 450, grip: 'URFDLB', wrong: 0.1 })
+//   await __play.tumble(20, { lean: 30 })   the same with a gyroscope, turned round in the hands between two cases
 //   await __play.undo()                solves the cube on the screen, whichever page shows it
 //   await __play.real(30, recorded, { speed: 3 })   turns recorded from a real cube
 // `grip` names the sides as they lie in the hands, `wrong` is the share of cases with two wrong turns that are taken back.
@@ -28,7 +29,7 @@
   P.counts = () => window.__play.solved
   P.solved = 0
   P.cases = async (count, { gap = 90, look = 450, grip = 'URFDLB', wrong = 0 } = {}) => {
-    if (!P.algorithm().length) { button(/^Algorithm$/).click(); await until(() => P.algorithm().length) }
+    if (!P.algorithm().length) { button(/^Learn$/).click(); await until(() => P.algorithm().length) }
     const send = async (move, pause = gap) => __cube.turn(held[grip['URFDLB'.indexOf(move[0])]] + move.slice(1), pause)
     for (let i = 0; i < count; i++) {
       await wait(look)
@@ -41,6 +42,38 @@
       const next = await until(() => P.shown() !== before && P.clock() !== 'Missed' && !(P.shown() ?? '').startsWith(before), 700)
       if (next === undefined) { P.missed.push([i, written.join(' '), P.shown(), P.clock()]); return P.report() }
       frame = fold.rotation
+      P.solved++
+    }
+    return P.report()
+  }
+  /** Like `cases`, with a gyroscope: between two cases the cube is turned round in the hands, and it leans all the time. */
+  P.tumble = async (count, { gap = 90, look = 450, lean = 30, turns = ['', 'y', "y'", 'y2'] } = {}) => {
+    const { multiplyQuaternions: times } = await load('/src/domain/gyro.ts')
+    const about = (x, y, z, degrees) => { const half = degrees * Math.PI / 360; return { x: x * Math.sin(half), y: y * Math.sin(half), z: z * Math.sin(half), w: Math.cos(half) } }
+    const axis = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }
+    const step = (name) => about(...axis[name[0]], name.includes('2') ? 180 : name.endsWith("'") ? 90 : -90)
+    const zero = about(0.3, 0.86, 0.41, 75)
+    const stand = () => {
+      const slant = about(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, (Math.random() - 0.5) * 2 * lean)
+      const { x, y, z, w } = times(zero, times(slant, P.way.split(' ').filter(Boolean).reduce((all, name) => times(step(name), all), about(1, 0, 0, 0))))
+      __cube.stand({ x, y: -z, z: y, w })
+    }
+    P.way ??= viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor)
+    if (!P.algorithm().length) { button(/^Learn$/).click(); await until(() => P.algorithm().length) }
+    stand()
+    for (let i = 0; i < count; i++) {
+      // Whoever turns the cube round while looking sees the one on the screen turn with it, so its sides stay the ones it had when the case came.
+      const sides = reportedSides(P.way)
+      await wait(look / 2)
+      P.way = `${P.way} ${turns[Math.floor(Math.random() * turns.length)]}`.trim()
+      stand()
+      await wait(look / 2)
+      const before = P.shown()
+      const written = P.algorithm()
+      const fold = faceTurnsOnly(written.join(' ').replace(/2'/g, '2'))
+      const moves = quarters(fold.moves)
+      for (const [index, move] of moves.entries()) { if (index === moves.length - 1) P.way = `${P.way} ${fold.rotation}`.trim(); if (index % 4 === 3 || index === moves.length - 1) stand(); await __cube.turn(sides[move[0]] + move.slice(1), gap) }
+      if ((await until(() => !(P.shown() ?? '').startsWith(before), 700)) === undefined) { P.missed.push([i, P.way, written.join(' '), P.shown()]); return P.report() }
       P.solved++
     }
     return P.report()

@@ -1,7 +1,8 @@
 import type { KPattern, KPuzzle } from 'cubing/kpuzzle'
 import { Alg } from 'cubing/alg'
 import { faceTurns, solverMove } from '../../components/train/cases/caseState'
-import { STRAIGHT, throughGrip } from '../../components/train/remote/grips'
+import { STRAIGHT, throughGrip, type Grip } from '../../components/train/remote/grips'
+import type { Pose } from '../../components/train/remote/pose'
 import { RemoteRun } from '../../components/train/remote/remoteRun'
 import { TRAILING_MS } from '../../device/screenCube'
 import { crossProgress } from '../../domain/crossF2lPractice'
@@ -38,6 +39,10 @@ export type RunDeps = {
   now(): number
   wallClock(): number
   mix(): string[]
+  /** The gyroscope of the cube, when it has one. */
+  pose?(): Pose | undefined
+  /** Another position is on the screen. */
+  onShown?(): void
   describe(pattern: KPattern): string
   caseRecord(id: string): AlgorithmRecord | undefined
   shortestCross(from: KPattern): Promise<{ turns: number; moves?: string[] } | undefined>
@@ -65,6 +70,8 @@ export class RunEngine {
   private pattern?: KPattern
   private lastTurnAt = Number.NEGATIVE_INFINITY
   private isTrailing = false
+  /** How the cube was held when the mixed cube was shown. */
+  private grip: Grip = STRAIGHT
   private turns: Turn[] = []
   private recent: string[] = []
   private milestones: Trace['joins'] = []
@@ -73,7 +80,7 @@ export class RunEngine {
   private stopped = false
 
   constructor(readonly plan: SessionPlan, private readonly deps: RunDeps, from?: RunProgress) {
-    this.run = new RemoteRun(deps.puzzle)
+    this.run = new RemoteRun(deps.puzzle, deps.pose)
     this.state = { phase: 'grading', blockIndex: 0, rep: 0, cube: '', results: [], skipped: 0, ...from }
   }
 
@@ -120,7 +127,14 @@ export class RunEngine {
     this.pattern = this.deps.puzzle.defaultPattern().applyAlg(new Alg(cube))
     this.start = this.pattern
     this.isTrailing = true
+    if (!record) this.grip = this.pose?.begin() ?? STRAIGHT
+    this.deps.onShown?.()
     this.set({ phase: 'ready', record, cube, readyAt: this.deps.now(), startedAt: undefined })
+  }
+
+  private get pose() {
+    const pose = this.deps.pose?.()
+    return pose?.isLive ? pose : undefined
   }
 
   onTurn(turns: Turn[]) {
@@ -140,15 +154,17 @@ export class RunEngine {
       this.follow(held, at)
       if (outcome === 'solved') { this.finishCase(record, at); return }
       if (outcome !== 'turned') { this.skip(); return }
-      this.set({ cube: [heldSetup(record.setup), ...(this.run.remote?.shown ?? [])].join(' ') })
+      this.set({ cube: [heldSetup(record.setup), ...((this.pose ? this.run.remote?.turned : this.run.remote?.shown) ?? [])].join(' ') })
       return
     }
     if (this.isTrailing && still < TRAILING_MS) return
-    this.follow(held, at)
+    if (!this.turns.length) this.pose?.settle()
+    const seen = throughGrip(held, this.grip)
+    this.follow(seen, at)
     this.recent = [...this.recent, move].slice(-SKIP_TURNS)
     if (this.recent.length === SKIP_TURNS && this.recent.every((entry) => entry === move)) { this.skip(); return }
-    this.pattern = this.pattern?.applyMove(held)
-    this.set({ cube: `${cube} ${held}` })
+    this.pattern = this.pattern?.applyMove(seen)
+    this.set({ cube: `${cube} ${seen}` })
     const block = this.block
     if (block?.kind === 'skill' && this.pattern) this.followSkill(this.pattern, block, at)
   }

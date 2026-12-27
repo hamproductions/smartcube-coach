@@ -1,5 +1,6 @@
 // A cube for the browser's own Bluetooth: any page that uses smartcube-web-bluetooth can connect to it, this app and the reference sites alike.
 // agent-browser eval "$(cat scripts/fake-bluetooth-cube.js)", then press the page's Connect button.
+//   __cube.stand({ x, y, z, w })        how the cube lies, as its gyroscope would report it
 //   await __cube.turn("R U2 R'", 150)   turns with 150 ms between them; a half turn arrives as two quarter turns
 // It speaks the GoCube protocol (node_modules/smartcube-web-bluetooth/src/smartcube/protocols/gocube.ts), which is not encrypted.
 (() => {
@@ -21,7 +22,7 @@
   }
   const write = Object.assign(new EventTarget(), { uuid: UUID(2), service, properties: { write: true, writeWithoutResponse: true }, writeValue: answer, writeValueWithResponse: answer, writeValueWithoutResponse: answer })
   Object.assign(service, { uuid: UUID(1), isPrimary: true, getCharacteristic: async (id) => id === UUID(2) ? write : read, getCharacteristics: async () => [write, read] })
-  const device = Object.assign(new EventTarget(), { id: 'fake-cube', name: 'Rubiks_FAKE01', forget: async () => undefined })
+  const device = Object.assign(new EventTarget(), { id: 'fake-cube', name: 'GoCube_FAKE01', forget: async () => undefined })
   device.gatt = { device, connected: false, connect: async () => { device.gatt.connected = true; return device.gatt }, disconnect: () => { device.gatt.connected = false; device.dispatchEvent(new Event('gattserverdisconnected')) }, getPrimaryServices: async () => [service], getPrimaryService: async () => service }
   service.device = device
   const cube = window.__cube = { turned: 0, device, wait }
@@ -34,6 +35,7 @@
       }
     }
   }
+  cube.stand = ({ x, y, z, w }) => send(packet(3, [...[x, -z, -y, w].map((value) => Math.round(value * 10000)).join('#')].map((letter) => letter.charCodeAt(0))))
   Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { getAvailability: async () => true, requestDevice: async () => device, getDevices: async () => [], addEventListener() {}, removeEventListener() {} } })
   return 'ready'
 })()

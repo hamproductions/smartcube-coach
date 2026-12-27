@@ -1,9 +1,9 @@
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setPlanHandoff } from '../../../coaching/handoff'
 import { clearDatabase, repositories } from '../../../storage/database'
-import { cubeMovesFor, fakeCube, renderWithCube } from '../cases/testing'
+import { cubeMovesFor, fakeCube, renderWithCube, seededAttempt } from '../cases/testing'
 import { faceTurns } from '../cases/caseState'
 import { CHOICE_KEY, FIRST_CHOICE } from './choice'
 import { RemoteTrainer } from './RemoteTrainer'
@@ -21,7 +21,7 @@ describe('Train', () => {
     await waitFor(() => expect(document.querySelector('[data-testid=cube-3d]')?.getAttribute('data-setup-alg')).toMatch(/^z2 /), { timeout: 20_000 })
     expect(screen.queryByText(/T perm/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Algorithm')).not.toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Algorithm' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show algorithm' }))
     expect(screen.getByLabelText('Algorithm')).toBeInTheDocument()
   }, 60_000)
 
@@ -51,7 +51,7 @@ describe('Train', () => {
     expect(solved).toHaveLength(2)
     expect(new Set(solved.map((attempt) => attempt.caseId)).size).toBe(2)
     expect(solved.every((attempt) => attempt.input === 'smart-cube' && attempt.recognitionMs! > 0)).toBe(true)
-    expect(screen.getByText('Last')).toBeInTheDocument()
+    expect(screen.getAllByText('Last')[0]).toBeInTheDocument()
   }, 60_000)
 
   it('is timed by hand without a cube', async () => {
@@ -68,7 +68,7 @@ describe('Train', () => {
     const user = userEvent.setup()
     renderWithCube(<RemoteTrainer />)
     await user.click(await screen.findByRole('button', { name: /^PLL all 21/ }, { timeout: 20_000 }))
-    await user.click(screen.getByRole('button', { name: /^Aa perm,/ }))
+    await user.click(await screen.findByRole('button', { name: /^Aa perm,/ }))
     await user.click(screen.getByRole('button', { name: /^T perm,/ }))
     await user.click(screen.getByRole('button', { name: 'Go, 2 cases' }))
     expect(screen.getByRole('button', { name: /^PLL 2 picked/ })).toBeInTheDocument()
@@ -103,5 +103,78 @@ describe('Train', () => {
     await user.click(screen.getByRole('button', { name: 'Clear' }))
     await user.click(screen.getByRole('button', { name: 'Go, all 57 cases' }))
     expect(screen.getByRole('button', { name: /^OLL all 57/ })).toHaveFocus()
+  }, 60_000)
+
+  it('shows what was saved before, and forgets a result that is deleted', async () => {
+    const seeded = [['pll-t', 1_500], ['pll-y', 3_000], ['pll-t', 1_200], ['pll-t', 1_300], ['pll-y', 2_500]] as const
+    for (const [index, [id, ms]] of seeded.entries()) await repositories.attempts.put({ ...seededAttempt(id, ms, 1_000 * index), executionMs: ms, recognitionMs: 800, recordedAt: 1_000 * index })
+    const user = userEvent.setup()
+    renderWithCube(<RemoteTrainer />)
+    const shelf = await screen.findByRole('complementary', { name: 'Results' }, { timeout: 20_000 })
+    await waitFor(() => expect(within(shelf).getByText('5 of 5 solved')).toBeInTheDocument())
+    expect(within(shelf).getByRole('row', { name: /^Average of 5 1\.77 1\.77/ })).toBeInTheDocument()
+    expect(within(shelf).getByRole('row', { name: /^Time 2\.50 1\.20/ })).toBeInTheDocument()
+    await user.click(within(shelf).getByRole('button', { name: '2.50, delete' }))
+    await user.click(within(shelf).getByRole('button', { name: 'Delete this result' }))
+    await waitFor(async () => expect(await attempts()).toHaveLength(4))
+    expect(within(shelf).getByText('4 of 4 solved')).toBeInTheDocument()
+    await user.click(within(shelf).getByRole('button', { name: 'Slowest cases' }))
+    expect(within(shelf).getAllByRole('listitem')[0]).toHaveTextContent('Y perm')
+    await user.click(within(shelf).getByRole('button', { name: 'Practise Y perm' }))
+    expect(screen.getByRole('button', { name: /^PLL 1 picked/ })).toBeInTheDocument()
+  }, 60_000)
+
+  it('runs all picked cases once against one clock and keeps the run', async () => {
+    await only('pll-t', 'pll-y', 'pll-ja')
+    const user = userEvent.setup()
+    renderWithCube(<RemoteTrainer />)
+    await user.click(await screen.findByRole('button', { name: 'Time attack' }, { timeout: 20_000 }))
+    await screen.findByText(/^3 cases against one clock/)
+    await user.click(screen.getByRole('button', { name: 'Start the clock' }))
+    expect(screen.getByText('Case 1 of 3')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Stop the clock' }))
+    await user.click(screen.getByRole('button', { name: 'Skip' }))
+    await user.click(screen.getByRole('button', { name: 'Stop the clock' }))
+    expect(screen.getByRole('list', { name: 'Cases of this run, longest first' }).children).toHaveLength(3)
+    await waitFor(async () => expect((await attempts()).map((attempt) => attempt.family)).toEqual(['time-attack', 'time-attack', 'time-attack']))
+    const shelf = screen.getByRole('complementary', { name: 'Results' })
+    expect(within(within(shelf).getByRole('region', { name: 'Time attacks' })).getByText('2 of 3')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Start the clock' }))
+    expect(screen.getByText(/^3 cases against one clock/)).toBeInTheDocument()
+  }, 60_000)
+
+  it('asks for the name from two sides, and remembers the way that was chosen', async () => {
+    const user = userEvent.setup()
+    const { unmount } = renderWithCube(<RemoteTrainer />)
+    await user.click(await screen.findByRole('button', { name: 'Name it' }, { timeout: 20_000 }))
+    expect(await screen.findByRole('heading', { name: 'Which case is this?' })).toBeInTheDocument()
+    for (const side of ['Front', 'Right']) expect(within(await screen.findByRole('group', { name: `${side} stickers` }, { timeout: 15_000 })).getAllByRole('img')).toHaveLength(3)
+    await user.keyboard('1')
+    await screen.findByLabelText('Verdict')
+    await waitFor(async () => expect((await attempts())[0]).toMatchObject({ family: 'recognition', protocol: 'multiple-choice' }))
+    unmount()
+    renderWithCube(<RemoteTrainer />)
+    expect(await screen.findByRole('heading', { name: 'Which case is this?' }, { timeout: 20_000 })).toBeInTheDocument()
+  }, 60_000)
+
+  it('turns a whole time attack with the cube, and the next one starts with a turn', async () => {
+    await repositories.settings.put({ key: CHOICE_KEY, value: { ...FIRST_CHOICE, way: 'run', picked: { PLL: ['pll-t', 'pll-y'] } } })
+    const cube = fakeCube()
+    renderWithCube(<RemoteTrainer />, cube.source)
+    await screen.findByText(/^2 cases against one clock/, {}, { timeout: 20_000 })
+    await screen.findByText(/Any side 4 times: skip/)
+    const pause = (ms: number) => act(async () => { await new Promise((resolve) => { setTimeout(resolve, ms) }) })
+    for (const count of [1, 2]) {
+      const shown = document.querySelector('[data-testid=cube-3d]')!.getAttribute('data-setup-alg')
+      const record = (await repositories.algorithms.all()).find((entry) => shown === `z2 ${entry.setup}`)!
+      for (const move of cubeMovesFor(faceTurns(record.algorithm))) await act(async () => cube.turn(move))
+      await waitFor(async () => expect(await attempts()).toHaveLength(count))
+      await pause(450)
+    }
+    expect(screen.getByText('Any turn starts the next one.')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Time attacks' })).getByText('2 of 2')).toBeInTheDocument()
+    await pause(1_100)
+    await act(async () => cube.turn('U'))
+    expect(await screen.findByText(/^2 cases against one clock/)).toBeInTheDocument()
   }, 60_000)
 })

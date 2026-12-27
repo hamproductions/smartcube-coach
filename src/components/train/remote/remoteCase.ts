@@ -51,7 +51,7 @@ export class RemoteCase {
   private readonly reported: string[] = []
   private readonly states: KPattern[]
 
-  constructor(private readonly puzzle: KPuzzle, readonly record: AlgorithmRecord, public grip: Grip = STRAIGHT, private readonly gripIsSure = false, private readonly likely?: Grip) {
+  constructor(private readonly puzzle: KPuzzle, readonly record: AlgorithmRecord, public grip: Grip = STRAIGHT, private readonly gripIsSure = false, private readonly likely: Grip[] = []) {
     this.start = casePattern(puzzle, record)
     this.places = placesOf(this.start, record.algorithm)
     this.at = this.places[0]
@@ -67,6 +67,9 @@ export class RemoteCase {
 
   /** One half of a slice has arrived and the screen waits for the other. */
   get isHalfway() { return this.waiting.length > 0 }
+
+  /** The turns since the case began, for a cube on the screen that is leaned by the real one: no rotation is part of them. */
+  get turned() { return this.reported.map((move) => throughGrip(move, this.grip)) }
 
   /** Some cases are solved from more than one side by the same turns, so they say nothing about the hold. */
   get showsHold() { return GRIPS.filter((grip) => this.isSolvedIn(grip)).length === 1 }
@@ -100,16 +103,17 @@ export class RemoteCase {
     const others = GRIPS.filter((grip) => grip !== this.grip)
     const solving = others.find((grip) => this.isSolvedIn(grip))
     if (solving) {
-      if (this.gripIsSure && solving !== this.likely) {
+      const isLikely = others.find((grip) => this.likely.includes(grip) && this.isSolvedIn(grip))
+      if (this.gripIsSure && !isLikely) {
         this.otherGrip = solving
         return
       }
-      this.hold(solving)
+      this.hold(isLikely ?? solving)
       this.solved = true
       return
     }
-    if (this.gripIsSure || !this.loose.length || this.turns < SURE_AFTER) return
-    const matching = others.filter((grip) => {
+    if (!this.loose.length || this.turns < SURE_AFTER) return
+    const matching = others.filter((grip) => !this.gripIsSure || this.likely.includes(grip)).filter((grip) => {
       const state = this.states[GRIPS.indexOf(grip)]
       return this.places.some((place) => turnsIn(place.path) >= SURE_AFTER && place.state.isIdentical(state))
     })

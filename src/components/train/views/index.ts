@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react'
 import { BlindfoldTrainer } from './Blindfold'
-import { CaseListTrainer, NameTheCaseTrainer } from './CaseTools'
+import { CaseListTrainer } from './CaseTools'
 import { ChecklistTrainer } from './Checklist'
 import { CrossGoalTrainer } from './CrossGoal'
 import { CrossPlanTrainer } from './CrossPlan'
@@ -16,7 +16,6 @@ export const TRAINER_VIEWS: Record<string, ComponentType> = {
   'cross-goal': CrossGoalTrainer,
   'cross-plan': CrossPlanTrainer,
   'free-pair': FreePairTrainer,
-  'name-the-case': NameTheCaseTrainer,
   'case-list': CaseListTrainer,
   'time-attack': TimeAttackTrainer,
   'pair-tracking': PairTrackingTrainer,

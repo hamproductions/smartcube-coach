@@ -21,7 +21,7 @@ const axisAngle = (axis: 'x' | 'y', degrees: number): Quaternion => {
   return { x: axis === 'x' ? Math.sin(half) : 0, y: axis === 'y' ? Math.sin(half) : 0, z: 0, w: Math.cos(half) }
 }
 
-export const GYRO_HOME_ORIENTATION = multiply(axisAngle('x', 15), axisAngle('y', -5))
+export const GYRO_HOME_ORIENTATION = multiplyQuaternions(axisAngle('x', 15), axisAngle('y', -5))
 
 export function gyroSensorQuaternion(quaternion: Quaternion) {
   return normalizeQuaternion({ x: quaternion.x, y: quaternion.z, z: -quaternion.y, w: quaternion.w })
@@ -36,19 +36,19 @@ export function holdQuaternion(rotation: string): Quaternion {
     const quarters = token.includes('2') ? 2 : token.endsWith("'") ? -1 : 1
     const half = (-quarters * Math.PI) / 4
     const step = { x: axis[0] * Math.sin(half), y: axis[1] * Math.sin(half), z: axis[2] * Math.sin(half), w: Math.cos(half) }
-    return multiply(step, total)
+    return multiplyQuaternions(step, total)
   }, { x: 0, y: 0, z: 0, w: 1 })
 }
 
 export function gyroDisplayQuaternion(basis: Quaternion, sensor: Quaternion, hold: Quaternion = { x: 0, y: 0, z: 0, w: 1 }) {
-  return multiply(GYRO_HOME_ORIENTATION, multiply(hold, multiply(multiply(basis, sensor), conjugateQuaternion(hold))))
+  return multiplyQuaternions(GYRO_HOME_ORIENTATION, multiplyQuaternions(hold, multiplyQuaternions(multiplyQuaternions(basis, sensor), conjugateQuaternion(hold))))
 }
 
 export function conjugateQuaternion(quaternion: Quaternion): Quaternion {
   return { x: -quaternion.x, y: -quaternion.y, z: -quaternion.z, w: quaternion.w }
 }
 
-function multiply(left: Quaternion, right: Quaternion): Quaternion {
+export function multiplyQuaternions(left: Quaternion, right: Quaternion): Quaternion {
   return {
     x: left.w * right.x + left.x * right.w + left.y * right.z - left.z * right.y,
     y: left.w * right.y - left.x * right.z + left.y * right.w + left.z * right.x,
@@ -61,7 +61,7 @@ export function gyroRelativeEulerDegrees(reference: Quaternion, current: Quatern
   const normalizedReference = normalizeQuaternion(reference)
   const normalizedCurrent = normalizeQuaternion(current)
   if (!normalizedReference || !normalizedCurrent) return undefined
-  const relative = normalizeQuaternion(multiply({ x: -normalizedReference.x, y: -normalizedReference.y, z: -normalizedReference.z, w: normalizedReference.w }, normalizedCurrent))
+  const relative = normalizeQuaternion(multiplyQuaternions({ x: -normalizedReference.x, y: -normalizedReference.y, z: -normalizedReference.z, w: normalizedReference.w }, normalizedCurrent))
   if (!relative) return undefined
   const pitch = Math.asin(Math.max(-1, Math.min(1, 2 * (relative.w * relative.y - relative.z * relative.x))))
   const roll = Math.atan2(2 * (relative.w * relative.x + relative.y * relative.z), 1 - 2 * (relative.x ** 2 + relative.y ** 2))

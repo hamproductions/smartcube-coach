@@ -84,7 +84,12 @@ export function useCaseLibrary(set: CaseSet | undefined) {
     setAttempts((current) => [...current, saved])
   }, [])
 
-  return { algorithms, attempts, loaded, building, error, saveAlgorithms, saveAttempt }
+  const removeAttempt = useCallback(async (id: string) => {
+    await repositories.attempts.remove(id)
+    setAttempts((current) => current.filter((attempt) => attempt.id !== id))
+  }, [])
+
+  return { algorithms, attempts, loaded, building, error, saveAlgorithms, saveAttempt, removeAttempt }
 }
 
 export function useRemembered<T extends object>(key: string, fallback: T) {

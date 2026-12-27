@@ -5,6 +5,8 @@ import { repositories } from '../../storage/database'
 import type { CaseSet } from './cases/catalogue'
 import { CHOICE_KEY, FIRST_CHOICE, type Choice } from './remote/choice'
 
+const WAY = { Learn: 'learn', Drill: 'drill', Recognize: 'name' } as const
+
 async function openCases(patch: Partial<Choice>, ids: string[]) {
   if (ids.length) setPlanHandoff({ trainer: 'cases', caseIds: ids })
   const stored = await repositories.settings.get(CHOICE_KEY)
@@ -15,8 +17,7 @@ async function openCases(patch: Partial<Choice>, ids: string[]) {
 async function prepare(preset: PlanPreset | undefined) {
   clearPlanHandoff()
   if (preset?.kind === 'cases') {
-    if (preset.mode === 'Recognize') setPlanHandoff({ trainer: 'name-the-case', set: preset.set, caseIds: preset.ids })
-    else await openCases({ set: preset.set as CaseSet, algorithm: preset.mode === 'Learn' }, preset.ids)
+    await openCases({ set: preset.set as CaseSet, way: WAY[preset.mode] }, preset.ids)
   }
   if (preset?.kind === 'time-attack') {
     const stored = await repositories.settings.get('trainer-time-attack')
@@ -24,7 +25,7 @@ async function prepare(preset: PlanPreset | undefined) {
     await repositories.settings.put({ key: 'trainer-time-attack', value: { ...previous, set: preset.set, order: preset.ids } })
   }
   if (preset?.kind === 'f2l') {
-    await openCases({ set: 'F2L', order: 'slow', algorithm: true }, preset.ids)
+    await openCases({ set: 'F2L', order: 'slow', way: 'learn' }, preset.ids)
   }
   if (preset?.kind === 'cross-goal') setPlanHandoff({ trainer: 'cross-goal', pairs: preset.pairs })
 }
@@ -33,5 +34,5 @@ async function prepare(preset: PlanPreset | undefined) {
 export async function launchDrill(trainer: string, preset?: PlanPreset) {
   const prepared = prepare(preset).catch(() => undefined)
   if (preset && preset.kind !== 'cross-goal') await prepared
-  navigate({ section: 'train', detail: preset?.kind === 'cases' && preset.mode === 'Recognize' ? 'name-the-case' : trainer })
+  navigate({ section: 'train', detail: trainer })
 }

@@ -34,4 +34,10 @@ solved.no asks for a scramble on the real cube in this trainer, so the order to 
 ## What we do differently, and why
 
 - **Next and again by turns.** No reference has it. One side four times clockwise is next, four times back is again. Four equal turns leave the case as it was, and "one side four times" already meant skip in this app.
-- **How it is held is worked out from the turns.** The references ask for one hold or have a reset button. Here a case also counts when it was solved from another side, until one case has shown how the cube is held.
+- **How it is held is read, not asked for.** The references ask for one hold or have a reset button. Here a case also counts when it was solved from another side, until one case has shown how the cube is held; after that the gyroscope says how it is turned.
+
+## The gyroscope, checked on real solves
+
+30 real solves of a GAN i4 with gyroscope data, 2,191 turns after the cross. Naming each turn by where that side points in the hands gives readable sequences only with `conj(home) * sensor`, the order `src/domain/gyro.ts` already used on Solve: R 755, U 927, L 191, F 175, B 104, D 39. The two other orders give broken triggers.
+
+A hold cannot be read over a whole solve: the scramble is held at another angle than the solve, and hands lean the cube up to 66 degrees from one case to the next. From the first turn of OLL to the first turn of PLL the side on top was right in 29 of 30, once turning the cube over costs more than leaning it. That is why Train finds the middle anew at the first turn of every case, and why holds that a lean cannot tell apart all count.

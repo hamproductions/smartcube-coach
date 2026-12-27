@@ -93,7 +93,7 @@ describe('a case moved by a cube in any state', () => {
     for (const move of quarters(record.algorithm)) remote.turn(heldAs(other, move))
     expect(remote.solved).toBe(false)
     expect(remote.otherGrip).toBe(other)
-    const again = new RemoteCase(puzzle, record, STRAIGHT, true, other)
+    const again = new RemoteCase(puzzle, record, STRAIGHT, true, [other])
     for (const move of quarters(record.algorithm)) again.turn(heldAs(other, move))
     expect(again.solved).toBe(true)
   })

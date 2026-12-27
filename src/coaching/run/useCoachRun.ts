@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import type { KPuzzle } from 'cubing/kpuzzle'
 import { subscribeResolvedMoves, suspendSolveCapture } from '../../device/CubeConnection'
 import { subscribeSolveRecorded } from '../../device/recordCapture'
@@ -8,6 +8,7 @@ import type { AlgorithmRecord, TrainerAttempt } from '../../domain/models'
 import { repositories } from '../../storage/database'
 import type { CoachData } from '../compose'
 import { median, paceTarget, readPace } from '../form'
+import type { Pose } from '../../components/train/remote/pose'
 import { RunEngine, type RunState } from './engine'
 import { saveRun, type SavedRun } from './savedRun'
 import { mixingTurns } from './setups'
@@ -47,7 +48,7 @@ const describe = (pattern: Parameters<typeof patternToPlayerAlg>[0]) => {
 const idle: RunState = { phase: 'grading', blockIndex: 0, rep: 0, cube: '', results: [], skipped: 0 }
 const never = () => () => undefined
 
-export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotation: string, records: Map<string, AlgorithmRecord> | undefined, data: CoachData) {
+export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotation: string, records: Map<string, AlgorithmRecord> | undefined, data: CoachData, gyro?: { pose: RefObject<Pose>; atOnce: () => void }) {
   const [engine, setEngine] = useState<RunEngine>()
   const failed = useRef<(message: string) => void>(() => undefined)
   const [error, setError] = useState('')
@@ -72,6 +73,8 @@ export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotati
       now: () => performance.now(),
       wallClock: () => Date.now(),
       mix: () => mixingTurns(),
+      pose: () => gyro?.pose.current,
+      onShown: gyro?.atOnce,
       describe,
       caseRecord: (id) => records.get(id),
       shortestCross: async (from) => {
@@ -111,7 +114,7 @@ export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotati
       run.stop()
       setEngine(undefined)
     }
-  }, [saved, puzzle, rotation, records, data])
+  }, [saved, puzzle, rotation, records, data, gyro?.pose, gyro?.atOnce])
 
   const state = useSyncExternalStore(engine?.subscribe ?? never, () => engine?.snapshot ?? idle)
   return { engine, state, error }

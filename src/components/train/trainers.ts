@@ -16,7 +16,7 @@ export const TRAINERS: TrainerInfo[] = [
   { id: 'f2l-cube', kind: 'cases-now', name: 'F2L cases', purpose: 'An F2L case on the screen, solved with your turns.', face: '...gggggg', sheets: ['f2l'] },
   { id: 'free-pair', kind: 'cube', name: 'Free pair', purpose: 'Pick the finish that solves one pair and leaves another free.', face: '..gggoggo', sheets: ['inserts'] },
   { id: 'cases', kind: 'cases-now', name: 'Algorithm cases', purpose: 'A case on the screen, solved with your turns, then the next.', face: '.y.yyy.yy', sheets: ['oll', 'pll'] },
-  { id: 'time-attack', kind: 'cube', name: 'Time attack', purpose: 'Run a set of cases back to back against a target time for each.', face: 'yyyyyyyyy', sheets: ['oll', 'pll'] },
+  { id: 'time-attack', kind: 'cube', name: 'Target times', purpose: 'Run a set of cases back to back against a target time for each.', face: 'yyyyyyyyy', sheets: ['oll', 'pll'] },
   { id: 'pair-tracking', kind: 'eyes', name: 'Pair tracking', purpose: 'Follow an F2L pair through a sequence of turns and say where it ends up.', face: '..w..g...' },
   { id: 'piece-tracking', kind: 'eyes', name: 'Piece tracking', purpose: 'Follow one edge through a sequence of turns.', face: '.r.......' },
   { id: 'edge-orientation', kind: 'eyes', name: 'Edge orientation', purpose: 'Tell whether an edge is oriented after a sequence of turns.', face: '.y...y...' },
@@ -24,7 +24,6 @@ export const TRAINERS: TrainerInfo[] = [
   { id: 'pacer', kind: 'cube', name: 'Turn pacer', purpose: 'Turn to a metronome to build a steady, even turning speed.', face: 'b.b.b.b.b', sheets: ['triggers'] },
   { id: 'checklist', kind: 'eyes', name: 'Solve checklist', purpose: 'Slow, untimed solves with a checklist before and after each one.', face: 'g..g..g..' },
   { id: 'blindfold', kind: 'eyes', name: 'Memo', purpose: 'Memorise a scramble, then solve it blind on the cube or type the memo.', face: '.........' },
-  { id: 'name-the-case', kind: 'eyes', name: 'Name the case', purpose: 'Name a last-layer case from its front and right stickers only.', face: '.y.yyy...' },
   { id: 'case-list', kind: 'cases', name: 'Edit cases and their history', purpose: 'Change algorithms, mark cases as learned and see how each one went.', face: 'y.y.y.y.y' }
 ]
 

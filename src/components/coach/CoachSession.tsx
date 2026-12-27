@@ -13,6 +13,7 @@ import type { AlgorithmRecord } from '../../domain/models'
 import { repositories } from '../../storage/database'
 import { Cube3D } from '../solve/Cube3D'
 import { useHoldRotation, usePuzzle } from '../train/cases/hooks'
+import { useLean } from '../train/remote/useLean'
 import { CaseWork } from './CaseWork'
 import { CubeCheck } from './CubeCheck'
 import { LiveSolve } from './LiveSolve'
@@ -60,7 +61,8 @@ function Centre({ children }: { children: ReactNode }) {
 function Running({ run, data, records }: Loaded) {
   const puzzle = usePuzzle()
   const rotation = useHoldRotation()
-  const { engine, state, error } = useCoachRun(run, puzzle, rotation, records, data)
+  const gyro = useLean(rotation, true)
+  const { engine, state, error } = useCoachRun(run, puzzle, rotation, records, data, gyro)
   const [voice, toggleVoice] = useVoice()
   const block = run.plan.blocks[state.blockIndex]
   const last = state.last
@@ -82,7 +84,7 @@ function Running({ run, data, records }: Loaded) {
         <section aria-label="Your turn" className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: { base: '4', lg: '6' }, px: { base: '4', lg: '10' }, py: { base: '5', lg: '6' }, minW: '0', overflowY: { lg: 'auto' }, transition: 'background 160ms' }, mine ? { bg: 'cube.d', color: 'body' } : {})}>
           <CubeCheck isReal={block?.kind === 'solves'} />
           <Work block={block} state={state} data={data} ready={Boolean(engine)} />
-          {block?.kind !== 'solves' && <div className={css({ w: { base: 'min(76vw, 40dvh)', lg: 'min(50dvh, 480px)' }, aspectRatio: '1', flexShrink: '0' })}><Cube3D setupAlg={[rotation, state.cube].filter(Boolean).join(' ')} /></div>}
+          {block?.kind !== 'solves' && <div className={css({ w: { base: 'min(76vw, 40dvh)', lg: 'min(50dvh, 480px)' }, aspectRatio: '1', flexShrink: '0' })}><Cube3D setupAlg={[rotation, state.cube].filter(Boolean).join(' ')} lean={gyro.lean} /></div>}
         </section>
       </div>
     </div>

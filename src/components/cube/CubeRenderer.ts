@@ -267,9 +267,11 @@ export class CubeRenderer {
     }
   }
 
-  setOrientation(target: { x: number; y: number; z: number; w: number } | null) {
+  /** `isAtOnce` is for another position on the cube: it must not be seen turning there. */
+  setOrientation(target: { x: number; y: number; z: number; w: number } | null, isAtOnce = false) {
     this.orientationTarget = target ? new THREE.Quaternion(target.x, target.y, target.z, target.w).normalize() : null
     if (!target) this.orientation.identity()
+    else if (isAtOnce) this.orientation.copy(this.orientationTarget!)
     this.dirty = true
   }
 

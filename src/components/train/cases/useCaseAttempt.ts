@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { KPuzzle } from 'cubing/kpuzzle'
 import type { AlgorithmRecord } from '../../../domain/models'
 import { subscribeResolvedMoves } from '../../../device/CubeConnection'
+import type { Pose } from '../remote/pose'
 import { RemoteRun } from '../remote/remoteRun'
 import type { AttemptInput } from './attempts'
 import { solverMove } from './caseState'
@@ -23,16 +24,18 @@ type Options = {
   puzzle: KPuzzle | undefined
   rotation: string
   cube: boolean
+  pose: RefObject<Pose>
+  onShown: () => void
   onDone: (state: AttemptState) => void
 }
 
 /** One case on the screen at a time, turned with a cube in any state or timed by hand. */
-export function useCaseAttempt({ puzzle, rotation, cube, onDone }: Options) {
+export function useCaseAttempt({ puzzle, rotation, cube, pose, onShown, onDone }: Options) {
   const [state, setState] = useState<AttemptState>()
   const stateRef = useRef<AttemptState | undefined>(undefined)
   const run = useRef<RemoteRun | undefined>(undefined)
-  const context = useRef({ puzzle, rotation, cube, onDone })
-  context.current = { puzzle, rotation, cube, onDone }
+  const context = useRef({ puzzle, rotation, cube, pose, onShown, onDone })
+  context.current = { puzzle, rotation, cube, pose, onShown, onDone }
 
   const commit = useCallback((next: AttemptState | undefined) => {
     stateRef.current = next
@@ -40,8 +43,9 @@ export function useCaseAttempt({ puzzle, rotation, cube, onDone }: Options) {
   }, [])
 
   const begin = useCallback((record: AlgorithmRecord) => {
-    if (!run.current && context.current.puzzle) run.current = new RemoteRun(context.current.puzzle)
+    if (!run.current && context.current.puzzle) run.current = new RemoteRun(context.current.puzzle, () => context.current.pose.current)
     run.current?.show(record)
+    context.current.onShown()
     commit({ record, input: context.current.cube ? 'smart-cube' : 'keyboard', startedAt: performance.now(), moves: [] })
   }, [commit])
 
@@ -65,7 +69,7 @@ export function useCaseAttempt({ puzzle, rotation, cube, onDone }: Options) {
       if (!run.current?.remote || !current || current.endedAt !== undefined) return
       const outcome = run.current.turn(solverMove(move, context.current.rotation), at)
       if (outcome === 'trailing') continue
-      commit({ ...current, input: 'smart-cube', recognizedAt: current.recognizedAt ?? at, moves: [...run.current.remote.shown] })
+      commit({ ...current, input: 'smart-cube', recognizedAt: current.recognizedAt ?? at, moves: [...(context.current.pose.current.isLive ? run.current.remote.turned : run.current.remote.shown)] })
       if (outcome !== 'turned') finish(outcome === 'solved', at)
     }
   }), [commit, finish])

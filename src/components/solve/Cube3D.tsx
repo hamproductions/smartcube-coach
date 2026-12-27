@@ -9,7 +9,10 @@ import { onCubeColoursChange, readCubeColours } from '../cube/cubeColours'
 
 const tokens = (alg: string) => alg.trim().split(/\s+/).filter(Boolean)
 
-export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, gyroResetKey, highlight, orientation, mask, from = 'right' }: { setupAlg?: string; viewRotation?: string; size?: number; gyro?: boolean; gyroResetKey?: number; highlight?: string[]; orientation?: Quaternion | null; mask?: StickerMask; from?: 'left' | 'right' }) {
+/** Tells the cube on the screen how to lean, for as long as it is there. */
+export type Lean = (show: (orientation: Quaternion | null, isAtOnce?: boolean) => void) => () => void
+
+export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, gyroResetKey, highlight, orientation, mask, from = 'right', lean }: { setupAlg?: string; viewRotation?: string; size?: number; gyro?: boolean; gyroResetKey?: number; highlight?: string[]; orientation?: Quaternion | null; mask?: StickerMask; from?: 'left' | 'right'; lean?: Lean }) {
   const host = useRef<HTMLDivElement | null>(null)
   const renderer = useRef<CubeRenderer | null>(null)
   const applied = useRef('')
@@ -100,11 +103,16 @@ export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, g
   }, [from])
 
   const orientationRef = useRef(orientation)
-  orientationRef.current = orientation
+  if (!lean) orientationRef.current = orientation
   useEffect(() => {
     if (orientation === undefined) return
     renderer.current?.setOrientation(orientation)
   }, [orientation?.x, orientation?.y, orientation?.z, orientation?.w, orientation === null])
+
+  useEffect(() => lean?.((orientation, isAtOnce) => {
+    orientationRef.current = orientation
+    renderer.current?.setOrientation(orientation, isAtOnce)
+  }), [lean])
 
   useEffect(() => {
     basis.current = null
@@ -112,6 +120,7 @@ export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, g
 
   useEffect(() => {
     basis.current = null
+    if (lean) return
     renderer.current?.setOrientation(null)
     if (!subscribe) return
     return subscribe((event) => {
@@ -121,7 +130,7 @@ export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, g
       basis.current ??= conjugateQuaternion(sensor)
       renderer.current?.setOrientation(gyroDisplayQuaternion(basis.current, sensor, holdRef.current))
     })
-  }, [subscribe, handle])
+  }, [subscribe, handle, lean])
 
   return (
     <div

@@ -7,11 +7,8 @@ import { CasePicture } from '../../ui/CaseTag'
 import { CASE_SETS, LEARNING_FILTERS, filterSetSubset, subsetsForSet, type CaseSet } from '../cases/catalogue'
 import { F2L_ORDERS, ORDER_LABEL } from '../f2l/queue'
 import type { Choice, chosenCases } from './choice'
+import { pill } from './look'
 
-const pill = css({
-  flexShrink: '0', display: 'inline-flex', alignItems: 'center', gap: '2', minH: '44px', px: '4', borderRadius: 'control', bg: 'key', color: 'onBody', fontSize: 'sm', fontWeight: 'medium', whiteSpace: 'nowrap', cursor: 'pointer',
-  _pressed: { bg: 'face', color: 'onFace', fontWeight: 'bold' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' }
-})
 const tileClass = css({
   position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1', px: '1', pt: '2.5', pb: '1.5', minH: '104px', minW: '0', borderRadius: 'sticker', bg: 'key', color: 'onBody', cursor: 'pointer',
   borderWidth: '3px', borderColor: 'transparent', contentVisibility: 'auto', containIntrinsicSize: 'auto 116px',
@@ -90,6 +87,9 @@ export function CaseSheet({ choice, chosen, building, onChange, onClose, opener 
             <Group label="Order">
               {F2L_ORDERS.map((order) => <button key={order} type="button" aria-pressed={choice.order === order} className={pill} onClick={() => onChange({ order })}>{ORDER_LABEL[order]}</button>)}
               <button type="button" aria-pressed={choice.failedFirst} className={pill} onClick={() => onChange({ failedFirst: !choice.failedFirst })}>Missed again soon</button>
+            </Group>
+            <Group label="Cube with a gyroscope">
+              <button type="button" aria-pressed={choice.gyro !== false} className={pill} onClick={() => onChange({ gyro: choice.gyro === false })}>Leans with your hands</button>
             </Group>
           </div>
         )}

@@ -1,6 +1,6 @@
 const KEY = 'smartcube-coach:plan-handoff'
 
-export type PlanHandoff = { trainer: string; set?: string; caseIds?: string[]; pairs?: number }
+export type PlanHandoff = { trainer: string; caseIds?: string[]; pairs?: number }
 
 export function setPlanHandoff(handoff: PlanHandoff) {
   try {

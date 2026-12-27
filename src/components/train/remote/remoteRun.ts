@@ -2,6 +2,7 @@ import type { KPuzzle } from 'cubing/kpuzzle'
 import { TRAILING_MS } from '../../../device/screenCube'
 import type { AlgorithmRecord } from '../../../domain/models'
 import { STRAIGHT, throughGrip, type Grip } from './grips'
+import type { Pose } from './pose'
 import { RemoteCase } from './remoteCase'
 
 /** Four equal quarter turns leave the case as it was, so they are free to mean something. */
@@ -23,11 +24,22 @@ export class RemoteRun {
   private spin: string[] = []
   private isTrailing?: (move: string) => boolean
 
-  constructor(private readonly puzzle: KPuzzle) {}
+  /** With a gyroscope the hold is read, and only has to be shown once. */
+  constructor(private readonly puzzle: KPuzzle, private readonly poseNow: () => Pose | undefined = () => undefined) {}
+
+  private get pose() {
+    const pose = this.poseNow()
+    return pose?.isLive ? pose : undefined
+  }
 
   show(record: AlgorithmRecord | undefined) {
     this.likely = this.remote?.otherGrip ?? this.likely
-    this.remote = record && new RemoteCase(this.puzzle, record, this.grip, this.gripIsSure, this.likely)
+    const before = this.grip
+    if (this.pose) {
+      this.grip = this.pose.begin()
+      this.gripIsSure = this.pose.isSure
+    }
+    this.remote = record && new RemoteCase(this.puzzle, record, this.grip, this.gripIsSure, [this.likely, before, ...(this.pose?.perhaps ?? [])].filter((grip) => grip !== undefined))
     this.spin = []
   }
 
@@ -49,15 +61,19 @@ export class RemoteRun {
     this.isTrailing = undefined
     if (still > FORGET_HOLD_MS && this.gripIsSure && !this.remote.turns) {
       this.gripIsSure = false
+      if (this.pose) this.pose.isSure = false
       this.remote = new RemoteCase(this.puzzle, this.remote.record, this.grip)
     }
+    if (!this.remote.turns) this.pose?.settle()
     this.spin = still > SPIN_PAUSE_MS ? [move] : [...this.spin, move].slice(-SPIN)
     if (this.remote.turn(move)) {
       const { grip, isSure } = this.remote.gripAfter
       this.gripIsSure = isSure && ((this.gripIsSure && this.remote.grip === this.grip) || this.remote.showsHold)
       this.grip = grip
+      if (this.remote.showsHold) this.pose?.learn(this.remote.grip)
       this.likely = undefined
-      this.isTrailing = (next) => throughGrip(next, this.grip)[0] === 'U'
+      const solvedWith = this.remote.grip
+      this.isTrailing = (next) => [solvedWith, this.pose?.grip ?? this.grip].some((held) => throughGrip(next, held)[0] === 'U')
       return 'solved'
     }
     if (!this.spun) return 'turned'
