@@ -13,7 +13,14 @@ import { expandNotation } from './notation'
 
 const SOLVED_STATE = 'UUUUUUUUURRRRRRRRRFFFFFFFFFDDDDDDDDDLLLLLLLLLBBBBBBBBB'
 
-min2phase.initFull()
+let hasTables = false
+
+/** The solver's tables take a third of a second on a phone, so the app opens first and builds them right after. */
+export function readySolver() {
+  if (!hasTables) min2phase.initFull()
+  hasTables = true
+  return min2phase
+}
 
 export function fixOrientation(pattern: KPattern) {
   const solvedCenters = JSON.stringify([0, 1, 2, 3, 4, 5])
@@ -50,7 +57,7 @@ export function fixOrientation(pattern: KPattern) {
 
 export function patternToPlayerAlg(pattern: KPattern): string {
   const oriented = fixOrientation(pattern)
-  const solvedStr = min2phase.solve(patternToFacelets(oriented)).trim()
+  const solvedStr = readySolver().solve(patternToFacelets(oriented)).trim()
   if (!solvedStr || solvedStr.startsWith('Error')) {
     return ''
   }
@@ -60,7 +67,7 @@ export function patternToPlayerAlg(pattern: KPattern): string {
 
 export async function getScrambleToSolution(alg: string, state: KPattern) {
   const faceCube = patternToFacelets(fixOrientation(state))
-  const solvedCube = min2phase.solve(faceCube)
+  const solvedCube = readySolver().solve(faceCube)
   const inverseAlg = Alg.fromString(expandNotation(alg).replace(/[()]/g, '')).invert()
   const finalState = Alg.fromString(`${solvedCube} ${inverseAlg.toString()}`).experimentalSimplify({
     cancel: true,
@@ -70,7 +77,7 @@ export async function getScrambleToSolution(alg: string, state: KPattern) {
   const solvedPattern = await faceletsToPattern(SOLVED_STATE)
   const targetPattern = solvedPattern.applyAlg(finalState)
   const scramble = Alg.fromString(
-    min2phase.solve(patternToFacelets(fixOrientation(targetPattern))).toString()
+    readySolver().solve(patternToFacelets(fixOrientation(targetPattern))).toString()
   ).invert()
 
   return scramble

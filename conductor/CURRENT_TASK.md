@@ -1,9 +1,9 @@
 # Current task: everything the owner still opens acubemy for
 
-Branch `coach-from-solves`, with the touch timer fixes `6574099` and the cross practice fix `d2d8b1a`. Released to `main` on 2026-12-27 on the owner's word. Way back: `7742607`.
+Branch `phone-sync`, from `main` e407c1d (live since 2026-12-27, way back `7742607`). Nothing on the branch is live. Publishing waits for the owner's word.
 
 ## First next action
-The list is `docs/replace-acubemy.md`. Gaps 1 to 3 are built and described in `docs/redesign/trainer-flows.md` ("Coach on Solve") and `docs/feature-status.md`. Next: sign-in and sync inside the phone app (its redirect address has to be registered with the sync service first), then sessions, then a faster start. The 26 solves in the owner's account were not available: only the owner can export them.
+The list is `docs/replace-acubemy.md`. Gaps 1 to 3 are live. On the branch: sign-in and sync in the phone app (gap 4), a faster start (gap 5), and the names under the turns no longer cover each other. Next: the owner's word, then sessions (gap 6). The 26 solves in the owner's account were not available: only the owner can export them.
 
 Phone app: `phone/`, built by GitHub on every push to `main` and then started in an emulator there (`.github/workflows/check-android.yml`). Restore from a backup is open: agree with the sync work before starting it.
 

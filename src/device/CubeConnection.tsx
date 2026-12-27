@@ -3,12 +3,13 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { CubeEvent, CubeInputHandle, CubeInputSource } from './inputSource'
 import { warmAnalysis } from '../domain/analyseOffThread'
 import { generateScramble, isSolvedPattern } from '../domain/scramble'
-import { getScrambleToSolution } from '../domain/cubedex/scramble'
+import { getScrambleToSolution, readySolver } from '../domain/cubedex/scramble'
 import { Alg } from 'cubing/alg'
 import { CubedexMoveTracker, type ResolvedCubeMove } from './cubedex/moveTracker'
 import { CatchUp } from './catchUp'
 import { CubeMemory } from './cubeMemory'
 import { useKeepAwake } from './keepAwake'
+import { keepScramble, takeKeptScramble } from './keptScramble'
 import { CubeLink } from './cubeLink'
 import { forgetLastCube, lastCubeSource } from './sources'
 import { CubedexSolveTracker, type SolveTrackerSnapshot } from './cubedex/solveTracker'
@@ -88,15 +89,20 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
   // which route is open, so navigating mid-scramble no longer loses the cube.
   useEffect(() => {
     ensureSharedTrackers()
-    void ensureSharedScramble()
-    const warm = window.setTimeout(warmAnalysis, 1200)
+    let gone = false
+    const later: number[] = []
+    void ensureSharedScramble().catch(() => undefined).then(() => {
+      if (gone) return
+      later.push(window.setTimeout(readySolver, 300), window.setTimeout(warmAnalysis, 1200), window.setTimeout(() => void keepScramble().catch(() => undefined), 2500))
+    })
     // registerTrackerBus, not a second subscribe(): the hook registers the same listener,
     // and while both were live every move was delivered to the tracker twice — 58 tracked
     // moves for a 21-move scramble, which could never verify.
     const stopBus = registerTrackerBus(subscribe)
     return () => {
       stopBus()
-      window.clearTimeout(warm)
+      gone = true
+      for (const timer of later) window.clearTimeout(timer)
     }
   }, [subscribe])
 
@@ -366,7 +372,7 @@ export async function ensureSharedScramble() {
   // The provider and the solve route both ask for a scramble in the same commit on a cold
   // load. Without sharing the in-flight promise each generated its own, and whichever
   // resolved last silently replaced the scramble the other had already displayed.
-  pendingScrambleRequest ??= newSharedScramble().finally(() => { pendingScrambleRequest = null })
+  pendingScrambleRequest ??= newSharedScramble(takeKeptScramble()).finally(() => { pendingScrambleRequest = null })
   return pendingScrambleRequest
 }
 
@@ -385,8 +391,8 @@ export async function setSharedScramble(next: string) {
   return next
 }
 
-export async function newSharedScramble() {
-  const next = await generateScramble()
+export async function newSharedScramble(kept?: string) {
+  const next = kept ?? await generateScramble()
   ensureSharedTrackers(next)
   const pattern = trackedPattern()
   ensureSharedCapture().dropPending()

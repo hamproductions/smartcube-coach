@@ -14,16 +14,16 @@ Written 2026-12-26 from the November export (3,984 solves, 2026-07-30 to 2026-11
 
 ## What is missing here, ranked
 
-Updated 2026-12-27 on branch `coach-from-solves`. Ranked by how often it is met in daily use: 67 solves a day, one after another, both hands on the cube.
+Updated 2026-12-27 on branch `phone-sync`. 1 to 3 are live since that day. Ranked by how often it is met in daily use: 67 solves a day, one after another, both hands on the cube.
 
 | # | Gap | acubemy | Here before | Now |
 |---|---|---|---|---|
 | 1 | **The cube is there when the app is, and stays** | Remembers the cube | Up to four taps at every start. After a drop "Cube disconnected" and by hand again. The phone screen goes dark during practice | Built. Known cube connects by itself in the phone app, comes back by itself after a drop everywhere, and turns made meanwhile are caught up |
 | 2 | **Open and solve** | Opens on the solve page | Opens on a drill session. The tip after a solve sits below the edge of a phone screen | Built. Opens on the scramble, the tip is in sight after every solve |
 | 3 | **Practice that goes somewhere** | Statistics to read for oneself | Every solve judged alone. 1,500 solves in November without a faster average | Built. After every five solves: what cost most in them, a drill for exactly that by turning, and whether it helped in the next five |
-| 4 | **The same solves on every device** | One account | Sync works in the browser, not in the phone app, whose sign-in address is not registered with the service | Open. Next in line |
-| 5 | **Sessions** | Slow and one-handed solves apart | One list and one average for everything | Open. 409 solves of the export are left out because of it |
-| 6 | **Two seconds to open** | Not measured | 1.6 to 2.0 s in the phone app on an iPad | Open |
+| 4 | **The same solves on every device** | One account | Sync works in the browser, not in the phone app | Built, not live. Signing in opens the phone's browser and comes back to the app |
+| 5 | **Two seconds to open** | Not measured | 1.6 to 2.0 s in the phone app on an iPad | Built, not live. Our own part of the start is halved, see below |
+| 6 | **Sessions** | Slow and one-handed solves apart | One list and one average for everything | Open. 409 solves of the export are left out because of it. Not daily use any more: the last slow solve is from 12 September, one-handed are 32 solves in four months |
 | 7 | **New acubemy solves until the switch** | | By hand, one file | Open, see below |
 
 Proof on the real GAN i4: it connected on an iPad on 2026-12-27 and five solves were saved. Reconnecting with it is not tried yet.
@@ -41,6 +41,17 @@ Counted in the code and on a 390 px screen, with a cube that was used before.
 | Touches from the solve to the first tip | 1 (scroll) | 0 |
 
 Chrome hands a known cube to a page without asking only behind a setting (`chrome://flags`), so the picker stays after a reload. Within one visit it is not needed again.
+
+## Opening the app
+
+`scripts/start-time.ts` opens the built phone app in headless Chrome, slowed down four times, and waits until the scramble is shown and the cube is drawn. Median of five.
+
+| | Page on screen | First solve possible |
+|---|---|---|
+| Before | 0.80 s | 1.21 s |
+| Now | 0.29 s | 0.57 s |
+
+Two causes. The tables of the cube solver were computed before anything was drawn; now that happens right after the first screen, and at the latest when the solver is asked for the first time. The first scramble had to be computed too; now each visit makes one random scramble for the next one. The iPad itself is not measured again: its number also holds about one second that the phone needs to start any app of this kind.
 
 ## What is already better here
 
