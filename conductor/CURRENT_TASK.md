@@ -3,7 +3,7 @@
 Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
 
 ## First next action
-Investigation finished: the recommendation is the web app in a native shell, measured on the owner's iPad Air 4 (sections 4b and 5 of `docs/research/phone-app-2026-12-26.md`). Building it waits for the owner's word; the first step would be drawing turns at once (`src/device/cubedex/moveTracker.ts`). Open check, not blocking: "Connect cube" with the real GAN i4 in "Cube Coach Test", installed on the iPad (signed 2026-12-27, runs 7 days) and on the Pixel 3a XL. The iPhone has nothing installed. Restore from a backup is open: agree with the sync work before starting it.
+Investigation finished: the recommendation is the web app in a native shell, measured on the owner's iPad Air 4 (sections 4b and 5 of `docs/research/phone-app-2026-12-26.md`). Building it waits for the owner's word; the first step would be drawing turns at once (`src/device/cubedex/moveTracker.ts`). The real GAN i4 connects on the iPad without an address prompt. Open check: how the turns feel, in the fixed "Cube Coach Test" (the first one lagged and closed after 20 s because of leftover measuring code), installed on the iPad (signed 2026-12-27, runs 7 days) and on the Pixel 3a XL. The iPhone has nothing installed. Restore from a backup is open: agree with the sync work before starting it.
 
 ## State
 | Item | State |

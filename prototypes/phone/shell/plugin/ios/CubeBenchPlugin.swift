@@ -12,6 +12,7 @@ public class CubeBenchPlugin: CAPPlugin, CAPBridgedPlugin {
   ]
 
   public override func load() {
+    guard CubeBench.shared.enabled else { return }
     DispatchQueue.main.async {
       let size = CGSize(width: 430, height: 860)
       for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
