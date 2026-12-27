@@ -1,4 +1,5 @@
 import type { AlgorithmRecord, KeyValueRecord, SmartCubeCoachBackup, SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
+import { OTHER_EXERCISE, type OtherVerdict } from '../coaching/weeks'
 import { localStorageCollection } from '../personal-sync/browser'
 import type { Collection, Decision, Json } from '../personal-sync'
 import { getDatabase, repositories, solveCache, stageCache } from '../storage/database'
@@ -130,6 +131,9 @@ export function practisedCase(_base: Json, mine: Json, theirs: Json) {
   return isLater === Boolean(here.mastery) ? mine : theirs
 }
 
+/** What came of an exercise is one statement, so it is taken from one device as a whole. */
+export const laterVerdict = (_base: Json, mine: Json, theirs: Json) => (((theirs as OtherVerdict | null)?.at ?? 0) > ((mine as OtherVerdict | null)?.at ?? 0) ? theirs : mine)
+
 export const isSyncedSetting = (key: string) => !ONLY_HERE.has(key)
 
 /** Everything that cannot be worked out again. Solves come first, because recordings belong to them. */
@@ -142,7 +146,8 @@ export const collections = {
   revisions: plain('revisions', { keepBase: false }),
   settings: plain('settings', {
     live: false, every: 10 * MINUTE,
-    rule: (key) => (key === 'coach.history.ids' ? (path) => (path[0] === 'value' ? 'set' : undefined) : undefined),
+    rule: (key) => (key === 'coach.history.ids' ? (path) => (path[0] === 'value' ? 'set' : undefined)
+      : key === OTHER_EXERCISE ? (path) => (path[2] === 'opened' ? 'set' : path[2] === 'verdict' ? laterVerdict : undefined) : undefined),
     title: (key) => SETTING_NAMES[key] ?? key
   }, isSyncedSetting),
   choices: localStorageCollection({ mark: 'smartcube-coach:choices', includes: (key) => /^(pacer:|bld:|lookahead:|f2l-cube:|free-pair:|sheet:|smartcube-coach:cube-mac:)/.test(key) }),

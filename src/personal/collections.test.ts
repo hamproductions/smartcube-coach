@@ -4,6 +4,7 @@ import type { SolveRecord, StageRecord } from '../domain/models'
 import { onRecordChange } from '../storage/changes'
 import { clearDatabase, putHistory, repositories, setPenalty } from '../storage/database'
 import { exportAllData } from '../storage/transfer'
+import { merge } from '../personal-sync'
 import { collections, fromBackup, practisedCase } from './collections'
 
 const solve = (id: string, extra: Partial<SolveRecord> = {}): SolveRecord => ({
@@ -95,4 +96,13 @@ describe('records the account keeps', () => {
     expect(records.sessions.map(([id]: [string, unknown]) => id)).toContain('s')
     expect(records.settings).toContainEqual(['preferences', { key: 'preferences', value: { playbackSpeed: 2 } }])
   })
+})
+
+it('takes what came of an exercise from one device as a whole, and keeps the openings of both', () => {
+  const entry = (opened: number[], outcome: string, at: number) => ({ key: 'coach.other', value: { first: { opened, verdict: { outcome, at, text: outcome } } } })
+  const rule = collections.settings.rule!('coach.other')
+  const { value } = merge(entry([1], 'same', 5), entry([1, 7], 'same', 8), entry([1, 9], 'helped', 10), 'mine', rule)
+  expect(value).toEqual(entry([1, 7, 9], 'helped', 10))
+  const without = { key: 'coach.other', value: { first: { opened: [1, 7] } } }
+  expect(merge({ key: 'coach.other', value: { first: { opened: [1] } } }, without, entry([1], 'helped', 8), 'mine', rule).value).toEqual(entry([1, 7], 'helped', 8))
 })

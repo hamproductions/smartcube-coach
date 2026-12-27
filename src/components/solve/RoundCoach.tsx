@@ -11,7 +11,7 @@ import { bandPrimary } from '../ui/Page'
 
 const otherFor = (view: RoundView) => view.weeks?.find((entry) => entry.kind === view.loss?.kind && entry.other)
 const WHY_OTHER = {
-  same: 'The drill for this has not reached your solves yet, so here is another exercise.',
+  same: 'Your drill has not helped with this yet. Here is another exercise.',
   trying: 'You are trying another exercise for this. On with it.',
   helped: 'The other exercise works for this. On with it.',
   better: 'On with the other exercise for this.'
@@ -35,6 +35,7 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
   useFullTurn(listening && view.step === 'round' && view.loss !== undefined, start)
   const switched = otherFor(view)
   const instead = switched?.other
+  const isBack = view.weeks?.some((entry) => entry.kind === view.loss?.kind && entry.outcome === 'same' && !entry.other)
   const good = view.weeks?.find((entry) => !entry.isOld && (entry.outcome === 'helped' || entry.outcome === 'better'))
   const calm = view.step !== 'solve'
   const bg = calm ? 'cube.d' : view.clean ? 'go' : 'stop'
@@ -54,6 +55,7 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
       </div>
       {view.step === 'solve' && view.trace && <TurnTrace trace={view.trace} />}
       {view.step === 'round' && switched && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{WHY_OTHER[switched.outcome]}</p>}
+      {view.step === 'round' && isBack && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>The other exercise has not helped either. Back to the drill.</p>}
       {view.step === 'round' && view.loss && (
         <div className={css({ display: 'flex', alignItems: 'center', gap: '3' })}>
           <button type="button" className={cx(bandPrimary, css({ flexShrink: '0' }))} onClick={start}>{instead ? `Open ${instead.name}` : 'Drill that now'}</button>
