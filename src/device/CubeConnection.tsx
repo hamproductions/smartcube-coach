@@ -167,6 +167,9 @@ export type CubedexTrackerState = SolveTrackerSnapshot & { lastMove: ResolvedCub
 let onSharedResolvedMove: ((resolved: ResolvedCubeMove) => void) | null = null
 let captureSuspended = false
 let connectedCubeName: string | undefined
+
+/** A page that loads again loses the cube, so nothing may do that by itself while one is connected. */
+export const isCubeConnected = () => connectedCubeName !== undefined
 let movedWhileSuspended = false
 const cubeMemory = new CubeMemory(() => trackedPattern())
 const comingBack = new CatchUp(cubeMemory, {

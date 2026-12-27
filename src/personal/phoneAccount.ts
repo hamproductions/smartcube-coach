@@ -33,6 +33,7 @@ type PhoneApp = {
   phone: PhoneHost
   collections: Record<string, Collection>
   onApplied?: (collection: string, ids: string[]) => void
+  isInUse?: () => boolean
   reload?: () => void
 }
 
@@ -40,7 +41,7 @@ type PhoneApp = {
  * The same sync as on the website, for the phone app. Signing in happens in the phone's browser, which
  * then opens the app again. Nothing is asked of the account before the owner has connected.
  */
-export function createPhoneAccount({ app, server, phone, collections, onApplied, reload = () => window.location.reload() }: PhoneApp) {
+export function createPhoneAccount({ app, server, phone, collections, onApplied, isInUse, reload = () => window.location.reload() }: PhoneApp) {
   const flag = `personal-sync:${app}`
   const asking = `${flag}:asked`
   const answered = `${flag}:answered`
@@ -147,7 +148,7 @@ export function createPhoneAccount({ app, server, phone, collections, onApplied,
       await openAtOnce(sync, () => {
         follow()
         sync.start()
-      })
+      }, isInUse)
       return false
     }
   }

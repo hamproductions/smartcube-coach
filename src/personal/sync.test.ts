@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto'
+import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SmartCubeCoachBackup, SolveRecord } from '../domain/models'
 import { clearDatabase, repositories } from '../storage/database'
@@ -40,5 +41,34 @@ describe('a backup file in the signed-in copy', () => {
     const damaged = [{ ...whole, solves: [solve('new'), {}] }, { ...whole, solves: [solve('new')], stages: undefined }, { ...whole, solves: [solve('new')], settings: [null] }, { format: 'other' }]
     for (const backup of damaged) await expect(addBackup({ backup: backup as unknown as SmartCubeCoachBackup })).rejects.toThrow()
     expect((await repositories.solves.all()).map(({ id }) => id)).toEqual(['here'])
+  })
+})
+
+describe('changes on a page that is not connected', () => {
+  const change = async () => {
+    vi.resetModules()
+    const { openPersonal } = await import('./sync')
+    const { repositories: fresh } = await import('../storage/database')
+    expect(await openPersonal()).toBe(false)
+    await fresh.solves.put(solve('made'))
+    await fresh.solves.put(solve('deleted'))
+    await fresh.solves.remove('deleted')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  const opened = async () => (await indexedDB.databases()).some(({ name }) => name === 'personal-sync:smartcube-coach')
+
+  it('are nobody\'s business for a visitor, and wait for the next sign-in where one was connected before', async () => {
+    const fetched = vi.fn(() => Promise.reject(new TypeError('offline')))
+    vi.stubGlobal('fetch', fetched)
+    vi.stubGlobal('indexedDB', new IDBFactory())
+    localStorage.clear()
+    await change()
+    expect(await opened()).toBe(false)
+    localStorage.setItem('personal-sync:smartcube-coach:before', 'yes')
+    await change()
+    const { indexedDbStore } = await import('../personal-sync/browser')
+    const queue = await indexedDbStore('personal-sync:smartcube-coach').list<{ deleted?: true }>('queue')
+    expect(queue.filter(([key]) => key.includes('solves')).map(([key, entry]) => `${key.split(/[^a-z]/i).at(-1)} ${entry.deleted ?? false}`).sort()).toEqual(['deleted true', 'made false'])
+    expect(fetched).not.toHaveBeenCalled()
   })
 })

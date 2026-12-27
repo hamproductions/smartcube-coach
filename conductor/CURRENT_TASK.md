@@ -7,6 +7,14 @@ The list is `docs/replace-acubemy.md`. Gaps 1 to 3 are live. On the branch: sign
 
 Phone app: `phone/`, built by GitHub on every push to `main` and then started in an emulator there (`.github/workflows/check-android.yml`). Restore from a backup is open: agree with the sync work before starting it.
 
+## Release, after the owner's word
+1. `git fetch`; merge `origin/main` if it moved, then the full tests again. The last commit must not say `[skip ci]`.
+2. `git push origin phone-sync:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
+3. Look at the public page at 390 px: old solves still there, one simulated solve, then with the test account against a local copy of the account service.
+4. Way back: `e407c1d`.
+
+An update keeps the data of an installed app: the iPad's app (its own app id, `phone/install-ios.sh`) still had its solves after several installs over it, and the Android file has the same key and id as before. Installing on a device needs the owner's word each time.
+
 ## State
 | Item | State |
 |---|---|

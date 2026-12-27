@@ -1,6 +1,7 @@
 import type { SmartCubeCoachBackup } from '../domain/models'
 import type { Json } from '../personal-sync'
 import { createDirect } from '../personal-sync/direct'
+import { isCubeConnected } from '../device/CubeConnection'
 import { announceSolveUpdated } from '../device/recordCapture'
 import { onRecordChange } from '../storage/changes'
 import { repositories } from '../storage/database'
@@ -17,7 +18,7 @@ const onApplied = (collection: string, ids: string[]) => {
 }
 
 const phone = globalThis.cubeCoachPhone
-export const phoneAccount = phone && createPhoneAccount({ app: APP, server: ACCOUNT, phone, collections, onApplied })
+export const phoneAccount = phone && createPhoneAccount({ app: APP, server: ACCOUNT, phone, collections, onApplied, isInUse: isCubeConnected })
 
 /** The public page and the phone app sync with a token of their own. The copy on the owner's server is signed in already. */
 export const direct = import.meta.env.VITE_PERSONAL ? undefined : phoneAccount ?? createDirect({
@@ -25,7 +26,8 @@ export const direct = import.meta.env.VITE_PERSONAL ? undefined : phoneAccount ?
   publicUrl: import.meta.env.VITE_PUBLIC_COPY ?? 'https://hamproductions.github.io/smartcube-coach/',
   server: ACCOUNT,
   collections,
-  onApplied
+  onApplied,
+  isInUse: isCubeConnected
 })
 const account = direct ?? createAccount({ app: APP, collections, onApplied })
 
@@ -33,16 +35,33 @@ export const sync = account.sync
 export const accountPage = `${direct ? ACCOUNT : ''}/account/`
 
 /** Runs before the app reads anything. Answers true when the browser leaves to connect. */
-export const openPersonal = () => phoneAccount && direct ? phoneAccount.open(followChanges) : account.open(() => {
-  followChanges()
-  sync.start()
-})
+export async function openPersonal() {
+  if (phoneAccount && direct) return phoneAccount.open(followChanges)
+  let isFollowing = false
+  const follow = () => {
+    if (!isFollowing) followChanges()
+    isFollowing = true
+  }
+  const isLeaving = await account.open(() => {
+    try { localStorage.setItem(BEFORE, 'yes') } catch { /* Then only the next full comparison finds what was deleted. */ }
+    follow()
+    sync.start()
+  })
+  if (!isLeaving && direct && wasConnected()) follow()
+  return isLeaving
+}
 
 /** Lists read everything again on one notice, so a large download sends only one. An open solve gets its own. */
 async function showNewer(ids: string[]) {
   const open = parseRoute(window.location.hash).detail
   const solve = await repositories.solves.get(open && ids.includes(open) ? open : ids[0])
   if (solve) announceSolveUpdated(solve)
+}
+
+/** A browser that was connected once goes on noting its changes while it is signed out, so that the next sign-in sends them. */
+const BEFORE = `personal-sync:${APP}:before`
+const wasConnected = () => {
+  try { return localStorage.getItem(BEFORE) !== null } catch { return false }
 }
 
 const PLAIN = new Set(['attempts', 'sessions', 'algorithms', 'studies', 'revisions'])

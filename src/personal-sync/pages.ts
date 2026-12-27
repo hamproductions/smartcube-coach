@@ -79,7 +79,7 @@ export function showNote(text: string, action?: { label: string; run: () => void
  * Opens the app without any page in front of it. A new device gets a moment for its first download, so that a quick one is simply there.
  * A slow one goes on behind the running app: what the app only reads at its start is shown by loading the page again, if nobody has touched it yet.
  */
-export async function openAtOnce(sync: Sync, start: () => unknown = () => sync.start()) {
+export async function openAtOnce(sync: Sync, start: () => unknown = () => sync.start(), isInUse = () => false) {
   let isHere = true
   await sync.open(async () => {
     const waiting = new AbortController()
@@ -101,7 +101,7 @@ export async function openAtOnce(sync: Sync, start: () => unknown = () => sync.s
     stop()
     if (!staged) return
     const [text, label] = document.documentElement.lang.startsWith('ja') ? ['学習記録を受け取りました', '表示する'] : ['Your progress is here', 'Show it']
-    if (isTouched) showNote(text, { label, run: () => window.location.reload() })
+    if (isTouched || isInUse()) showNote(text, { label, run: () => window.location.reload() })
     else window.location.reload()
   })
 }
