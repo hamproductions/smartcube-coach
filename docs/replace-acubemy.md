@@ -14,15 +14,15 @@ Written 2026-12-26 from the November export (3,984 solves, 2026-07-30 to 2026-11
 
 ## What is missing here, ranked
 
-Updated 2026-12-27 on branch `phone-sync`. 1 to 3 are live since that day. Ranked by how often it is met in daily use: 67 solves a day, one after another, both hands on the cube.
+Updated 2026-12-27 on branch `coach-weeks`. 1 to 5 are live since that day. Ranked by how often it is met in daily use: 67 solves a day, one after another, both hands on the cube.
 
 | # | Gap | acubemy | Here before | Now |
 |---|---|---|---|---|
 | 1 | **The cube is there when the app is, and stays** | Remembers the cube | Up to four taps at every start. After a drop "Cube disconnected" and by hand again. The phone screen goes dark during practice | Built. Known cube connects by itself in the phone app, comes back by itself after a drop everywhere, and turns made meanwhile are caught up |
 | 2 | **Open and solve** | Opens on the solve page | Opens on a drill session. The tip after a solve sits below the edge of a phone screen | Built. Opens on the scramble, the tip is in sight after every solve |
 | 3 | **Practice that goes somewhere** | Statistics to read for oneself | Every solve judged alone. 1,500 solves in November without a faster average | Built. After every five solves: what cost most in them, a drill for exactly that by turning, and whether it helped in the next five |
-| 4 | **The same solves on every device** | One account | Sync works in the browser, not in the phone app | Built, not live. Signing in opens the phone's browser and comes back to the app |
-| 5 | **Two seconds to open** | Not measured | 1.6 to 2.0 s in the phone app on an iPad | Built, not live. Our own part of the start is halved, see below |
+| 4 | **The same solves on every device** | One account | Sync works in the browser, not in the phone app | Live. Signing in opens the phone's browser and comes back to the app |
+| 5 | **Two seconds to open** | Not measured | 1.6 to 2.0 s in the phone app on an iPad | Live. Our own part of the start is halved, see below |
 | 6 | **Sessions** | Slow and one-handed solves apart | One list and one average for everything | Open. 409 solves of the export are left out because of it. Not daily use any more: the last slow solve is from 12 September, one-handed are 32 solves in four months |
 | 7 | **New acubemy solves until the switch** | | By hand, one file | Open, see below |
 
@@ -74,6 +74,8 @@ Up to 20 November everything is already here: `data/acubemy/raw/export-all.json`
 |---|---|---|
 | Premium for one month, right before the switch, then export everything as JSON | 4.99 EUR | Fastest. One file holds the whole account, so earlier files do not matter |
 | Ask support@acubemy.com for the account's data under GDPR. acubemy GmbH names this right in its FAQ | Free | Can take up to a month. The format may differ, so the importer may need a small change |
+
+The export page, seen on 2026-12-27 in version 2.10.6: acubemy.com in a browser (the phone app has none), the person at the top right, Settings, Export Data. It asks for a login and the Premium plan. JSON and All Solves are set. "Include Raw Data & Gyro Data" is off; the import wants it on and manages without. At most the last 10,000 solves. The plan page showed a trial of 7 days in November; what it says now is only visible after a login.
 
 The November export was fetched through the account's own web interface with a script. acubemy's terms (section 1) forbid reverse engineering its website or services without permission, so this is not the plan for the future, and neither is a reader that fetches new solves on a schedule.
 

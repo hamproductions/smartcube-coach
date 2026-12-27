@@ -161,7 +161,7 @@ export function CoachHome() {
       </Section>
 
       {weeks.length > 0 && (
-        <Section id="coach-weeks" title="What your drills did" description="Your solves since you drill it, next to the ones before.">
+        <Section id="coach-weeks" title="What your drills did" description="Your solves since you started drilling, next to the ones before.">
           <ul className={cx(tray, css({ gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } }))}>
             {weeks.map((entry) => <li key={entry.kind} className={cx(tile, css({ p: '4', fontSize: 'md', lineHeight: '1.4', fontWeight: 'medium' }))}>{entry.text}</li>)}
           </ul>

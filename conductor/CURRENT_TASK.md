@@ -1,17 +1,17 @@
 # Current task: everything the owner still opens acubemy for
 
-Branch `phone-sync`, from `main` e407c1d (live since 2026-12-27, way back `7742607`). Nothing on the branch is live. Publishing waits for the owner's word.
+Live since 2026-12-27 20:50: `06b8759` (sync in the phone app, faster start). Way back: `e407c1d`. Branch `coach-weeks` sits on top of it and is not live. Publishing waits for the owner's word.
 
 ## First next action
-The list is `docs/replace-acubemy.md`. Gaps 1 to 3 are live. On the branch: sign-in and sync in the phone app (gap 4), a faster start (gap 5), and the names under the turns no longer cover each other. Next: the owner's word, then sessions (gap 6). The 26 solves in the owner's account were not available: only the owner can export them.
+The list is `docs/replace-acubemy.md`. Gaps 1 to 5 are live. On the branch: the coach says over weeks whether a drill helped (`src/coaching/weeks.ts`), and the acubemy import works without raw data. Next: the independent review of the branch, then the owner's word, then sessions (gap 6). Newer acubemy solves need a file only the owner can get: free by writing to acubemy, or with their Premium plan.
 
 Phone app: `phone/`, built by GitHub on every push to `main` and then started in an emulator there (`.github/workflows/check-android.yml`). Restore from a backup is open: agree with the sync work before starting it.
 
 ## Release, after the owner's word
 1. `git fetch`; merge `origin/main` if it moved, then the full tests again. The last commit must not say `[skip ci]`.
-2. `git push origin phone-sync:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
+2. `git push origin coach-weeks:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
 3. Look at the public page at 390 px: old solves still there, one simulated solve, then with the test account against a local copy of the account service.
-4. Way back: `e407c1d`.
+4. Way back: `06b8759`.
 
 An update keeps the data of an installed app: the iPad's app (its own app id, `phone/install-ios.sh`) still had its solves after several installs over it, and the Android file has the same key and id as before. Installing on a device needs the owner's word each time.
 
