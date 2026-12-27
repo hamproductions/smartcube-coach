@@ -11,7 +11,8 @@ import { UnsavedSolves } from './components/solve/UnsavedSolves'
 import { TRAINER_VIEWS } from './components/train/views'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { AppShell } from './components/shell/AppShell'
-import { TrainHub } from './components/train/TrainHub'
+import { MorePage } from './components/train/MorePage'
+import { RemoteTrainer } from './components/train/remote/RemoteTrainer'
 import { TrainerPage } from './components/train/TrainerPage'
 import { trainerById } from './components/train/trainers'
 import { PlanPage } from './components/train/plan/PlanPage'
@@ -27,6 +28,14 @@ function Trainer({ id }: { id: string }) {
   return View ? <View /> : null
 }
 
+function Train({ detail }: { detail?: string }) {
+  const trainer = trainerById(detail)
+  if (detail === 'plan') return <PlanPage />
+  if (detail === 'more') return <MorePage />
+  if (!trainer || trainer.kind === 'cases-now') return <RemoteTrainer />
+  return <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage>
+}
+
 function Shell() {
   const route = useRoute()
 
@@ -38,17 +47,18 @@ function Shell() {
   }, [])
 
   const trainer = route.section === 'train' ? trainerById(route.detail) : undefined
+  const isCaseOnScreen = route.section === 'train' && (route.detail === undefined || trainer?.kind === 'cases-now')
   const place = [route.section, route.detail, route.item].filter(Boolean).join('/')
 
   return (
-    <AppShell active={route.section} focused={route.section === 'coach' && Boolean(route.detail)} deep={Boolean(trainer)}>
+    <AppShell active={route.section} focused={route.section === 'coach' && Boolean(route.detail)} deep={Boolean(trainer) && !isCaseOnScreen} caseOnScreen={isCaseOnScreen}>
       <UnsavedSolves />
       <CoachSessionStrip />
       <ErrorBoundary surface={place} key={place}>
         {route.section === 'coach' && <CoachRoute detail={route.detail} />}
         {route.section === 'solve' && <SolveRoute onOpenStatistics={() => navigate({ section: 'stats' })} />}
         {route.section === 'stats' && <HistoryRoute />}
-        {route.section === 'train' && (trainer ? <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage> : route.detail === 'plan' ? <PlanPage /> : <TrainHub />)}
+        {route.section === 'train' && <Train detail={route.detail} />}
         {route.section === 'sheets' && <SheetsPage id={route.detail} />}
         {route.section === 'browse' && <BrowsePage tab={route.detail} item={route.item} />}
         {route.section === 'settings' && <SettingsHub />}

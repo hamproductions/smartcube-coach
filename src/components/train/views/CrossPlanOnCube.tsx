@@ -3,20 +3,19 @@ import type { KPattern } from 'cubing/kpuzzle'
 import { css } from 'styled-system/css'
 import { Button } from '../../ui/Button'
 import { Cube3D } from '../../solve/Cube3D'
-import { subscribeResolvedMoves, trackedPattern } from '../../../device/CubeConnection'
+import { useScreenCube } from '../../../device/screenCube'
+import { generateScramble } from '../../../domain/scramble'
 import { bestCross, goalReached } from '../../../domain/crossF2lPractice'
 import { countTurns } from '../../../domain/turnCount'
 import { heldFrame, optimalCrossFrom } from '../../../domain/crossPlan'
 import { patternToPlayerAlg } from '../../../domain/cubedex/scramble'
-import { useRoutedScramble } from '../useRoutedScramble'
 import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
 import { Cue, SkipHint } from '../../ui/CubeCue'
-import { Moves } from '../../ui/Moves'
 import { Stage, algorithm, big, clock as clockText, cubeBox, row, say, type StageTone } from '../Stage'
 
 const PAUSE_MS = 500
 
-type Phase = 'scrambling' | 'inspecting' | 'solving' | 'done'
+type Phase = 'waiting' | 'inspecting' | 'solving' | 'done'
 type Turn = { move: string; at: number }
 type Result = { ms: number; inspectionMs: number; turns: number; shortest?: number; pauses: number; longestPauseMs: number; shortestCross?: string[]; start: KPattern }
 
@@ -24,22 +23,13 @@ const seconds = (ms: number) => (ms / 1000).toFixed(2)
 
 export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; bottomColour: string }) {
   const frame = useMemo(() => heldFrame(rotation), [rotation])
-  const { scramble, generate, follow } = useRoutedScramble()
-  const [phase, setPhase] = useState<Phase>('scrambling')
+  const [phase, setPhase] = useState<Phase>('waiting')
   const [now, setNow] = useState(() => performance.now())
   const [result, setResult] = useState<Result>()
   const [history, setHistory] = useState<Result[]>([])
-  const run = useRef<{ phase: Phase; readyAt: number; start?: KPattern; turns: Turn[] }>({ phase: 'scrambling', readyAt: 0, turns: [] })
+  const run = useRef<{ phase: Phase; readyAt: number; start?: KPattern; turns: Turn[] }>({ phase: 'waiting', readyAt: 0, turns: [] })
 
   const setRunPhase = useCallback((next: Phase) => { run.current.phase = next; setPhase(next) }, [])
-
-  const nextScramble = useCallback(() => {
-    run.current = { phase: 'scrambling', readyAt: 0, turns: [] }
-    setPhase('scrambling')
-    void generate()
-  }, [generate])
-
-  useEffect(() => { nextScramble() }, [nextScramble])
 
   const finish = useCallback(async (endedAt: number) => {
     const { turns, readyAt, start } = run.current
@@ -61,23 +51,26 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
     setHistory((existing) => [...existing, entry].slice(-50))
   }, [frame, setRunPhase])
 
-  useEffect(() => subscribeResolvedMoves((resolved) => {
+  const screen = useScreenCube(({ rawMoves, pattern }) => {
     const state = run.current
     const at = performance.now()
-    if (state.phase === 'scrambling') {
-      const followed = follow(resolved.pattern)
-      if (followed?.complete) {
-        state.start = resolved.pattern
-        state.readyAt = at
-        setRunPhase('inspecting')
-      }
-      return
-    }
-    if (state.phase === 'done') return
+    if (state.phase !== 'inspecting' && state.phase !== 'solving') return
     if (state.phase === 'inspecting') setRunPhase('solving')
-    state.turns.push(...resolved.rawMoves.map((raw) => ({ move: raw.move, at })))
-    if (goalReached(resolved.pattern, { pairs: 0, face: frame.bottom })) void finish(at)
-  }), [follow, finish, frame, setRunPhase])
+    state.turns.push(...rawMoves.map((raw) => ({ move: raw.move, at })))
+    if (goalReached(pattern, { pairs: 0, face: frame.bottom })) void finish(at)
+  })
+  const { put } = screen
+
+  const nextScramble = useCallback(async () => {
+    run.current = { phase: 'waiting', readyAt: 0, turns: [] }
+    setPhase('waiting')
+    const start = await put(await generateScramble())
+    if (!start) return
+    run.current = { phase: 'inspecting', readyAt: performance.now(), start, turns: [] }
+    setPhase('inspecting')
+  }, [put])
+
+  useEffect(() => { void nextScramble() }, [nextScramble])
 
   useEffect(() => {
     if (phase !== 'solving' && phase !== 'inspecting') return
@@ -90,14 +83,14 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      if (phase === 'done' && (event.code === 'Space' || event.key === 'Enter')) { event.preventDefault(); nextScramble() }
+      if (phase === 'done' && (event.code === 'Space' || event.key === 'Enter')) { event.preventDefault(); void nextScramble() }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [phase, nextScramble])
 
-  useAnyTurn(phase === 'done' && result !== undefined, nextScramble)
-  useFullTurn(phase !== 'done', nextScramble, phase === 'scrambling' ? 'scramble' : 'cross')
+  useAnyTurn(phase === 'done' && result !== undefined, () => void nextScramble())
+  useFullTurn(phase !== 'done', () => void nextScramble(), history.length)
 
   const clock = phase === 'solving' && run.current.turns[0] ? now - run.current.turns[0].at : phase === 'done' && result ? result.ms : 0
   const inspecting = phase === 'inspecting' ? now - run.current.readyAt : undefined
@@ -105,16 +98,14 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
   const extras = history.filter((entry) => entry.shortest !== undefined)
   const averageExtra = extras.length ? extras.reduce((total, entry) => total + entry.turns - (entry.shortest ?? 0), 0) / extras.length : undefined
   const cubeAlg = (() => {
-    const live = trackedPattern()
     if (phase === 'done' && result?.shortestCross) {
       try { return [patternToPlayerAlg(result.start), ...result.shortestCross.map(frame.toCube)].join(' ') } catch { return '' }
     }
-    try { return live ? patternToPlayerAlg(live) : '' } catch { return '' }
+    return screen.alg
   })()
 
-  const lost = Boolean(scramble?.offTrack) && phase === 'scrambling'
   const planned = result?.pauses === 0
-  const verdict = phase === 'done' || (phase === 'scrambling' && result) ? result : undefined
+  const verdict = phase === 'done' ? result : undefined
   const tone: StageTone = phase === 'inspecting' || phase === 'solving' ? 'turn' : phase === 'done' && result ? (planned ? 'right' : 'wrong') : 'calm'
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
@@ -125,18 +116,7 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
       </section>
 
       <Stage label="Plan on the cube" tone={tone} cube={<div className={cubeBox}><Cube3D gyro viewRotation={rotation} setupAlg={cubeAlg} /></div>}>
-        {phase !== 'done' && (
-          <div className={css({ minH: '3rem' })}>
-            {scramble
-              ? <Moves label="Scramble" moves={scramble.moves} done={scramble.done} offTrack={lost} faded={phase !== 'scrambling'} align="flex-start" size={{ base: '22px', md: '34px' }} />
-              : <span className={say}>Working out a scramble from your cube.</span>}
-          </div>
-        )}
-        <p role="status" className={phase === 'inspecting' || phase === 'solving' ? big : lost ? css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'semibold' }) : say}>
-          {phase === 'scrambling' ? (lost ? 'Off the scramble. Undo the last turn.' : 'Scramble with white on top and green in front. Nothing is timed yet.')
-            : phase === 'inspecting' ? 'Plan the whole cross. Then go.'
-              : phase === 'solving' ? 'Do not stop.' : ''}
-        </p>
+        {phase !== 'done' && <p role="status" className={big}>{phase === 'solving' ? 'Do not stop.' : 'Plan the whole cross. Then go.'}</p>}
         {phase === 'inspecting' && <p className={say}>Hold it with the {bottomColour} cross on the bottom. The clock starts on your first turn.</p>}
         {(phase === 'inspecting' || phase === 'solving') && (
           <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '5' })}>
@@ -146,7 +126,7 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
         )}
 
         {verdict && (
-          <section aria-label="Verdict" aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '4', w: 'full' }, phase !== 'done' && { bg: 'surface', borderRadius: 'control', p: '4' })}>
+          <section aria-label="Verdict" aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '4', w: 'full' })}>
             {phase === 'done' && <h2 className={big}>{planned ? 'In one go.' : `You stopped ${verdict.pauses === 1 ? 'once' : `${verdict.pauses} times`}.`}</h2>}
             <div className={css({ display: 'flex', flexWrap: 'wrap', columnGap: '7', rowGap: '3' })}>
               <Stat title="Time" value={seconds(verdict.ms)} />
@@ -171,8 +151,8 @@ export function CrossPlanOnCube({ rotation, bottomColour }: { rotation: string; 
         )}
         <div className={row}>
           {phase === 'done'
-            ? <Button variant="solid" onClick={nextScramble}>Next scramble <Cue hotkey="Space" /></Button>
-            : <Button onClick={nextScramble}>New scramble</Button>}
+            ? <Button variant="solid" onClick={() => void nextScramble()}>Next scramble <Cue hotkey="Space" /></Button>
+            : <Button onClick={() => void nextScramble()}>New scramble</Button>}
         </div>
         {phase !== 'done' && <SkipHint />}
       </Stage>

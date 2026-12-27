@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { Alg } from 'cubing/alg'
-import type { KPattern, KPuzzle } from 'cubing/kpuzzle'
+import type { KPuzzle } from 'cubing/kpuzzle'
 import { puzzles } from 'cubing/puzzles'
 import { caseDisplay, faceTurns } from '../../components/train/cases/caseState'
 import { holdPermutation } from '../../domain/cubeHold'
@@ -30,7 +30,6 @@ function toPhysical(rotation: string) {
 }
 
 class Hands {
-  pattern: KPattern
   now = 1000
   results: RepResult[] = []
   attempts: TrainerAttempt[] = []
@@ -40,13 +39,11 @@ class Hands {
   private physical = toPhysical(HOLD)
 
   constructor(plan: SessionPlan, ids: string[], seed = 7) {
-    this.pattern = puzzle.defaultPattern()
     const records = caseRecords(ids, [])
     const random = seeded(seed)
     this.engine = new RunEngine(plan, {
       puzzle, rotation: HOLD,
       now: () => this.now, wallClock: () => 1_800_000_000_000 + this.now,
-      livePattern: () => this.pattern,
       mix: () => mixingTurns(random),
       describe: () => '',
       caseRecord: (id) => records.get(id),
@@ -59,7 +56,7 @@ class Hands {
     })
   }
 
-  async start() { this.engine.begin(); await this.until('setup') }
+  async start() { this.engine.begin(); await this.until('ready') }
 
   async until(phase: string) {
     for (let wait = 0; wait < 400 && this.engine.snapshot.phase !== phase; wait += 1) await new Promise((resolve) => { setTimeout(resolve, 5) })
@@ -71,12 +68,13 @@ class Hands {
     for (const [index, quarter] of quarters.entries()) {
       const real = this.physical(quarter)
       this.now += index ? 100 : gap
-      this.pattern = this.pattern.applyMove(real)
-      this.engine.onTurn(this.pattern, [{ move: real, at: this.now }])
+      this.engine.onTurn([{ move: real, at: this.now }])
     }
   }
 
-  setup() { for (const move of this.engine.snapshot.setup!.moves) this.turn(move) }
+  /** A look at the next one, longer than any turn that still belongs to the last. */
+  look() { this.now += 600 }
+  get mix() { return this.engine.snapshot.cube.split(' ') }
 }
 
 const skill = (id: string, reps: number): SessionPlan => {
@@ -91,16 +89,12 @@ describe('coached session on a turned cube', () => {
   it('runs a cross drill from turns alone and sees the stop inside it', async () => {
     const hands = new Hands(skill('coach:cross-2', 2), [])
     await hands.start()
-    const mix = hands.engine.snapshot.setup!.moves
-    hands.setup()
-    expect(hands.engine.snapshot.phase).toBe('ready')
-    for (const move of undo(mix)) { if (hands.engine.snapshot.phase === 'routing' || hands.results.length) break; hands.turn(move) }
-    await hands.until('setup')
+    for (const move of undo(hands.mix)) { if (hands.results.length || hands.engine.snapshot.phase === 'grading') break; hands.turn(move) }
+    await hands.until('ready')
     expect(hands.results[0]).toMatchObject({ clean: true, stops: 0, headline: 'In one go.' })
 
-    const from = hands.engine.snapshot.setup!.moves
-    hands.setup()
-    for (const [index, move] of undo(from).entries()) { if (hands.engine.snapshot.phase === 'routing' || hands.results.length > 1) break; hands.turn(move, index === 3 ? 1400 : 200) }
+    hands.look()
+    for (const [index, move] of undo(hands.mix).entries()) { if (hands.results.length > 1 || hands.engine.snapshot.phase === 'grading') break; hands.turn(move, index === 3 ? 1400 : 200) }
     await hands.until('finished')
     expect(hands.results[1].clean).toBe(false)
     expect(hands.results[1].headline).toBe('You stopped after 3 turns.')
@@ -112,34 +106,23 @@ describe('coached session on a turned cube', () => {
   it('counts a flow rep only when the cross and the pairs are in', async () => {
     const hands = new Hands(skill('coach:flow-1', 1), [])
     await hands.start()
-    const mix = hands.engine.snapshot.setup!.moves
-    hands.setup()
-    for (const move of undo(mix)) hands.turn(move)
+    for (const move of undo(hands.mix)) hands.turn(move)
     await hands.until('finished')
     expect(hands.results[0].clean).toBe(true)
     expect(hands.results[0].trace?.joins[0]?.name ?? 'cross').toBe('cross')
   })
 
-  it('sets every case up in a few turns and closes it on the solved goal, one after another', async () => {
+  it('shows every case at once and closes it on the solved goal, one after another', async () => {
     const ids = ['pll-aa', 'pll-aa', 'oll-20', 'oll-20', 'f2l-stuck-edge-1', 'f2l-stuck-edge-1', 'f2l-fr-36', 'pll-gc']
     const hands = new Hands(cases(ids), ids)
     await hands.start()
-    const lengths: number[] = []
     for (const id of ids) {
-      await hands.until('setup')
-      const { record, setup } = hands.engine.snapshot
-      expect(record?.id).toBe(id)
-      lengths.push(setup!.moves.length)
-      hands.setup()
-      expect(hands.engine.snapshot.phase).toBe('ready')
-      const { replay, setup: own } = caseDisplay(puzzle, record!)
-      const solution = replay.every((move) => /^[URFDLB]/.test(move)) ? replay : undo(own)
-      for (const move of faceTurns(solution.join(' '))) hands.turn(move)
+      expect(hands.engine.snapshot).toMatchObject({ phase: 'ready', record: { id } })
+      hands.look()
+      for (const move of faceTurns(hands.engine.snapshot.record!.algorithm)) hands.turn(move)
     }
     await hands.until('finished')
     expect(hands.results.map((result) => [result.caseId, result.clean])).toEqual(ids.map((id) => [id, true]))
-    expect(lengths[1]).toBeLessThanOrEqual(lengths[0])
-    expect(lengths[3]).toBeLessThan(16)
   })
 
   it('asks for more than one piece once a case has a goal of its own', async () => {
@@ -149,7 +132,6 @@ describe('coached session on a turned cube', () => {
       const hands = new Hands({ ...plan, blocks: [{ ...block, goals: { [id]: goal } }] }, [id])
       await hands.start()
       const { record } = hands.engine.snapshot
-      hands.setup()
       for (const move of [...extra, ...caseDisplay(puzzle, record!).replay]) hands.turn(move, gap)
       await hands.until('finished')
       return hands.results[0]
@@ -165,7 +147,6 @@ describe('coached session on a turned cube', () => {
       const plan: SessionPlan = { size: 'spot', focus: 'flow', headline: '', minutes: 1, blocks: [{ id: 'look', kind: 'look', caseIds: ['pll-t'], reps: 1, title: '', why: '', rule: '' }] }
       const hands = new Hands(plan, ['pll-t'])
       await hands.start()
-      hands.setup()
       const solution = caseDisplay(puzzle, hands.engine.snapshot.record!).replay
       for (const [index, move] of [...checks, ...solution].entries()) hands.turn(move, index ? 200 : waitMs)
       await hands.until('finished')
@@ -177,51 +158,24 @@ describe('coached session on a turned cube', () => {
     expect(await look(600, ['U', "U'"])).toMatchObject({ clean: false, headline: 'You turned the top to check.' })
   })
 
-  it('gives the way back after a wrong turn and a new setup after several', async () => {
-    const hands = new Hands(skill('coach:flow-1', 1), [])
-    await hands.start()
-    const first = hands.engine.snapshot.setup!.moves
-    hands.turn(first[0])
-    const wrong = ['U', 'R', 'F'].find((face) => face !== first[1][0] && face !== first[0][0])!
-    hands.turn(wrong)
-    expect(hands.engine.snapshot.setup).toMatchObject({ offTrack: true, back: [`${wrong}'`] })
-    hands.turn(`${wrong}'`)
-    expect(hands.engine.snapshot.setup).toMatchObject({ offTrack: false, done: 1 })
-    const [second, third] = [wrong, ['L', 'B', 'D'].find((face) => face !== first[1][0])!]
-    hands.turn(second)
-    hands.turn(third)
-    expect(hands.engine.snapshot.setup!.back).toEqual([`${third}'`, `${second}'`])
-    hands.turn(`${third}'`)
-    expect(hands.engine.snapshot.setup).toMatchObject({ offTrack: true, back: [`${second}'`], moves: first })
-    hands.turn(`${second}'`)
-    expect(hands.engine.snapshot.setup).toMatchObject({ offTrack: false, done: 1, moves: first })
-    for (const face of ['R', 'U', 'F', 'L', 'D', 'B']) if (hands.engine.snapshot.setup?.moves === first) hands.turn(face)
-    await hands.until('setup')
-    expect(hands.engine.snapshot.setup).toMatchObject({ offTrack: false, done: 0 })
-    hands.setup()
-    expect(hands.engine.snapshot.phase).toBe('ready')
-  })
-
-  it('takes the last turn of the top layer after a case as part of it, not as a wrong turn', async () => {
+  it('takes the last turn of the top layer after a case as part of it, not as a turn of the next', async () => {
     const hands = new Hands(cases(['pll-ab', 'pll-ab']), ['pll-ab'])
     await hands.start()
-    hands.setup()
     for (const move of caseDisplay(puzzle, hands.engine.snapshot.record!).replay) hands.turn(move)
-    await hands.until('setup')
+    const before = hands.engine.snapshot
+    expect(before).toMatchObject({ phase: 'ready', rep: 1 })
     hands.turn('U')
-    expect(hands.engine.snapshot.setup).toMatchObject({ offTrack: false, back: [] })
-    await new Promise((resolve) => { setTimeout(resolve, 60) })
-    expect(hands.engine.snapshot).toMatchObject({ phase: 'setup', setup: { done: 0, offTrack: false } })
-    hands.setup()
-    expect(hands.engine.snapshot.phase).toBe('ready')
+    expect(hands.engine.snapshot).toBe(before)
+    hands.look()
+    hands.turn('U')
+    expect(hands.engine.snapshot.phase).toBe('turning')
   })
 
   it('skips the rep when one side is turned all the way round', async () => {
     const hands = new Hands(skill('coach:flow-1', 2), [])
     await hands.start()
     for (let quarter = 0; quarter < 4; quarter += 1) hands.turn('U')
-    await hands.until('setup')
-    expect(hands.engine.snapshot).toMatchObject({ rep: 1, skipped: 1 })
+    expect(hands.engine.snapshot).toMatchObject({ phase: 'ready', rep: 1, skipped: 1 })
     expect(hands.attempts).toHaveLength(0)
   })
 

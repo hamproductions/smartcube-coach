@@ -34,10 +34,12 @@ export function useConnectAction() {
   return { link, connect }
 }
 
-export function CubeStatus({ stacked }: { stacked?: boolean }) {
+/** `bare` leaves only the way to connect: a trainer needs no reset, and the rest is not worth a look. */
+export function CubeStatus({ stacked, bare }: { stacked?: boolean; bare?: boolean }) {
   const { link, connect } = useConnectAction()
   const name = link.handle ? `${link.handle.name || 'Cube'}, ${link.handle.protocol}` : link.connecting ? 'Connecting' : IDLE
   const charge = link.batteryLevel !== undefined ? `${link.batteryLevel}%` : 'On'
+  if (bare && link.handle) return null
   return (
     <div className={css({ display: 'flex', gap: '1.5', alignItems: 'stretch', justifyContent: 'flex-end' }, stacked && { flexDirection: 'column' })}>
       {link.handle && (
@@ -48,12 +50,14 @@ export function CubeStatus({ stacked }: { stacked?: boolean }) {
         </span>
       )}
       {link.handle && stacked && <span aria-hidden title={name} className={css({ display: 'block', maxW: 'full', truncate: true, textAlign: 'center', fontSize: '11px', color: 'onBodyDim' })}>{link.handle.name || 'Cube'}</span>}
-      <button
-        type="button"
-        className={cx(key, css({ whiteSpace: stacked ? 'normal' : 'nowrap' }))}
-        title="Tell the app the cube in your hands is solved"
-        onClick={() => { void resetTrackedCubeToSolved().then(() => link.setStatus(RESET)) }}
-      >Reset cube</button>
+      {!bare && (
+        <button
+          type="button"
+          className={cx(key, css({ whiteSpace: stacked ? 'normal' : 'nowrap' }))}
+          title="Tell the app the cube in your hands is solved"
+          onClick={() => { void resetTrackedCubeToSolved().then(() => link.setStatus(RESET)) }}
+        >Reset cube</button>
+      )}
       {link.handle
         ? <button type="button" className={key} onClick={() => void link.disconnect()}>Disconnect</button>
         : (

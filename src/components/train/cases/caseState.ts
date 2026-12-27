@@ -7,9 +7,8 @@ import { faceTurnsOnly } from '../../../domain/faceTurnsOnly'
 import { heldSetup } from '../../../domain/heldSetup'
 import { reorientToSolvedCenters } from '../../../domain/lastLayer'
 import { isEollCase } from '../../../domain/training'
-import { getScrambleToSolution } from '../../../domain/cubedex/scramble'
 
-export type CaseGoal = 'f2l' | 'oriented' | 'edges-oriented' | 'solved'
+export type CaseGoal = 'f2l' | 'oriented' | 'edges-oriented' | 'corners' | 'cmll' | 'l6eo' | 'solved'
 
 const AUF = ['', 'U', 'U2', "U'"]
 const LL_CORNERS = [0, 1, 2, 3]
@@ -22,18 +21,14 @@ type Orbit = { pieces: number[]; orientation: number[] }
 const inPlace = (orbit: Orbit, indices: number[]) => indices.every((index) => orbit.pieces[index] === index && orbit.orientation[index] === 0)
 const oriented = (orbit: Orbit, indices: number[]) => indices.every((index) => orbit.orientation[index] === 0)
 
+/** What a set is there to solve, so another algorithm that does it counts as well. After Cubedex, src/lib/training-goal.ts (MIT). */
+const SET_GOAL: Partial<Record<string, CaseGoal>> = { COLL: 'corners', OLLCP: 'corners', WVLS: 'oriented', VHLS: 'edges-oriented', ZBLS: 'edges-oriented', CMLL: 'cmll', 'L6E-EO': 'l6eo' }
+
 export function goalFor(record: AlgorithmRecord): CaseGoal {
   if (record.set === 'F2L') return 'f2l'
   if (isEollCase(record)) return 'edges-oriented'
   if (record.set === 'OLL' && !record.id.startsWith('cubedex-')) return 'oriented'
-  return 'solved'
-}
-
-export const GOAL_LABEL: Record<CaseGoal, string> = {
-  f2l: 'first two layers solved',
-  oriented: 'last layer oriented',
-  'edges-oriented': 'last layer edges oriented',
-  solved: 'cube solved'
+  return SET_GOAL[record.set] ?? 'solved'
 }
 
 export function solverMove(move: string, rotation: string) {
@@ -78,13 +73,27 @@ function f2lSolved(pattern: KPattern) {
   return inPlace(CORNERS, F2L_CORNERS) && inPlace(EDGES, F2L_EDGES)
 }
 
+const cornersSolved = (pattern: KPattern) => AUF.some((auf) => inPlace(apply(pattern, auf ? [auf] : []).patternData.CORNERS, LL_CORNERS))
+
+/** The two blocks of Roux, the corners above them and the last six edges, wherever the M slice stands. After Cubedex, src/lib/training-goal.ts (MIT). */
+function rouxGoalReached(pattern: KPattern, goal: 'cmll' | 'l6eo') {
+  return ['', 'x', 'x2', "x'"].some((tilt) => {
+    const held = apply(normalised(pattern), tilt ? [tilt] : [])
+    const { CORNERS, EDGES } = held.patternData
+    if (!inPlace(CORNERS, F2L_CORNERS) || !inPlace(EDGES, [5, 7, 8, 9, 10, 11]) || !cornersSolved(held)) return false
+    return goal === 'cmll' || oriented(EDGES, [0, 1, 2, 3, 4, 6])
+  })
+}
+
 export function patternMeetsGoal(puzzle: KPuzzle, pattern: KPattern, goal: CaseGoal) {
   const state = normalised(pattern)
   if (goal === 'solved') return AUF.some((auf) => apply(state, auf ? [auf] : []).isIdentical(puzzle.defaultPattern()))
+  if (goal === 'cmll' || goal === 'l6eo') return rouxGoalReached(pattern, goal)
   if (!f2lSolved(state)) return false
   if (goal === 'f2l') return true
   const { CORNERS, EDGES } = state.patternData
   if (goal === 'edges-oriented') return oriented(EDGES, LL_EDGES)
+  if (goal === 'corners') return oriented(EDGES, LL_EDGES) && cornersSolved(state)
   return oriented(EDGES, LL_EDGES) && oriented(CORNERS, LL_CORNERS)
 }
 
@@ -101,26 +110,9 @@ export function reachesGoal(puzzle: KPuzzle, record: AlgorithmRecord, moves: str
   }
 }
 
-export function matchesCase(puzzle: KPuzzle, record: AlgorithmRecord, moves: string[], from?: KPattern) {
-  try {
-    const actual = normalised(apply(from ?? puzzle.defaultPattern(), moves))
-    const target = normalised(casePattern(puzzle, record))
-    return AUF.some((auf) => apply(target, auf ? [auf] : []).isIdentical(actual))
-  } catch {
-    return false
-  }
-}
-
 export function toHoldFrame(puzzle: KPuzzle, physical: KPattern, rotation: string) {
   if (!rotation.trim()) return normalised(physical)
   const turn = puzzle.algToTransformation(new Alg(rotation))
   const back = puzzle.algToTransformation(new Alg(rotation).invert())
   return normalised(back.applyTransformation(physical.experimentalToTransformation()!).applyTransformation(turn).toKPattern())
-}
-
-export async function routeToCase(puzzle: KPuzzle, record: AlgorithmRecord, from: KPattern): Promise<string[]> {
-  if (matchesCase(puzzle, record, [], from)) return []
-  if (normalised(from).isIdentical(puzzle.defaultPattern())) return caseDisplay(puzzle, record).setup
-  const route = await getScrambleToSolution(new Alg(heldSetup(record.setup)).invert().toString(), from)
-  return faceTurns(route.toString())
 }

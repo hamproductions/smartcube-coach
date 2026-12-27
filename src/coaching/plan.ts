@@ -59,7 +59,7 @@ export const PLAN: PlanGroup[] = [
       {
         id: 'blind-cross', title: 'Blind cross', trainer: 'cross-plan', family: 'inspection',
         problem: 'Hesitation inside the cross.',
-        steps: ['Turn the scramble.', 'Plan every move. Do not touch the cube until you can say the whole cross.', 'Look away, then turn it in one go.', 'When yours was longer, watch the shortest cross play.'],
+        steps: ['Plan every move. Do not turn until you can say the whole cross.', 'Look away, then turn it in one go.', 'When yours was longer, watch the shortest cross play.'],
         counts: 'A rep counts when the verdict shows zero pauses.'
       },
       {

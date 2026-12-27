@@ -98,12 +98,7 @@ export const initialPracticeState: PracticeState = { phase: 'scrambling', scramb
 
 export type PracticeEvent =
   | { type: 'move'; move: PracticeMove; goal: PracticeGoal; reached: FaceProgress | undefined }
-  | { type: 'ready'; wall: number; alreadyMet: boolean }
-  | { type: 'unready' }
-  | { type: 'restart' }
-
-/** The rule for arming: something has been scrambled, and the goal is not already true. */
-export const canArm = (state: PracticeState, alreadyMet: boolean) => state.phase === 'scrambling' && state.scrambleTurns > 0 && !alreadyMet
+  | { type: 'ready'; wall: number }
 
 function durationOf(moves: PracticeMove[]) {
   const first = moves[0]
@@ -114,13 +109,8 @@ function durationOf(moves: PracticeMove[]) {
 
 export function practiceReducer(state: PracticeState, event: PracticeEvent): PracticeState {
   switch (event.type) {
-    case 'restart':
-      return initialPracticeState
-    case 'unready':
-      if (state.phase === 'ready') return { ...state, phase: 'scrambling', readyAt: undefined }
-      return state.phase === 'solving' ? { phase: 'scrambling', scrambleTurns: 0, solveMoves: [] } : state
     case 'ready':
-      return canArm(state, event.alreadyMet) ? { ...state, phase: 'ready', readyAt: event.wall } : state
+      return { phase: 'ready', readyAt: event.wall, scrambleTurns: 0, solveMoves: [] }
     case 'move': {
       const base: PracticeState = state.phase === 'done' ? { phase: 'scrambling', scrambleTurns: 0, solveMoves: [] } : state
       const isTurn = !/^[xyz]/i.test(event.move.move)

@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
-import { expect } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import { CubeConnectionProvider, useCubeConnection } from '../../../device/CubeConnection'
@@ -59,7 +58,6 @@ export async function chooseSetup(user: UserEvent, set: RegExp) {
   const subset = screen.queryByRole('button', { name: /^All subsets/ })
   if (subset) await user.click(subset)
   await user.click(await screen.findByRole('button', { name: /^All \d/ }))
-  await waitFor(() => expect(screen.getByRole('button', { name: /^Start session/ })).toBeEnabled(), { timeout: 20_000 })
 }
 
 export const seededAttempt = (caseId: string, totalMs: number, startedAt: number): TrainerAttempt => ({

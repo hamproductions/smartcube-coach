@@ -4,12 +4,12 @@ import { clearPlanHandoff, readPlanHandoff } from '../../coaching/handoff'
 import { Button } from '../ui/Button'
 import { Cube3D } from '../solve/Cube3D'
 import { defaultScheme, schemeFor, type ColorScheme } from '../ui/LastLayerDiagram'
-import { useCubeConnection, injectCubeEvent, subscribeResolvedMoves, subscribeTrackerReset, trackedPattern, resetTrackedCubeToSolved } from '../../device/CubeConnection'
+import { useCubeConnection, injectCubeEvent } from '../../device/CubeConnection'
+import { useScreenCube } from '../../device/screenCube'
+import { generateScramble } from '../../domain/scramble'
 import { viewRotationForHold } from '../../domain/cubeHold'
-import { patternToPlayerAlg } from '../../domain/cubedex/scramble'
 import {
   bestCross,
-  canArm,
   faces,
   goalLabel,
   goalReached,
@@ -20,15 +20,14 @@ import {
   type PracticeGoal,
   type PracticeMove
 } from '../../domain/crossF2lPractice'
+import type { KPattern } from 'cubing/kpuzzle'
 import { createId } from '../../domain/ids'
 import { defaultPreferences, readPreferences } from '../../storage/preferences'
 import { clearAttempts, patchAttempt, readAttempts, readGoal, saveAttempt, writeGoal } from '../../storage/practiceAttempts'
 import { bluetoothSource } from '../../device/sources'
-import { useRoutedScramble } from '../train/useRoutedScramble'
 import { Stage, clock, cubeBox, row, say } from '../train/Stage'
 import { useFullTurn } from '../../device/cubeRemote'
 import { SkipHint } from '../ui/CubeCue'
-import { Moves } from '../ui/Moves'
 import { card } from '../ui/Page'
 
 const DASH = '–'
@@ -58,19 +57,26 @@ export function CrossF2lPractice() {
   const stateRef = useRef(state)
   stateRef.current = state
 
-  const { scramble, generate, follow } = useRoutedScramble()
-  const followRef = useRef(follow)
-  followRef.current = follow
-
   const [attempts, setAttempts] = useState<PracticeAttempt[]>([])
   const [scheme, setScheme] = useState<ColorScheme>(defaultScheme)
   const [viewRotation, setViewRotation] = useState('')
-  const [displayAlg, setDisplayAlg] = useState('')
   const [keyboardCube, setKeyboardCube] = useState(false)
-  const [notice, setNotice] = useState<string>()
   const [now, setNow] = useState(() => Date.now())
   const [lastId, setLastId] = useState<string>()
-  const startPattern = useRef<ReturnType<typeof trackedPattern>>(null)
+  const startPattern = useRef<KPattern>(undefined)
+
+  const screen = useScreenCube(({ move, rawMoves, pattern }) => {
+    const turned: PracticeMove = { move, cube: rawMoves[rawMoves.length - 1]?.cubeTimestamp ?? null, wall: Date.now() }
+    const live = stateRef.current.phase === 'ready' || stateRef.current.phase === 'solving'
+    dispatch({ type: 'move', move: turned, goal: goalRef.current, reached: live ? goalReached(pattern, goalRef.current) : undefined })
+  })
+  const { put } = screen
+  const generate = useCallback(async () => {
+    const pattern = await put(await generateScramble())
+    if (!pattern) return
+    startPattern.current = pattern
+    dispatch({ type: 'ready', wall: Date.now() })
+  }, [put])
 
   useEffect(() => {
     void readAttempts().then(setAttempts).catch(() => undefined)
@@ -87,48 +93,7 @@ export function CrossF2lPractice() {
   const chooseGoal = useCallback((next: PracticeGoal) => {
     setGoal(next)
     void writeGoal(next).catch(() => undefined)
-    dispatch({ type: 'unready' })
-  }, [])
-
-  const arm = useCallback(() => {
-    const pattern = trackedPattern()
-    const current = stateRef.current
-    if (!pattern) { setNotice('The cube is not being tracked yet. Connect it or turn on the keyboard cube.'); return }
-    if (current.phase !== 'scrambling') return
-    const met = goalReached(pattern, goalRef.current)
-    if (!canArm({ ...current, scrambleTurns: Math.max(1, current.scrambleTurns) }, met !== undefined)) {
-      setNotice(`That is already ${goalLabel(goalRef.current.pairs).toLowerCase()} on ${met?.face}. Turn the scramble first.`)
-      return
-    }
-    setNotice(undefined)
-    startPattern.current = pattern
-    dispatch({ type: 'ready', wall: Date.now(), alreadyMet: false })
-  }, [])
-  const armRef = useRef(arm)
-  armRef.current = arm
-
-  useEffect(() => {
-    const seed = () => {
-      const pattern = trackedPattern()
-      try { setDisplayAlg(pattern ? patternToPlayerAlg(pattern) : '') } catch { setDisplayAlg('') }
-    }
-    seed()
-    const offReset = subscribeTrackerReset(() => { seed(); dispatch({ type: 'restart' }); void generate() })
-    const offMoves = subscribeResolvedMoves((resolved) => {
-      const last = resolved.rawMoves[resolved.rawMoves.length - 1]
-      const move: PracticeMove = { move: resolved.move, cube: last?.cubeTimestamp ?? null, wall: Date.now() }
-      const live = stateRef.current.phase === 'ready' || stateRef.current.phase === 'solving'
-      const reached = live ? goalReached(resolved.pattern, goalRef.current) : undefined
-      setNotice(undefined)
-      setDisplayAlg((alg) => [alg, ...resolved.rawMoves.map((raw) => raw.move)].filter(Boolean).join(' '))
-      dispatch({ type: 'move', move, goal: goalRef.current, reached })
-      if (stateRef.current.phase === 'scrambling' || stateRef.current.phase === 'done') {
-        const followed = followRef.current(resolved.pattern)
-        if (followed?.complete && followed.moves.length > 0) queueMicrotask(() => armRef.current())
-        else if (followed?.offTrack && followed.done === 0) void generate()
-      }
-    })
-    return () => { offReset(); offMoves() }
+    void generate()
   }, [generate])
 
   useEffect(() => {
@@ -136,7 +101,7 @@ export function CrossF2lPractice() {
       const target = event.target instanceof HTMLElement ? event.target : null
       if (target && (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName) || target.isContentEditable)) return
       if (event.metaKey || event.ctrlKey || event.altKey) return
-      if ((event.code === 'Space' || event.key === 'Enter') && stateRef.current.phase === 'scrambling') {
+      if ((event.code === 'Space' || event.key === 'Enter') && stateRef.current.phase !== 'solving') {
         event.preventDefault()
         void generate()
         return
@@ -189,17 +154,8 @@ export function CrossF2lPractice() {
       .catch(() => undefined)
   }, [state.phase, state.result, generate])
 
-  useEffect(() => {
-    if (state.phase === 'done' && displayAlg.split(' ').length > 120) {
-      const pattern = trackedPattern()
-      try { if (pattern) setDisplayAlg(patternToPlayerAlg(pattern)) } catch { return }
-    }
-  }, [state.phase, displayAlg])
-
   const scoped = useMemo(() => attempts.filter((attempt) => attempt.pairs === goal.pairs), [attempts, goal.pairs])
-  const lastResult = state.phase === 'done' && state.result
-    ? { ...state.result, bestCross: attempts.find((attempt) => attempt.id === lastId)?.bestCross }
-    : state.phase === 'scrambling' ? attempts.find((attempt) => attempt.id === lastId) : undefined
+  const lastResult = attempts.find((attempt) => attempt.id === lastId)
   const stats = useMemo(() => {
     const times = scoped.map((attempt) => attempt.durationMs)
     const lastFive = times.slice(-5)
@@ -218,15 +174,10 @@ export function CrossF2lPractice() {
   const connected = cube.handle !== undefined
   const tracking = connected || keyboardCube
 
-  const status = state.phase === 'ready' ? 'Scrambled. The clock starts on your first turn.'
-    : state.phase === 'solving' ? `Solving to ${goalLabel(goal.pairs).toLowerCase()}. The clock stops by itself.`
-      : state.phase === 'done' ? 'Done. Turn the next scramble when you are ready.'
-        : scramble?.offTrack ? 'Off the scramble. Undo the last turn, or get a new scramble from where your cube is.'
-          : 'Turn this scramble on your cube.'
+  const status = state.phase === 'solving' ? `Solving to ${goalLabel(goal.pairs).toLowerCase()}. The clock stops by itself.` : 'Look, then turn. The clock starts on your first turn.'
 
   const live = state.phase === 'ready' || state.phase === 'solving'
-  useFullTurn(connected, () => { dispatch({ type: 'unready' }); void generate() }, live ? 'solve' : 'scramble')
-  const lost = Boolean(scramble?.offTrack) && !live
+  useFullTurn(connected, () => void generate(), startPattern.current ? 'solve' : 'none')
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
       <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4' })}>
@@ -249,13 +200,8 @@ export function CrossF2lPractice() {
         </label>
       </div>
 
-      <Stage label="Attempt" tone={live ? 'turn' : 'calm'} cube={<div className={cubeBox}><Cube3D gyro viewRotation={viewRotation} setupAlg={displayAlg} /></div>}>
-        <div className={css({ minH: '3rem' })}>
-          {scramble
-            ? <Moves label="Scramble moves" moves={scramble.moves} done={scramble.done} offTrack={lost} faded={live} align="flex-start" size={{ base: '22px', md: '34px' }} />
-            : <span className={say}>Working out a scramble from where your cube is.</span>}
-        </div>
-        <p role="status" className={lost ? css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'semibold' }) : say}>{notice ?? status}</p>
+      <Stage label="Attempt" tone={live ? 'turn' : 'calm'} cube={<div className={cubeBox}><Cube3D gyro viewRotation={viewRotation} setupAlg={screen.alg} /></div>}>
+        <p role="status" className={say}>{status}</p>
         <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: '5' })}>
           <strong data-testid="practice-clock" className={clock}>{seconds(elapsedMs)}</strong>
           {state.phase === 'ready' && <span className={css({ fontSize: 'lg', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums' })}>Inspecting {Math.floor(inspectionMs / 1000)}s</span>}
@@ -263,9 +209,7 @@ export function CrossF2lPractice() {
         <div className={row}>
           {!connected && <Button variant="solid" onClick={() => { void cube.connect(bluetoothSource({ requestInitialState: true })).catch((error: unknown) => cube.setStatus(error instanceof Error ? error.message : 'Could not connect to a cube')) }}>Connect cube</Button>}
           {!connected && <Button aria-pressed={keyboardCube} onClick={() => setKeyboardCube((value) => !value)}>{keyboardCube ? 'Keyboard cube on' : 'Keyboard cube'}</Button>}
-          {!live && <Button onClick={() => { dispatch({ type: 'unready' }); void generate() }}>New scramble</Button>}
-          {state.phase === 'ready' && <Button onClick={() => dispatch({ type: 'unready' })}>Back to scrambling</Button>}
-          {state.phase === 'solving' && <Button onClick={() => dispatch({ type: 'unready' })}>Abort</Button>}
+          <Button onClick={() => void generate()}>New scramble</Button>
         </div>
         <SkipHint />
         {!connected && <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>{tracking ? 'Keyboard cube on: u r f d l b turn a face, Shift for counter-clockwise.' : 'Connect your smart cube, or use the keyboard cube.'}</p>}
@@ -322,14 +266,10 @@ export function CrossF2lPractice() {
                 </tr>
               ))}
               {scoped.length === 0 && (
-                <tr><td colSpan={5} className={css({ py: '4', fontFamily: 'sans', color: 'inkVariant' })}>No attempts at this goal yet. Turn the scramble to start one.</td></tr>
+                <tr><td colSpan={5} className={css({ py: '4', fontFamily: 'sans', color: 'inkVariant' })}>No attempts at this goal yet.</td></tr>
               )}
             </tbody>
           </table>
-          <p className={css({ fontSize: 'xs', color: 'inkVariant' })}>
-            If the 3D cube stops matching yours, solve it and{' '}
-            <button type="button" className={css({ display: 'inline-flex', alignItems: 'center', minH: '44px', textDecoration: 'underline', color: 'ink', cursor: 'pointer' })} onClick={() => { void resetTrackedCubeToSolved() }}>reset tracking</button>.
-          </p>
         </section>
       </div>
     </div>

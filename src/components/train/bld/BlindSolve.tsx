@@ -1,32 +1,32 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { css } from 'styled-system/css'
-import { subscribeResolvedMoves } from '../../../device/CubeConnection'
+import { useScreenCube } from '../../../device/screenCube'
 import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
 import { createId } from '../../../domain/ids'
-import { isSolvedPattern } from '../../../domain/scramble'
+import { generateScramble, isSolvedPattern } from '../../../domain/scramble'
 import { repositories } from '../../../storage/database'
 import { Button } from '../../ui/Button'
 import { Cue } from '../../ui/CubeCue'
-import { Moves } from '../../ui/Moves'
+import { Cube3D } from '../../solve/Cube3D'
 import { useNow } from '../cases/hooks'
 import { buildAttempt } from '../lookahead/attempt'
 import { Stage, big, clock, row, say, type StageTone } from '../Stage'
-import { useRoutedScramble } from '../useRoutedScramble'
 import { SessionStrip, type RoundResult } from './SessionStrip'
 
-type Phase = 'scrambling' | 'memo' | 'turning' | 'solved' | 'failed'
+type Phase = 'waiting' | 'memo' | 'turning' | 'solved' | 'failed'
 type Times = { memoAt: number; turnAt?: number; endAt?: number }
+
+const OTHER_SIDE = "x2 y'"
 
 const seconds = (ms: number) => (ms / 1000).toFixed(1)
 
-/** Memorise from the cube in your hands, close your eyes, solve it. No typing. */
+/** Memorise the cube on the screen, close your eyes, solve it with the one in your hands. No typing. */
 export function BlindSolve() {
-  const { scramble, generate, follow } = useRoutedScramble()
-  const [phase, setPhase] = useState<Phase>('scrambling')
+  const [phase, setPhase] = useState<Phase>('waiting')
   const [times, setTimes] = useState<Times>({ memoAt: 0 })
   const [results, setResults] = useState<RoundResult[]>([])
   const [error, setError] = useState('')
-  const live = useRef({ phase: 'scrambling' as Phase, times: { memoAt: 0 } as Times, scramble: '' })
+  const live = useRef({ phase: 'waiting' as Phase, times: { memoAt: 0 } as Times, scramble: '' })
   const now = useNow(phase === 'memo' || phase === 'turning')
 
   const go = useCallback((next: Phase, patch: Partial<Times> = {}) => {
@@ -34,12 +34,6 @@ export function BlindSolve() {
     setPhase(next)
     setTimes(live.current.times)
   }, [])
-
-  const begin = useCallback(() => {
-    go('scrambling', { memoAt: 0, turnAt: undefined, endAt: undefined })
-    void generate().then((routed) => { live.current.scramble = routed?.moves.join(' ') ?? '' })
-  }, [generate, go])
-  useEffect(() => { begin() }, [begin])
 
   const finish = useCallback((success: boolean) => {
     const { times: { memoAt, turnAt } } = live.current
@@ -53,39 +47,46 @@ export function BlindSolve() {
     }, { input: 'smart-cube', startedAt: memoAt, answerOpenedAt: turnAt ?? endedAt, endedAt })).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'This attempt could not be saved'))
   }, [go])
 
-  useEffect(() => subscribeResolvedMoves((resolved) => {
-    if (live.current.phase === 'scrambling') {
-      if (follow(resolved.pattern)?.complete) go('memo', { memoAt: performance.now() })
-      return
-    }
+  const screen = useScreenCube(({ pattern }) => {
     if (live.current.phase !== 'memo' && live.current.phase !== 'turning') return
     if (live.current.phase === 'memo') go('turning', { turnAt: performance.now() })
-    void isSolvedPattern(resolved.pattern).then((solved) => { if (solved && live.current.phase === 'turning') finish(true) }).catch(() => undefined)
-  }), [follow, finish, go])
+    void isSolvedPattern(pattern).then((solved) => { if (solved && live.current.phase === 'turning') finish(true) }).catch(() => undefined)
+  })
+  const { put } = screen
+
+  const begin = useCallback(async () => {
+    go('waiting', { memoAt: 0, turnAt: undefined, endAt: undefined })
+    const scramble = await generateScramble()
+    if (!await put(scramble)) return
+    live.current.scramble = scramble
+    go('memo', { memoAt: performance.now() })
+  }, [put, go])
+  useEffect(() => { void begin() }, [begin])
 
   useFullTurn(phase === 'turning', () => finish(false))
-  useAnyTurn(phase === 'solved' || phase === 'failed', begin)
+  useAnyTurn(phase === 'solved' || phase === 'failed', () => void begin())
 
   const over = phase === 'solved' || phase === 'failed'
   const memoMs = (times.turnAt ?? now) - times.memoAt
   const turnMs = times.turnAt === undefined ? 0 : (times.endAt ?? now) - times.turnAt
-  const tone: StageTone = phase === 'solved' ? 'right' : phase === 'failed' ? 'wrong' : phase === 'scrambling' ? 'calm' : 'turn'
+  const tone: StageTone = phase === 'solved' ? 'right' : phase === 'failed' ? 'wrong' : phase === 'waiting' ? 'calm' : 'turn'
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
       <SessionStrip results={results} />
       <Stage label="Blind solve" tone={tone}>
-        {phase === 'scrambling' && (
-          <>
-            <p className={say}>Scramble with white on top and green in front. The memo clock starts when it matches.</p>
-            <div className={css({ minH: '4rem' })}>{scramble ? <Moves label="Scramble" moves={scramble.moves} done={scramble.done} offTrack={scramble.offTrack} align="flex-start" size={{ base: '26px', md: '44px' }} /> : <span className={say}>Working out a scramble from your cube.</span>}</div>
-            {scramble?.offTrack && <p role="status" className={css({ fontSize: 'lg', fontWeight: 'semibold' })}>Off the scramble. Undo the last turn.</p>}
-          </>
-        )}
         {phase === 'memo' && (
           <>
             <p className={big}>Memorise it.</p>
+            <div className={css({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '4', w: 'full', maxW: '40rem' })}>
+              {[['', 'Top, front, right'], [OTHER_SIDE, 'Bottom, back, left']].map(([view, side]) => (
+                <figure key={side} className={css({ m: '0', minW: '0' })}>
+                  <div className={css({ w: 'full', aspectRatio: '1' })}><Cube3D setupAlg={screen.alg} viewRotation={view} /></div>
+                  <figcaption className={css({ fontSize: 'sm', textAlign: 'center' })}>{side}</figcaption>
+                </figure>
+              ))}
+            </div>
             <p className={clock}>{seconds(memoMs)}</p>
-            <p className={say}>Then close your eyes and solve. Your first turn stops the memo clock.</p>
+            <p className={say}>White on top, green in front. Then close your eyes and solve. Your first turn stops the memo clock.</p>
           </>
         )}
         {phase === 'turning' && (
@@ -99,7 +100,7 @@ export function BlindSolve() {
           <>
             <p className={big} role="status">{phase === 'solved' ? 'Solved blind.' : 'Not solved.'}</p>
             <p className={css({ fontSize: 'xl', fontWeight: 'bold', fontVariantNumeric: 'tabular-nums' })}>{seconds(memoMs)} s memo, {seconds(turnMs)} s turning</p>
-            <div className={row}><Button variant="solid" onClick={begin}>Next one <Cue /></Button></div>
+            <div className={row}><Button variant="solid" onClick={() => void begin()}>Next one <Cue /></Button></div>
           </>
         )}
         {error && <p role="alert" className={css({ fontSize: 'sm' })}>{error}</p>}

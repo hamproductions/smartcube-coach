@@ -1,26 +1,26 @@
 import type { KPattern, KPuzzle } from 'cubing/kpuzzle'
 import { Alg } from 'cubing/alg'
-import { faceTurns, goalFor, patternMeetsGoal, solverMove, toHoldFrame } from '../../components/train/cases/caseState'
+import { faceTurns, solverMove } from '../../components/train/cases/caseState'
+import { RemoteRun } from '../../components/train/remote/remoteRun'
+import { TRAILING_MS } from '../../device/screenCube'
 import { crossProgress } from '../../domain/crossF2lPractice'
 import type { AlgorithmRecord, SolveRecord, StageRecord, TrainerAttempt } from '../../domain/models'
-import { followScrambleWithPrefixes } from '../../domain/scramble'
+import { heldSetup } from '../../domain/heldSetup'
 import { LOOK_ID, type Block, type CaseGoal, type SessionPlan } from '../compose'
 import { mergeTurns } from '../ownAlgorithm'
 import { gradeCase, gradeCross, gradeFlow, gradeLook, gradeSolve, solveTrace, type CaseAim, type Trace, type Verdict } from '../feedback'
 import { repAttempt } from './repAttempt'
-import { setupForCase } from './setups'
 
-export type RunPhase = 'routing' | 'setup' | 'ready' | 'turning' | 'solve' | 'finished'
+export type RunPhase = 'grading' | 'ready' | 'turning' | 'solve' | 'finished'
 
 export type RepResult = Verdict & { trace?: Trace; id: string; blockId: string; at: number; caseId: string; totalMs: number; seeMs?: number; turns: number; shortest?: number; shortestCross?: string[]; solveId?: string; goal?: CaseGoal }
-
-export type RunSetup = { moves: string[]; done: number; offTrack: boolean; back: string[] }
 
 export type RunState = {
   phase: RunPhase
   blockIndex: number
   rep: number
-  setup?: RunSetup
+  /** The cube on the screen, as the solver holds it: how it was mixed or the case, and the turns since. */
+  cube: string
   record?: AlgorithmRecord
   readyAt?: number
   startedAt?: number
@@ -36,7 +36,6 @@ export type RunDeps = {
   rotation: string
   now(): number
   wallClock(): number
-  livePattern(): KPattern | null
   mix(): string[]
   describe(pattern: KPattern): string
   caseRecord(id: string): AlgorithmRecord | undefined
@@ -50,10 +49,7 @@ export type RunDeps = {
 
 export type Turn = { move: string; at: number }
 
-const STRAY_LIMIT = 3
 const SKIP_TURNS = 4
-
-const inverse = (move: string) => (move.endsWith('2') ? move : move.endsWith("'") ? move[0] : `${move}'`)
 
 const mergedTurns = (turns: Turn[]) => turns.reduce<Turn[]>((merged, turn) => {
   const previous = merged.at(-1)
@@ -64,8 +60,10 @@ const mergedTurns = (turns: Turn[]) => turns.reduce<Turn[]>((merged, turn) => {
 export class RunEngine {
   private state: RunState
   private listeners = new Set<() => void>()
-  private prefixes: KPattern[] = []
-  private strays: string[] = []
+  private readonly run: RemoteRun
+  private pattern?: KPattern
+  private lastTurnAt = Number.NEGATIVE_INFINITY
+  private isTrailing = false
   private turns: Turn[] = []
   private recent: string[] = []
   private milestones: Trace['joins'] = []
@@ -74,7 +72,8 @@ export class RunEngine {
   private stopped = false
 
   constructor(readonly plan: SessionPlan, private readonly deps: RunDeps, from?: RunProgress) {
-    this.state = { phase: 'routing', blockIndex: 0, rep: 0, results: [], skipped: 0, ...from }
+    this.run = new RemoteRun(deps.puzzle)
+    this.state = { phase: 'grading', blockIndex: 0, rep: 0, cube: '', results: [], skipped: 0, ...from }
   }
 
   get snapshot() { return this.state }
@@ -85,7 +84,7 @@ export class RunEngine {
     return () => { this.listeners.delete(listener) }
   }
 
-  begin() { void this.prepare() }
+  begin() { this.prepare() }
 
   stop() {
     this.stopped = true
@@ -98,104 +97,64 @@ export class RunEngine {
     for (const listener of this.listeners) listener()
   }
 
-  private frame(pattern: KPattern) {
-    return toHoldFrame(this.deps.puzzle, pattern, this.deps.rotation)
-  }
-
-  private live() {
-    const pattern = this.deps.livePattern()
-    return pattern ? this.frame(pattern) : this.deps.puzzle.defaultPattern()
-  }
-
-  private async prepare() {
-    const ticket = ++this.ticket
+  private prepare() {
+    this.ticket += 1
     this.turns = []
     this.recent = []
     this.milestones = []
-    this.strays = []
-    this.prefixes = []
     const block = this.block
-    if (!block) { this.deps.onDrilling(false); this.set({ phase: 'finished', setup: undefined, record: undefined }); return }
+    if (!block) { this.deps.onDrilling(false); this.set({ phase: 'finished', record: undefined }); return }
     if (block.kind === 'solves') {
-      this.set({ phase: 'solve', setup: undefined, record: undefined, readyAt: undefined, startedAt: undefined })
+      this.set({ phase: 'solve', record: undefined, readyAt: undefined, startedAt: undefined })
       this.deps.onDrilling(false)
       return
     }
     this.deps.onDrilling(true)
-    const record = block.kind === 'cases' || block.kind === 'look' ? this.deps.caseRecord(block.caseIds[this.state.rep]) : undefined
-    if ((block.kind === 'cases' || block.kind === 'look') && !record) { this.advance(); return }
-    this.set({ phase: 'routing', setup: undefined, record, readyAt: undefined, startedAt: undefined })
-    await this.route(ticket, record)
+    const isCase = block.kind === 'cases' || block.kind === 'look'
+    const record = isCase ? this.deps.caseRecord(block.caseIds[this.state.rep]) : undefined
+    if (isCase && !record) { this.advance(); return }
+    this.run.show(record)
+    const cube = record ? heldSetup(record.setup) : this.deps.mix().join(' ')
+    this.pattern = this.deps.puzzle.defaultPattern().applyAlg(new Alg(cube))
+    this.start = this.pattern
+    this.isTrailing = true
+    this.set({ phase: 'ready', record, cube, readyAt: this.deps.now(), startedAt: undefined })
   }
 
-  private async route(ticket: number, record: AlgorithmRecord | undefined) {
-    for (let attempt = 0; attempt < 6; attempt += 1) {
-      const from = this.live()
-      const moves = record ? await setupForCase(this.deps.puzzle, record, from) : this.deps.mix()
-      if (ticket !== this.ticket || this.stopped) return
-      if (!this.live().isIdentical(from)) continue
-      this.strays = []
-      this.prefixes = [from]
-      for (const move of moves) this.prefixes.push(this.prefixes.at(-1)!.applyAlg(new Alg(move)))
-      this.set({ phase: 'setup', setup: { moves, done: 0, offTrack: false, back: [] } })
-      if (!moves.length) this.arm(from)
+  onTurn(turns: Turn[]) {
+    for (const turn of turns) this.turn(turn)
+  }
+
+  /** The turns of the real cube move the one on the screen. Where the real one stands is never asked. */
+  private turn({ move, at }: Turn) {
+    const { phase, record, cube } = this.state
+    if (this.stopped || (phase !== 'ready' && phase !== 'turning')) return
+    const held = solverMove(move, this.deps.rotation)
+    const still = at - this.lastTurnAt
+    this.lastTurnAt = at
+    if (record) {
+      const outcome = this.run.turn(held, at)
+      if (outcome === 'trailing') return
+      this.follow(held, at)
+      if (outcome === 'solved') { this.finishCase(record, at); return }
+      if (outcome !== 'turned') { this.skip(); return }
+      this.set({ cube: [heldSetup(record.setup), ...(this.run.remote?.shown ?? [])].join(' ') })
       return
     }
-  }
-
-  private arm(pattern: KPattern) {
-    this.start = pattern
-    this.turns = []
-    this.recent = []
-    this.milestones = []
-    this.set({ phase: 'ready', readyAt: this.deps.now(), setup: this.state.setup && { ...this.state.setup, done: this.state.setup.moves.length, offTrack: false, back: [] } })
-  }
-
-  onTurn(physical: KPattern, turns: Turn[]) {
-    if (this.stopped) return
-    const { phase } = this.state
-    if (phase === 'solve' || phase === 'finished' || phase === 'routing') return
-    const pattern = this.frame(physical)
-    const rawMoves = turns.map((turn) => turn.move)
-    const at = turns.at(-1)?.at ?? this.deps.now()
-    this.recent = [...this.recent, ...rawMoves].slice(-SKIP_TURNS)
-    if (this.recent.length === SKIP_TURNS && this.recent.every((move) => move === this.recent[0])) { this.skip(); return }
-
-    if (phase === 'setup') { this.followSetup(pattern, rawMoves); return }
-    if (phase === 'ready') this.set({ phase: 'turning', startedAt: Math.max(turns[0]?.at ?? at, this.state.readyAt ?? 0) })
-    this.turns.push(...turns.map((turn) => ({ ...turn, move: solverMove(turn.move, this.deps.rotation) })))
+    if (this.isTrailing && still < TRAILING_MS) return
+    this.follow(held, at)
+    this.recent = [...this.recent, move].slice(-SKIP_TURNS)
+    if (this.recent.length === SKIP_TURNS && this.recent.every((entry) => entry === move)) { this.skip(); return }
+    this.pattern = this.pattern?.applyMove(held)
+    this.set({ cube: `${cube} ${held}` })
     const block = this.block
-    if (block?.kind === 'cases' || block?.kind === 'look') {
-      const record = this.state.record
-      if (record && patternMeetsGoal(this.deps.puzzle, pattern, goalFor(record))) this.finishCase(record, at)
-      return
-    }
-    if (block?.kind === 'skill') this.followSkill(pattern, block, at)
+    if (block?.kind === 'skill' && this.pattern) this.followSkill(this.pattern, block, at)
   }
 
-  private followSetup(pattern: KPattern, rawMoves: string[]) {
-    const setup = this.state.setup
-    if (!setup) return
-    const shown = rawMoves.map((move) => solverMove(move, this.deps.rotation))
-    const followed = followScrambleWithPrefixes(pattern, this.prefixes, setup.moves)
-    if (followed.matched === setup.moves.length) { this.arm(pattern); return }
-    if (followed.onTrack) {
-      this.strays = []
-      this.set({ setup: { ...setup, done: followed.matched ?? setup.done, offTrack: false, back: [] } })
-      return
-    }
-    this.strays = mergeTurns([...this.strays, ...shown])
-    const { record } = this.state
-    if (record && setup.done === 0 && this.strays.every((move) => move[0] === 'U')) {
-      void this.route(++this.ticket, record)
-      return
-    }
-    if (this.strays.length > STRAY_LIMIT) {
-      this.set({ phase: 'routing' })
-      void this.route(++this.ticket, record)
-      return
-    }
-    this.set({ setup: { ...setup, offTrack: true, back: [...this.strays].reverse().map(inverse) } })
+  private follow(move: string, at: number) {
+    this.isTrailing = false
+    if (this.state.phase === 'ready') this.set({ phase: 'turning', startedAt: Math.max(at, this.state.readyAt ?? 0) })
+    this.turns.push({ move, at })
   }
 
   private followSkill(pattern: KPattern, block: Extract<Block, { kind: 'skill' }>, at: number) {
@@ -214,7 +173,7 @@ export class RunEngine {
       return
     }
     const ticket = this.ticket
-    this.set({ phase: 'routing' })
+    this.set({ phase: 'grading' })
     void this.deps.shortestCross(from).catch(() => undefined).then((shortest) => {
       if (ticket !== this.ticket || this.stopped) return
       this.finish(gradeCross(rung, times, shortest?.turns), rung.id, turned, at, { shortest: shortest?.turns, shortestCross: shortest?.moves })
@@ -278,15 +237,10 @@ export class RunEngine {
     this.advance()
   }
 
-  restartRep() {
-    if (this.stopped || this.state.phase === 'finished' || this.state.phase === 'solve') return
-    void this.prepare()
-  }
-
   skipBlock() {
     if (!this.block) return
     this.set({ blockIndex: this.state.blockIndex + 1, rep: 0 })
-    void this.prepare()
+    this.prepare()
   }
 
   private advance() {
@@ -296,6 +250,6 @@ export class RunEngine {
     if (rep >= block.reps) this.set({ blockIndex: this.state.blockIndex + 1, rep: 0 })
     else this.set({ rep })
     if (this.block?.kind === 'solves' && this.state.phase === 'solve') return
-    void this.prepare()
+    this.prepare()
   }
 }

@@ -9,7 +9,7 @@ Reading this as: practice app for one speedcuber holding a cube at arm's length,
 The app has three parts. **Coach** is practice with the cube in both hands (today, solve, train, stats). **Sheets** are cheat sheets: one look, then back to the cube. **Browse** is the knowledge base: guides, every case, words, and solves to read. Coach is read past a moving cube, Sheets at a glance from the desk or on paper, Browse sitting still.
 
 - **ENERGY 3.** The page has to be readable past a moving cube, so colour fills areas and headings are heavy.
-- **RHYTHM 2.** Every page opens with one full colour band, then differs by what it holds: a replay and a lead card on Coach, a clock on Solve, uneven cards on Train, charts on Stats, dense tables of pictures on Sheets, running text on Browse. All trainers share one stage on purpose, so a solver learns the layout once.
+- **RHYTHM 2.** Every page opens with one full colour band, then differs by what it holds: a replay and a lead card on Coach, a clock on Solve, one cube on Train, charts on Stats, dense tables of pictures on Sheets, running text on Browse. Train itself is one case, big, on black plastic with nothing around it: the cube is the only colour. The trainers behind More share one stage, so a solver learns the layout once.
 - **MOTION 2.** Two motions only: a flood when the state changes, and one replay of the solver's own solve that plays once and rests on the stop. Nothing loops and nothing fades in on scroll.
 
 One thing leads each screen: the start button on Coach, the clock on Solve, the cube in a trainer, the averages on Stats.
@@ -19,6 +19,7 @@ One thing leads each screen: the start button on Coach, the clock on Solve, the 
 | Decision | Reason |
 |---|---|
 | Three parts in the menu | They match three moments: turning, a quick look, reading. On a phone they are the whole bottom bar, big enough for a thumb |
+| Train has no band and no light ground | It is looked at while turning. The three trainers it follows are dark too, and stickers read fastest on black |
 | Six hues | They are the cube's own six, one per page. Settings is not a page to go to, so it is the grey plastic inside. A page shows its own hue plus the state colours and, on Stats, the chart lines. All six meet only on the cube, in pictograms and in the rail |
 | Nine-sticker signs in the rail | A cuber reads a face pattern faster than a generic icon, and they come from the same part as the trainer signs |
 | Rubik | Drawn for a cube project, and its heavy weights stay legible from a metre away |

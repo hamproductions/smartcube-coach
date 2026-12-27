@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { KPuzzle } from 'cubing/kpuzzle'
-import { subscribeResolvedMoves, subscribeTrackerReset, suspendSolveCapture, trackedPattern } from '../../device/CubeConnection'
+import { subscribeResolvedMoves, suspendSolveCapture } from '../../device/CubeConnection'
 import { subscribeSolveRecorded } from '../../device/recordCapture'
 import { heldFrame, optimalCrossFrom } from '../../domain/crossPlan'
 import { patternToPlayerAlg } from '../../domain/cubedex/scramble'
@@ -44,7 +44,7 @@ const describe = (pattern: Parameters<typeof patternToPlayerAlg>[0]) => {
   try { return patternToPlayerAlg(pattern) } catch { return '' }
 }
 
-const idle: RunState = { phase: 'routing', blockIndex: 0, rep: 0, results: [], skipped: 0 }
+const idle: RunState = { phase: 'grading', blockIndex: 0, rep: 0, cube: '', results: [], skipped: 0 }
 const never = () => () => undefined
 
 export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotation: string, records: Map<string, AlgorithmRecord> | undefined, data: CoachData) {
@@ -71,7 +71,6 @@ export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotati
       rotation,
       now: () => performance.now(),
       wallClock: () => Date.now(),
-      livePattern: trackedPattern,
       mix: () => mixingTurns(),
       describe,
       caseRecord: (id) => records.get(id),
@@ -95,10 +94,9 @@ export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotati
       subscribeResolvedMoves((resolved) => {
         const at = performance.now()
         if (run.snapshot.phase !== 'turning') clock.reset()
-        run.onTurn(resolved.pattern, resolved.rawMoves.map((raw) => ({ move: raw.move, at: clock.stamp(raw.cubeTimestamp, at) })))
+        run.onTurn(resolved.rawMoves.map((raw) => ({ move: raw.move, at: clock.stamp(raw.cubeTimestamp, at) })))
       }),
       subscribeSolveRecorded(({ record, stages }) => run.onSolve(record, stages)),
-      subscribeTrackerReset(() => run.restartRep()),
       run.subscribe(() => {
         const next = place(run.snapshot)
         if (next === kept) return

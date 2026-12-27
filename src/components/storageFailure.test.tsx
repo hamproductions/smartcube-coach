@@ -2,7 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { repositories } from '../storage/database'
 import { HistoryRoute } from './history/HistoryRoute'
-import { CasesTrainer } from './train/views/Cases'
+import { RemoteTrainer } from './train/remote/RemoteTrainer'
 import { CubeConnectionProvider } from '../device/CubeConnection'
 
 describe('storage failure is reported, not disguised as empty', () => {
@@ -27,9 +27,8 @@ describe('storage failure is reported, not disguised as empty', () => {
   }, 20_000)
 
   it('tells the user the trainer could not load its cases', async () => {
-    render(<CubeConnectionProvider><CasesTrainer /></CubeConnectionProvider>)
+    render(<CubeConnectionProvider><RemoteTrainer /></CubeConnectionProvider>)
 
     await waitFor(() => expect(screen.getByText(/Local storage could not be opened/)).toBeInTheDocument())
-    expect(screen.getByText(/attempts will not be saved/)).toBeInTheDocument()
   }, 20_000)
 })

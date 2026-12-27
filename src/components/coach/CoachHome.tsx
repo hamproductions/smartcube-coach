@@ -133,8 +133,8 @@ export function CoachHome() {
             </div>
             <p role="status" className={css({ fontSize: { base: 'sm', md: 'md' }, fontWeight: 'medium', maxW: '44ch' })}>
               {!cube.supported ? NO_BLUETOOTH
-                : cube.connected ? (turnStarts ? 'Hold your cube solved and start turning.' : 'Your cube is connected.')
-                  : cube.status !== 'No cube connected' ? `${cube.status.replace(/\.$/, '')}. Solve the cube before you connect.` : 'Have the cube solved in your hands. After this you never touch the keyboard.'}
+                : cube.connected ? (turnStarts ? 'Start turning.' : 'Your cube is connected.')
+                  : cube.status !== 'No cube connected' ? `${cube.status.replace(/\.$/, '')}.` : 'Take your cube in both hands. After this you never touch the keyboard.'}
             </p>
             <PracticeWeek days={practiceWeek(data.attempts)} />
           </div>

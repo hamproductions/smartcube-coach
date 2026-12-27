@@ -1,0 +1,82 @@
+// Plays the Train page with the cube of scripts/fake-bluetooth-cube.js, through the browser's Bluetooth. Load that one first, with the dev server open.
+//   await __play.connect()             presses the page's own Connect button
+//   await __play.mix(40)               turns the real cube anywhere, before the page is opened or between cases
+//   await __play.again()               four turns back: the case starts again
+//   await __play.cases(10, { gap: 90, look: 450, grip: 'URFDLB', wrong: 0.1 })
+//   await __play.undo()                solves the cube on the screen, whichever page shows it
+//   await __play.real(30, recorded, { speed: 3 })   turns recorded from a real cube
+// `grip` names the sides as they lie in the hands, `wrong` is the share of cases with two wrong turns that are taken back.
+(async () => {
+  const load = (path) => import(path)
+  const { faceTurnsOnly } = await load('/src/domain/faceTurnsOnly.ts')
+  const { reportedSides, viewRotationForHold } = await load('/src/domain/cubeHold.ts')
+  const prefs = await (await load('/src/storage/preferences.ts')).readPreferences()
+  const held = reportedSides(viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor))
+  const { wait } = window.__cube
+  const until = async (test, ms = 3000) => { const end = performance.now() + ms; while (performance.now() < end) { const value = test(); if (value) return value; await wait(10) } return undefined }
+  const button = (text) => [...document.querySelectorAll('main button, header button, button')].find((entry) => text.test(entry.textContent.trim()) && entry.offsetParent)
+  const quarters = (moves) => moves.flatMap((move) => move.includes('2') ? [move[0], move[0]] : [move])
+  const back = (moves) => [...moves].reverse().map((move) => move.endsWith("'") ? move[0] : `${move}'`)
+  const P = window.__play = { missed: [] }
+  let frame = ''
+  P.connect = async () => { button(/^Connect/).click(); return Boolean(await until(() => /Disconnect/.test(document.body.textContent), 6000)) }
+  P.mix = async (count, gap = 10) => { for (let i = 0; i < count; i++) await __cube.turn('URFDLB'[Math.floor(Math.random() * 6)] + (Math.random() < 0.5 ? "'" : ''), gap) }
+  P.again = async () => { await wait(500); await __cube.turn("L' L' L' L'", 60); await wait(500) }
+  P.algorithm = () => [...document.querySelectorAll('[aria-label="Algorithm"] span')].map((entry) => entry.textContent)
+  P.shown = () => document.querySelector('[data-testid=cube-3d]')?.dataset.setupAlg
+  P.clock = () => document.querySelector('[aria-label=Timer]')?.textContent
+  P.counts = () => window.__play.solved
+  P.solved = 0
+  P.cases = async (count, { gap = 90, look = 450, grip = 'URFDLB', wrong = 0 } = {}) => {
+    if (!P.algorithm().length) { button(/^Algorithm$/).click(); await until(() => P.algorithm().length) }
+    const send = async (move, pause = gap) => __cube.turn(held[grip['URFDLB'.indexOf(move[0])]] + move.slice(1), pause)
+    for (let i = 0; i < count; i++) {
+      await wait(look)
+      const before = P.shown()
+      const written = P.algorithm()
+      const fold = faceTurnsOnly(written.join(' ').replace(/2'/g, '2'), frame)
+      const moves = quarters(fold.moves)
+      if (Math.random() < wrong) { const slip = ['R', "L'"]; for (const move of [...slip, ...back(slip)]) await send(move) }
+      for (const move of moves) await send(move)
+      const next = await until(() => P.shown() !== before && P.clock() !== 'Missed' && !(P.shown() ?? '').startsWith(before), 700)
+      if (next === undefined) { P.missed.push([i, written.join(' '), P.shown(), P.clock()]); return P.report() }
+      frame = fold.rotation
+      P.solved++
+    }
+    return P.report()
+  }
+  /** Recorded turns of a real cube: { caseId: [{ hand, at, follows }] }, with the pauses of the recording divided by `speed`. */
+  P.real = async (count, recorded, { speed = 1, look = 450 } = {}) => {
+    const { repositories } = await load('/src/storage/database.ts')
+    const { heldSetup } = await load('/src/domain/heldSetup.ts')
+    const records = await repositories.algorithms.all()
+    let hold = ''
+    for (let i = 0; i < count; i++) {
+      await wait(look)
+      const before = P.shown()
+      const record = records.find((entry) => recorded[entry.id] && before === `${viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor)} ${heldSetup(entry.setup)}`)
+      if (!record) { P.missed.push([i, 'no recording', before]); return P.report() }
+      const take = recorded[record.id][i % recorded[record.id].length]
+      const turns = faceTurnsOnly(take.hand.join(' '), hold).moves
+      for (const [index, move] of turns.entries()) {
+        const pause = index + 1 < turns.length ? (take.at[index + 1] - take.at[index]) / speed : 5
+        await __cube.turn(held[move[0]] + move.slice(1), Math.min(1500, Math.max(0, pause)))
+      }
+      if ((await until(() => !(P.shown() ?? '').startsWith(before), 500)) === undefined) { P.missed.push([i, record.id, take.hand.join(' '), P.shown()]); return P.report() }
+      hold = faceTurnsOnly('', [hold, take.follows].filter(Boolean).join(' ')).rotation
+      P.solved++
+    }
+    return P.report()
+  }
+  /** Solves whatever cube is on the screen by turning everything back that its page says was done to it. */
+  P.undo = async (gap = 60, count = Infinity) => {
+    const cube = document.querySelector('[data-testid=cube-3d]')
+    const rotation = viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor)
+    const isHeld = !cube.dataset.viewRotation && cube.dataset.setupAlg.startsWith(rotation)
+    const done = quarters(faceTurnsOnly(isHeld ? cube.dataset.setupAlg.slice(rotation.length) : cube.dataset.setupAlg).moves)
+    for (const move of back(done).slice(0, count)) await __cube.turn(isHeld ? held[move[0]] + move.slice(1) : move, gap)
+    return done.length
+  }
+  P.report = () => JSON.stringify({ solved: P.solved, missed: P.missed, clock: P.clock(), mix: __cube.turned })
+  return 'ready'
+})()

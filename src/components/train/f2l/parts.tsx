@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
 import { DASH } from '../../ui/Page'
 import { Cube3D } from '../../solve/Cube3D'
@@ -44,38 +44,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, l
   )
 }
 
-export function Toggle({ pressed, onChange, children }: { pressed: boolean; onChange: (pressed: boolean) => void; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      onClick={() => onChange(!pressed)}
-      className={css(
-        { display: 'inline-flex', alignItems: 'center', gap: '2', minH: 'touch', px: '3', borderRadius: 'control', borderWidth: '2px', borderColor: 'transparent', bg: 'surface', color: 'ink', fontSize: 'sm', fontWeight: 'medium', cursor: 'pointer', _hover: { borderColor: 'outline' }, ...focusRing },
-        pressed && { color: 'ink', borderColor: 'ink' }
-      )}
-    >
-      <span aria-hidden className={css({ w: '4', h: '4', borderRadius: '5px', borderWidth: '2px', borderColor: 'outline' }, pressed && { bg: 'go', borderColor: 'body' })} />
-      {children}
-    </button>
-  )
-}
-
 export { Key } from '../cases/ui'
-
-export function LiveClock({ since, className }: { since: number; className?: string }) {
-  const [now, setNow] = useState(() => performance.now())
-  useEffect(() => {
-    let frame = 0
-    const tick = () => {
-      setNow(performance.now())
-      frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [since])
-  return <span className={cx(numberClass, className)}>{seconds(Math.max(0, now - since))}</span>
-}
 
 export type StripStat = { label: string; value: ReactNode }
 

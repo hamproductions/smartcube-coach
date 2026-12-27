@@ -72,7 +72,7 @@ const FAMILY_ADVICE: Record<Family, { look: string; lookTrainer: string; turns: 
   F2L: {
     look: 'While you insert one pair, find the next. Pair tracking drills exactly that: follow a pair through turns without stopping.',
     lookTrainer: 'pair-tracking',
-    turns: 'Drill the F2L cases you solve long until the short insert is automatic. F2L on the cube times each case and shows the reference.',
+    turns: 'Drill the F2L cases you solve long until the short insert is automatic. The F2L cases on Train time each one and show the algorithm when you ask for it.',
     turnsTrainer: 'f2l-cube'
   },
   OLL: {

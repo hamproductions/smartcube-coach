@@ -3,7 +3,7 @@ import { Alg } from 'cubing/alg'
 import { puzzles } from 'cubing/puzzles'
 import { cmllCases, collCases, eollCases, toAlgorithmRecord } from '../../../domain/algorithmCatalogue'
 import { defaultAlgorithms } from '../../../domain/training'
-import { caseDisplay, faceTurns, goalFor, matchesCase, patternMeetsGoal, reachesGoal, solverMove } from './caseState'
+import { caseDisplay, faceTurns, goalFor, patternMeetsGoal, reachesGoal, solverMove, toHoldFrame } from './caseState'
 import { cubedexRecords } from './catalogue'
 
 const catalogue = [
@@ -43,13 +43,21 @@ describe('case state', () => {
     expect(reachesGoal(puzzle, sune, "R U R' U".split(' '))).toBe(false)
   })
 
-  it('recognises a case set up from solved at any final U turn', async () => {
+  it('accepts what a set is there to solve, whatever it leaves of the rest', async () => {
     const puzzle = await puzzles['3x3x3'].kpuzzle()
-    const tPerm = defaultAlgorithms.find((record) => record.name === 'T Perm')!
-    const setup = faceTurns(tPerm.setup)
-    expect(matchesCase(puzzle, tPerm, setup)).toBe(true)
-    expect(matchesCase(puzzle, tPerm, [...setup, 'U'])).toBe(true)
-    expect(matchesCase(puzzle, tPerm, setup.slice(0, -1))).toBe(false)
+    const coll = catalogue.find((record) => record.set === 'COLL')!
+    const { replay } = caseDisplay(puzzle, coll)
+    const edgesSwapped = "R U' R U R U R U' R' U' R2".split(' ')
+    expect(reachesGoal(puzzle, coll, [...replay, ...edgesSwapped])).toBe(true)
+    expect(reachesGoal(puzzle, coll, [...replay, ...faceTurns("R U R' U' R' F R2 U' R' U' R U R' F'")])).toBe(false)
+    const cmll = catalogue.find((record) => record.set === 'CMLL')!
+    expect(reachesGoal(puzzle, cmll, [...caseDisplay(puzzle, cmll).replay, 'R', "L'"])).toBe(true)
+    expect(reachesGoal(puzzle, cmll, [...caseDisplay(puzzle, cmll).replay, 'R'])).toBe(false)
+  })
+
+  it('reads the tracked cube in the hold the solver uses', async () => {
+    const puzzle = await puzzles['3x3x3'].kpuzzle()
+    expect(toHoldFrame(puzzle, puzzle.defaultPattern().applyAlg('R'), 'z2').isIdentical(puzzle.defaultPattern().applyAlg('L'))).toBe(true)
   })
 
   it('reads cube moves in the solver frame for a yellow-top hold', () => {

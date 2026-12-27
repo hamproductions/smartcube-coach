@@ -4,7 +4,7 @@ import { Cube3D } from '../solve/Cube3D'
 import { Button } from '../ui/Button'
 import { viewRotationForHold } from '../../domain/cubeHold'
 import { defaultPreferences, readPreferences } from '../../storage/preferences'
-import { generateScramble } from '../../domain/scramble'
+import { generateScramble, isSolvedPattern } from '../../domain/scramble'
 import {
   loadOrDeriveChecklist,
   persistChecklist,
@@ -15,11 +15,13 @@ import {
 } from '../../domain/ao1k/notimerChecklist'
 import { NoTimeChecklist } from './NoTimeChecklist'
 import { useOptionalCubeConnection } from '../../device/CubeConnection'
-import { CubeScramble, type CubeScrambleState } from '../train/CubeScramble'
+import { useScreenCube } from '../../device/screenCube'
 import { Stage, algorithm, big, cubeBox, row, say } from '../train/Stage'
 import { useAnyTurn, useFullTurn } from '../../device/cubeRemote'
 import { Cue, SkipHint } from '../ui/CubeCue'
-import { useLiveCube } from '../coach/useLiveCube'
+
+/** A solve on the cube on the screen, moved by the one in the hands. */
+type OnCube = 'scrambled' | 'solved'
 
 export type NotimerPracticeProps = {
   store: NotimerChecklistStore
@@ -45,8 +47,11 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
   const [isLoaded, setIsLoaded] = useState(false)
   const [rotation, setRotation] = useState(viewRotationForHold(defaultPreferences.diagramTopColor, defaultPreferences.diagramFrontColor))
   const connected = Boolean(useOptionalCubeConnection()?.handle)
-  const [onCube, setOnCube] = useState<CubeScrambleState>('scrambling')
-  const live = useLiveCube(connected)
+  const [onCube, setOnCube] = useState<OnCube>('scrambled')
+  const screen = useScreenCube(({ pattern }) => { void isSolvedPattern(pattern).then((solved) => { if (solved) setOnCube('solved') }).catch(() => undefined) })
+  const { put } = screen
+  const scramble = solve?.scramble
+  useEffect(() => { if (scramble) void put(scramble) }, [scramble, solve?.id, put])
 
   useEffect(() => {
     void readPreferences().then((prefs) => setRotation(viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor))).catch(() => undefined)
@@ -86,7 +91,7 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
     setSolve(nextSolve)
     setModifier(nextSolve.solveModifier)
     setChecklist(items)
-    setOnCube('scrambling')
+    setOnCube('scrambled')
   }, [solve, store])
   useAnyTurn(connected && onCube === 'solved', () => void goToNext())
   useFullTurn(connected && onCube !== 'solved', () => void goToNext(), `${solve?.id}-${onCube}`)
@@ -111,7 +116,7 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
     setSolve(previous)
     setModifier(previous.solveModifier)
     setChecklist(items)
-    setOnCube('scrambling')
+    setOnCube('scrambled')
   }
 
   const updateModifier = async (next: NotimerSolveModifier) => {
@@ -127,10 +132,10 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
   const done = connected && onCube === 'solved'
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
-      <Stage label="Solve" tone={done ? 'right' : connected && onCube === 'scrambled' ? 'turn' : 'calm'} cube={<div className={cubeBox}><Cube3D setupAlg={connected ? live : solve.scramble} viewRotation={rotation} /></div>}>
+      <Stage label="Solve" tone={done ? 'right' : connected ? 'turn' : 'calm'} cube={<div className={cubeBox}><Cube3D setupAlg={connected ? screen.alg : solve.scramble} viewRotation={rotation} /></div>}>
         <span className={css({ fontSize: 'md', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>Solve {solve.sequence + 1}</span>
         <h2 className={big}>{done ? 'Now check your list.' : 'Solve it slowly.'}</h2>
-        {connected ? <CubeScramble key={solve.id} target={solve.scramble} onState={setOnCube} /> : <p aria-label="Scramble" className={algorithm}>{solve.scramble}</p>}
+        {!connected && <p aria-label="Scramble" className={algorithm}>{solve.scramble}</p>}
         <p className={say}>There is no timer. Go through the list before you start and after you finish.</p>
         <div role="group" aria-label="Result" className={css({ display: 'inline-flex', gap: '3px', p: '4px', bg: 'body', borderRadius: 'sticker' })}>
           {(['OK', '+2', 'DNF'] as const).map((option) => (

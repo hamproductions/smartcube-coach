@@ -9,7 +9,6 @@ import { useCoachRun } from '../../coaching/run/useCoachRun'
 import { loadCoachData } from '../../coaching/useCoachData'
 import { setCurrentKind } from '../../device/currentKind'
 import { canSpeak, say, useVoice } from '../../coaching/voice'
-import { trackedPattern, useCubeConnection } from '../../device/CubeConnection'
 import type { AlgorithmRecord } from '../../domain/models'
 import { repositories } from '../../storage/database'
 import { Cube3D } from '../solve/Cube3D'
@@ -17,11 +16,9 @@ import { useHoldRotation, usePuzzle } from '../train/cases/hooks'
 import { CaseWork } from './CaseWork'
 import { CubeCheck } from './CubeCheck'
 import { LiveSolve } from './LiveSolve'
-import { MoveLine } from './MoveLine'
 import { SessionEnd } from './SessionEnd'
 import { command, work } from './stage'
 import { TurnTrace } from './TurnTrace'
-import { useLiveCube } from './useLiveCube'
 
 type Loaded = { run: SavedRun; data: CoachData; records: Map<string, AlgorithmRecord> }
 
@@ -65,14 +62,9 @@ function Running({ run, data, records }: Loaded) {
   const rotation = useHoldRotation()
   const { engine, state, error } = useCoachRun(run, puzzle, rotation, records, data)
   const [voice, toggleVoice] = useVoice()
-  const connected = Boolean(useCubeConnection().handle)
-  const alg = useLiveCube(connected)
   const block = run.plan.blocks[state.blockIndex]
   const last = state.last
 
-  useEffect(() => {
-    if (connected && !trackedPattern()) engine?.restartRep()
-  }, [connected, engine])
   useEffect(() => {
     if (voice && last) say(`${last.headline} ${last.cue}`)
   }, [voice, last])
@@ -88,9 +80,9 @@ function Running({ run, data, records }: Loaded) {
       <div className={css({ flex: '1', display: 'grid', gridTemplateColumns: { base: '1fr', lg: 'minmax(20rem, 2fr) minmax(0, 3.4fr)' }, gridTemplateRows: { base: 'auto 1fr', lg: '1fr' }, minH: '0' })}>
         <CoachWords block={block} state={state} />
         <section aria-label="Your turn" className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: { base: '4', lg: '6' }, px: { base: '4', lg: '10' }, py: { base: '5', lg: '6' }, minW: '0', overflowY: { lg: 'auto' }, transition: 'background 160ms' }, mine ? { bg: 'cube.d', color: 'body' } : {})}>
-          <CubeCheck />
+          <CubeCheck isReal={block?.kind === 'solves'} />
           <Work block={block} state={state} data={data} ready={Boolean(engine)} />
-          <div className={css({ w: { base: 'min(62vw, 34dvh)', lg: 'min(42dvh, 420px)' }, aspectRatio: '1', flexShrink: '0' })}><Cube3D setupAlg={alg} viewRotation={rotation} /></div>
+          {block?.kind !== 'solves' && <div className={css({ w: { base: 'min(76vw, 40dvh)', lg: 'min(50dvh, 480px)' }, aspectRatio: '1', flexShrink: '0' })}><Cube3D setupAlg={[rotation, state.cube].filter(Boolean).join(' ')} /></div>}
         </section>
       </div>
     </div>
@@ -172,13 +164,6 @@ function Work({ block, state, data, ready }: { block: Block | undefined; state: 
   return (
     <div className={work}>
       {block.kind === 'cases' && state.record && <CaseWork block={block} rep={state.rep} record={state.record} data={data} waiting={state.phase === 'ready'} />}
-      {state.phase === 'setup' && state.setup && (
-        <>
-          <p className={css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'medium' })}>{block.kind === 'skill' ? 'Mix the cube' : block.kind === 'look' ? 'Set up the next one. Watch it appear.' : 'Set it up'}</p>
-          <MoveLine label="Setup turns" {...state.setup} />
-        </>
-      )}
-      {state.phase === 'routing' && <p role="status" className={css({ fontSize: 'lg', fontWeight: 'medium' })}>Next one.</p>}
       {state.phase === 'ready' && <p data-testid="coach-go" className={command}>{go}</p>}
       {state.phase === 'turning' && <p className={command}>{during}</p>}
     </div>

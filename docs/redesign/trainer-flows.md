@@ -4,24 +4,28 @@ Every trainer is one screen with one job. The person using it is holding a cube 
 
 ## Rules every trainer follows
 
-1. **Nothing starts on its own.** After a scramble or setup is in place the clock reads 0.00 and waits. It starts on the first turn of the cube (or Space without a cube). Recognition time is still measured from the moment the position is ready, and reported in the verdict, never as a running clock.
-2. **A connected smart cube is always used.** Setups are routed from wherever the cube is now, never "turn this onto a solved cube". Answers that can be checked by state are turned on the cube. Tapping and typing are the fallback when no cube is connected.
-3. **Training is one place.** Every trainer page shows the trainer list grouped by stage beside it, so moving between trainers never goes back through the hub. Solve results and coaching link straight into the trainer for that step.
+1. **The cube in the hands is a remote control.** The position is on the screen at once, and every turn of the real cube moves the cube on the screen. What the real cube looks like never matters: no setup turns, no scramble to make, no reset, no check. Only real solves (Solve, and the last block of a coach session) use the real cube's own position.
+2. **Nothing starts on its own.** The clock reads 0.00 and starts on the first turn (or Space without a cube). The time spent looking is measured from the moment the position is shown and never runs as a clock.
+3. **Training is one page.** Train opens on a case. Everything else is behind "More".
 
 ## The cube as a remote
 
-With a cube connected nobody has to put it down. Code: `src/device/cubeRemote.ts`. These turns mean the same thing everywhere:
+With a cube connected nobody has to put it down. Code: `src/device/cubeRemote.ts`, `src/device/screenCube.ts`, `src/components/train/remote/`. These turns mean the same thing everywhere:
 
 | Turn | Means |
 |---|---|
-| Any side, after a short stillness | Start, or go to the next one. The stillness (450 ms) keeps the last turns of one attempt from starting the next |
-| One side four times the same way | Skip this one, or give up on it |
+| Any turn | Moves the cube on the screen. Turning back undoes it |
+| One side four times the same way | Next one. The case counts as missed only when more than that was turned |
+| One side four times back (Train) | The same case again, or the one before when nothing was turned yet |
+| Any side, after a short stillness | On a verdict: go on |
 | One side eight times the same way | Drop a real solve and get a new scramble. Eight, because the top layer does get spun while looking |
 | The sides a piece sits on | "It is there" (piece and pair tracking) |
 | The side with that centre colour | That colour (hidden colours) |
-| The side shown next to an answer | That answer (recognise, edge orientation) |
+| The side shown next to an answer | That answer (name the case, edge orientation) |
 
-Turns are read in the solver's own hold, except hidden colours, which goes by centre colour. Pacing starts with the first turn and ends four seconds after the last. Picking what to practise (set, cases, targets, goal) is still done on screen, once, and remembered. So are ticking the checklist, marking +2 or DNF, and telling the app a mismatched cube is solved. The letter version of Memo is typed; "Solve it blind" is the version on the cube.
+Turns that follow the last one within 400 ms still belong to what was just finished, so aligning the top layer never touches the next case.
+
+Turns are read in the solver's own hold, except hidden colours, which goes by centre colour. Pacing starts with the first turn and ends four seconds after the last. Picking what to practise (set, cases, targets, goal) is still done on screen, once, and remembered. So are ticking the checklist and marking +2 or DNF. The letter version of Memo is typed; "Solve it blind" is the version on the cube.
 
 ## Shared shape
 
@@ -41,13 +45,13 @@ Keyboard: Space or Enter = primary action (start, submit, next). Number keys 1 t
 `#/coach` holds the daily session. The app opens on it until a cube has been used on the device, and on Solve after that. It decides what to practise, so the solver decides nothing. Code: `src/coaching/`, `src/components/coach/`.
 
 1. **Home** shows today's session and one button, "Connect and start". With a cube already connected the first turn starts it. A session left unfinished today is offered first.
-2. **Session** (`#/coach/session`) runs from turns alone: setup turns, "go", verdict, next. No key, no tap, no clock during drills. Four turns of one side skip a rep.
-   - *Habit reps*: twelve mixing turns from wherever the cube is, then the cross, or the cross and one to four pairs. Clean means no stop, judged against the pace being turned.
-   - *Case reps*: the case is set up from the position the last rep ended in, so setups stay short. The first two reps show the case and the solver's own algorithm, later ones do not.
+2. **Session** (`#/coach/session`) runs from turns alone on the cube on the screen: "go", verdict, next. No key, no tap, no clock during drills. Four turns of one side skip a rep.
+   - *Habit reps*: a mixed cube on the screen, then the cross, or the cross and one to four pairs. Clean means no stop, judged against the pace being turned.
+   - *Case reps*: the case is there at once. The first two reps show the case and the solver's own algorithm, later ones do not.
    - A case is drilled for what is wrong with it: in one piece, quicker than the solver's own usual (`form.ts`, never beyond 1.15 times their best algorithm), or the short way for a pair that has a known short answer.
-   - From the third rep the solution is hidden and shows itself after five still seconds. A turn of the top layer right after a case belongs to that case, not to the next setup.
+   - From the third rep the solution is hidden and shows itself after five still seconds. A turn of the top layer right after a case belongs to that case, not to the next one.
    - *Spot it and go*: the cases that take longest to recognise, one each, without a name. Only the start counts: in time, and without turning the top layer to check.
-   - *Real solves*: the normal capture path, one rule to follow, one verdict each.
+   - *Real solves*: the normal capture path on the real cube, one rule to follow, one verdict each. The only part that needs a scramble turned.
 3. **Verdict** is one sentence on what happened and one on what to do next, plus a line that is whole when the turning never stopped and breaks where it did. Times are never the message.
 4. **End** says what moved, what still breaks, and what comes next time.
 5. **Solve** has its own coach, see below.
@@ -79,33 +83,45 @@ Above the scramble stands one switch: Normal, Slow, One-handed. It takes one tap
 
 When two solves in a row look one-handed, the place of the tip asks: keep them apart, or no. It names the whole unbroken run, because nobody answers with both hands on the cube. One tap moves them and sets the switch, unless the answer comes hours later. When both hands are back on the cube, it asks to go back. On Stats the same question comes once for solves of the past. A no counts for these solves on every page and every device (`solve.kind.no`), and it is quiet for the rest of the sitting. A forgotten Slow is not asked about, because slow solves can mostly not be told from normal ones. In the breakdown of a solve its kind can be changed by hand.
 
-## Hub
+## Train (`#/train`)
 
-Train opens on a hub grouped by solve stage, because a cuber decides what to work on by stage ("my F2L is slow"), not by trainer mechanics. Each card is one trainer: name, one line on what you do, and whether it needs the smart cube. Stats links a weakness straight to the trainer that works on it.
+One case, big, on black, as clean as Cubedex and f2l-trainer (`docs/research/trainer-remote-2026-12-28.md`). Code: `src/components/train/remote/`.
 
-| Stage | Trainer | id |
+1. **Open it**: a case of the last set is on the screen. The first turn starts the clock.
+2. **Turn**: the cube on the screen follows, wide turns, slices and rotations included, because turns are compared with the algorithm by position. Any algorithm counts that does what the set is there for (`goalFor`).
+3. **Solved**: the time in green, and the next case is there at once. Under the time stands "Last" with the picture and name of the case just done and the times before.
+4. **The case on the screen has no name.** Its algorithm is shown only with "Algorithm" on; then the next turn is marked, and up to five turns back are shown after a wrong one.
+5. **Pick**: the button at the top opens the cases of a set as pictures. Tapping some picks only those. Group, learned or not, and order are behind "Filter". Nothing picked means all of them.
+6. **How the cube is held** is worked out from the turns: until one case has shown it, a case counts from any side. After that the right algorithm from the wrong side stays unsolved, as it would on a real cube; the second time from the same side the app takes it as the new hold. Thirty seconds of rest forget the hold.
+7. Without a cube the clock is tapped, or Space; arrows for next and again, H for the algorithm.
+
+On a phone the bar with settings, battery and "Reset cube" is gone while a case is on the screen.
+
+### More (`#/train/more`)
+
+| Trainer | id | Group |
 |---|---|---|
-| Cross | Cross to pairs | `cross-goal` |
-| Cross | Plan the cross | `cross-plan` |
-| F2L | F2L on the cube | `f2l-cube` |
-| F2L | Free pair | `free-pair` |
-| Last layer | Algorithm cases | `cases` |
-| Last layer | Time attack | `time-attack` |
-| Look-ahead | Pair tracking | `pair-tracking` |
-| Look-ahead | Piece tracking | `piece-tracking` |
-| Look-ahead | Edge orientation | `edge-orientation` |
-| Look-ahead | Hidden colours | `hidden-colours` |
-| Turning | Turn pacer | `pacer` |
-| Turning | Solve checklist | `checklist` |
-| Blindfold | Memo | `blindfold` |
+| Your plan | `plan` | With the cube |
+| Cross to pairs | `cross-goal` | With the cube |
+| Plan the cross | `cross-plan` | With the cube |
+| Free pair | `free-pair` | With the cube |
+| Time attack | `time-attack` | With the cube |
+| Turn pacer | `pacer` | With the cube |
+| Pair tracking, Piece tracking | `pair-tracking`, `piece-tracking` | Looking and memory |
+| Edge orientation, Hidden colours | `edge-orientation`, `hidden-colours` | Looking and memory |
+| Solve checklist | `checklist` | Looking and memory |
+| Memo | `blindfold` | Looking and memory |
+| Name the case | `name-the-case` | Looking and memory |
+| Edit cases and their history | `case-list` | Your cases |
+
+`cases` and `f2l-cube` still work as addresses and open Train.
 
 ## Plan (`#/train/plan`)
 
 The plan is not a trainer. It is the owner's drill list (`src/coaching/plan.ts`, built from the solve analysis in `docs/coaching/`), grouped by weakness. Each drill says what is wrong, what to do and when a rep counts, and has one button that opens its trainer already configured:
 
-- Algorithm cases: set and mode are written to the trainer's remembered settings, the case list is handed over for one visit (`src/coaching/handoff.ts`) and the session starts at once.
+- Cases of any set: the set is written to Train's remembered choice and the case list is handed over for one visit (`src/coaching/handoff.ts`). Naming drills open "Name the case" the same way.
 - Time attack: the queue is replaced with the drill's cases; saved targets are kept.
-- F2L on the cube: the case selection and "Slow first" are written to the trainer's remembered choices.
 - Cross to pairs: the goal is handed over for one visit.
 
 Progress is never typed in. The page counts today's attempts for the drill's trainer family and cases from the attempts store (`recordedAt`, stamped when an attempt is saved) and marks each case solved clean today.
@@ -114,20 +130,14 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 
 ### Cross to pairs (`cross-goal`)
 - Setup: goal (Cross, Cross + 1, + 2, + 3, Full F2L) and cross colour (Any or one colour).
-- Prompt: a real random-state scramble, shown as text and tracked move by move on the cube from wherever the cube currently is. The scramble is generated, never "turn it however you like".
-- Answer: inspect, then solve on the cube until the goal is reached. The clock starts on the first turn after the scramble verifies and stops the moment the goal state is reached.
+- Prompt: a real random-state scramble, already on the cube on the screen.
+- Answer: inspect, then solve on the cube until the goal is reached. The clock starts on the first turn and stops the moment the goal state is reached.
 - Verdict: time, turns, and the shortest cross from that scramble for comparison.
 - Next: the next scramble appears immediately.
 
 ### Plan the cross (`cross-plan`)
-- With a smart cube: turn the scramble (routed from where the cube is). Inspection is yours: look, plan, then turn the whole cross on the cube without stopping. The clock starts on the first turn and stops when the cross is solved. Verdict: your cross turns against the shortest, the pause count while turning (a planned cross has none), inspection time used, and the shortest cross played on the cube.
+- With a smart cube: the scrambled cube is on the screen. Inspection is yours: look, plan, then turn the whole cross on the cube without stopping. The clock starts on the first turn and stops when the cross is solved. Verdict: your cross turns against the shortest, the pause count while turning (a planned cross has none), inspection time used, and the shortest cross played on the cube.
 - Without a cube: the scrambled cube on screen; type the plan or tap it on the move pad. Verdict: solved or not, your move count against the optimal, the optimal cross played.
-
-### F2L on the cube (`f2l-cube`)
-- Setup: case selection from the F2L set, ordering (smart, random, slow first, failed first).
-- Prompt: the setup moves to reach the case from wherever the cube is now, tracked live; then the case on screen.
-- Answer: solve the pair on the cube; completion is detected from cube state.
-- Verdict: recognition and execution time, with the reference algorithm. Hints come in steps if requested.
 
 ### Free pair (`free-pair`)
 - Setup: normal or 2gen.
@@ -135,15 +145,17 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 - Answer: tap one of the finish options (1 to 9 on the keyboard).
 - Verdict: free or not, and when wrong, the finish that works played on the cube.
 
-### Algorithm cases (`cases`)
-- Setup: set (OLL, PLL, COLL, …), subset, learning state. Case grid to pick a custom selection.
-- Prompt: the case on the cube or diagram.
-- Answer: on the smart cube the setup is routed from the cube's current state and the case is verified by state; without a cube, Space when recognised, Space again when executed.
-- Verdict: recognition and execution time, success, and the case's running average. Learn mode shows the algorithm up front; Review lists per-case stats.
+### Name the case (`name-the-case`)
+- Setup: set, subset, learning state, once.
+- Prompt: the front and right stickers of the last layer only.
+- Answer: turn the side shown next to a name, tap it, or press 1 to 4.
+
+### Edit cases (`case-list`)
+- Per case: tries, success and times. Mark a whole group as new, learning or learned. Add a case.
 
 ### Time attack (`time-attack`)
 - Setup: the selected cases and a target per case.
-- Answer: run through the queue; each case is done or given up.
+- Answer: run through the queue on the cube on the screen; each case is done or given up.
 - Verdict: targets met, and the misses listed for the next run.
 
 ### Hidden colours
@@ -160,10 +172,10 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 - Metronome at a chosen turns per second; the beat is always visible and is audible only when sound is switched on. With the smart cube connected it reports the actual rate and the share of turns on the beat.
 
 ### Solve checklist (`checklist`)
-- Pre-solve and post-solve notes per solve, with the scramble to solve. Solved on the cube, any turn brings the next scramble.
+- Pre-solve and post-solve notes per solve, with the scramble to solve. The scrambled cube is on the screen; once it is solved, any turn brings the next.
 
 ### Memo (`blindfold`)
-- With a cube, "Solve it blind": scramble, memorise from the cube in hand (clock running), eyes closed, solve. The first turn ends the memo time and the cube says when it is solved.
+- With a cube, "Solve it blind": memorise the cube on the screen, seen from both sides (clock running), eyes closed, solve with the one in your hands. The first turn ends the memo time and the cube says when it is solved.
 - "Type the memo", and the only version without a cube:
 - Prompt: the scramble and the cube.
 - Answer: edge memo and corner memo as letter pairs, parity, flips and twists.

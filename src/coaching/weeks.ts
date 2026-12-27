@@ -29,8 +29,8 @@ const HABITS: Record<Habit, { does: string; other: { trainer: string; name: stri
   cross: { does: 'stop in the cross', other: { trainer: 'cross-plan', name: 'Plan the cross' } },
   first: { does: 'stop after the cross', other: { trainer: 'cross-goal', name: 'Cross to pairs' } },
   pairs: { does: 'wait between pairs', other: { trainer: 'pacer', name: 'Turn pacer' } },
-  inside: { does: 'stop inside a pair', other: { trainer: 'f2l-cube', name: 'F2L on the cube' } },
-  look: { does: 'wait before the last layer', other: { trainer: 'cases', name: 'Algorithm cases' } }
+  inside: { does: 'stop inside a pair', other: { trainer: 'f2l-cube', name: 'F2L cases' } },
+  look: { does: 'wait before the last layer', other: { trainer: 'cases', name: 'Last-layer cases' } }
 }
 
 /** For each habit: when the other exercise was opened, one entry each time, and what came of it. */

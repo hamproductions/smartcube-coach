@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
+import type { ArtStyle } from '../../domain/caseArt'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 export type CubeColours = Record<'U' | 'D' | 'F' | 'B' | 'R' | 'L', string>
@@ -16,6 +17,8 @@ export const DEFAULT_CUBE_COLOURS: CubeColours = {
 type Axis = 'x' | 'y' | 'z'
 type Turn = { axis: Axis; layers: number[]; quarter: number }
 type QueuedTurn = Turn & { batch: number }
+/** Leaves only the stickers a case is told apart by: the others turn grey. `top` is the side of the finished cube that is on top. */
+export type StickerMask = { style: ArtStyle; top: keyof CubeColours }
 type Cubie = { mesh: THREE.Group; home: THREE.Vector3; stickers: Array<{ mesh: THREE.Mesh; face: keyof CubeColours }> }
 type Animation = { turn: QueuedTurn; pivot: THREE.Group; cubies: Cubie[]; start: number; duration: number }
 
@@ -88,6 +91,19 @@ export function pieceHome(name: string) {
   return home
 }
 
+const GREY = 0x4b505a
+
+function isGrey(home: THREE.Vector3, face: keyof CubeColours, { style, top }: StickerMask) {
+  const [axis, side] = PIECE_AXES[top]
+  const sides = Math.abs(home.x) + Math.abs(home.y) + Math.abs(home.z)
+  if (home[axis] !== side || sides === 1 || style === 'full' || style.startsWith('last-six')) return false
+  const isCorner = sides === 3
+  if (style === 'pair') return true
+  if (style === 'corners') return !isCorner && face !== top
+  if (style === 'pair-edges' && isCorner) return true
+  return face !== top
+}
+
 export class CubeRenderer {
   readonly canvas: HTMLCanvasElement
   private readonly renderer: THREE.WebGLRenderer
@@ -105,6 +121,10 @@ export class CubeRenderer {
   private orientationTarget: THREE.Quaternion | null = null
   private readonly materials: Record<keyof CubeColours, THREE.MeshStandardMaterial>
   private readonly dimmed: Record<keyof CubeColours, THREE.MeshStandardMaterial>
+  private readonly grey = new THREE.MeshStandardMaterial({ color: GREY, roughness: 0.6, metalness: 0 })
+  private lit: THREE.Vector3[] = []
+  private masked: StickerMask | null = null
+  private longitude = 32
   private readonly geometries: THREE.BufferGeometry[] = []
 
   constructor(colours: CubeColours = DEFAULT_CUBE_COLOURS) {
@@ -177,10 +197,27 @@ export class CubeRenderer {
   }
 
   highlight(pieces: string[] | null) {
-    const homes = pieces?.map(pieceHome).filter((home): home is THREE.Vector3 => home !== undefined) ?? []
+    this.lit = pieces?.map(pieceHome).filter((home): home is THREE.Vector3 => home !== undefined) ?? []
+    this.paint()
+  }
+
+  mask(mask: StickerMask | null) {
+    this.masked = mask
+    this.paint()
+  }
+
+  /** From which side the front is seen. */
+  lookFrom(side: 'left' | 'right') {
+    this.longitude = side === 'left' ? -32 : 32
+    this.frameCamera()
+  }
+
+  private paint() {
     for (const cubie of this.cubies) {
-      const lit = homes.length === 0 || homes.some((home) => home.equals(cubie.home))
-      for (const sticker of cubie.stickers) sticker.mesh.material = lit ? this.materials[sticker.face] : this.dimmed[sticker.face]
+      const lit = this.lit.length === 0 || this.lit.some((home) => home.equals(cubie.home))
+      for (const sticker of cubie.stickers) {
+        sticker.mesh.material = this.masked && isGrey(cubie.home, sticker.face, this.masked) ? this.grey : lit ? this.materials[sticker.face] : this.dimmed[sticker.face]
+      }
     }
     this.dirty = true
   }
@@ -196,7 +233,7 @@ export class CubeRenderer {
     const vertical = THREE.MathUtils.degToRad(this.camera.fov)
     const horizontal = 2 * Math.atan(Math.tan(vertical / 2) * this.camera.aspect)
     const distance = (Math.sqrt(3) * 1.5 * 1.08) / Math.sin(Math.min(vertical, horizontal) / 2)
-    this.camera.position.setFromSpherical(new THREE.Spherical(distance, THREE.MathUtils.degToRad(58), THREE.MathUtils.degToRad(32)))
+    this.camera.position.setFromSpherical(new THREE.Spherical(distance, THREE.MathUtils.degToRad(58), THREE.MathUtils.degToRad(this.longitude)))
     this.camera.lookAt(0, 0, 0)
     this.camera.updateProjectionMatrix()
     this.dirty = true
@@ -248,6 +285,7 @@ export class CubeRenderer {
     cancelAnimationFrame(this.frame)
     for (const geometry of this.geometries) geometry.dispose()
     for (const material of [...Object.values(this.materials), ...Object.values(this.dimmed)]) material.dispose()
+    this.grey.dispose()
     this.scene.environment?.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss()

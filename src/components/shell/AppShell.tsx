@@ -69,18 +69,21 @@ function InstallKey({ way, label, className, children }: { way: InstallWay; labe
 /**
  * `focused` is a running session: on a phone the page bar gives its room to the cube, and Stop
  * leads out. `deep` is a page with its own row of links, so the row of coaching pages steps aside.
+ * With `caseOnScreen`, and in a trainer once a cube is connected, everything about the app itself
+ * steps aside and the room goes to the cube.
  */
-export function AppShell({ active, focused, deep, children }: { active: Section; focused?: boolean; deep?: boolean; children: ReactNode }) {
+export function AppShell({ active, focused, deep, caseOnScreen, children }: { active: Section; focused?: boolean; deep?: boolean; caseOnScreen?: boolean; children: ReactNode }) {
   const [look, setLook] = useLook()
   const way = useSyncExternalStore(subscribeInstall, installWay)
   const cubeOn = useCubeOn()
+  const bare = caseOnScreen || (deep && cubeOn)
   useLayoutEffect(() => { paintFace(active) }, [active])
   const other = look === 'dark' ? 'light' : 'dark'
   const part = partOf(active)
   return (
     <div className={css({ h: '100dvh', display: 'flex', flexDirection: { base: 'column', md: 'row' }, bg: 'surface', color: 'ink', _print: { display: 'block', h: 'auto', bg: 'white' } })}>
       <a href="#main" onClick={(event) => { event.preventDefault(); document.getElementById('main')?.focus() }} className={css({ position: 'absolute', zIndex: '60', top: '2', left: '2', px: '4', py: '3', borderRadius: 'control', bg: 'cube.u', color: 'body', fontWeight: 'bold', transform: 'translateY(-200%)', _focus: { transform: 'none' } })}>Skip to the page</a>
-      <header className={css({ display: { base: 'flex', md: 'none' }, flexShrink: '0', alignItems: 'center', justifyContent: 'space-between', gap: '3', bg: 'body', px: '3', py: '1.5', pt: 'calc(env(safe-area-inset-top, 0px) + 6px)', _print: { display: 'none' } })}>
+      <header className={css({ display: { base: bare ? 'none' : 'flex', md: 'none' }, flexShrink: '0', alignItems: 'center', justifyContent: 'space-between', gap: '3', bg: 'body', px: '3', py: '1.5', pt: 'calc(env(safe-area-inset-top, 0px) + 6px)', _print: { display: 'none' } })}>
         <div className={css({ display: 'flex' })}>
           <a href={routeHref({ section: 'settings' })} aria-label="Settings" aria-current={active === 'settings' ? 'page' : undefined} className={iconKey}><Icon d={IC.train} size={20} /></a>
           <button type="button" onClick={() => setLook(other)} aria-label={`Use ${other} colours`} className={iconKey}><Icon d={look === 'dark' ? IC.sun : IC.moon} size={20} /></button>
@@ -90,7 +93,7 @@ export function AppShell({ active, focused, deep, children }: { active: Section;
       </header>
 
       {part?.pages && !focused && !deep && (
-        <nav aria-label="Coaching pages" className={css({ display: { base: 'grid', md: 'none' }, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '1', flexShrink: '0', bg: 'body', px: '1.5', pb: '1.5', _print: { display: 'none' } })}>
+        <nav aria-label="Coaching pages" className={css({ display: { base: 'grid', md: 'none' }, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '1', flexShrink: '0', bg: 'body', px: '1.5', pb: '1.5', pt: bare ? 'calc(env(safe-area-inset-top, 0px) + 6px)' : '0', _print: { display: 'none' } })}>
           {[{ ...part, label: 'Today' }, ...part.pages].map((page) => <Key key={page.section} page={page} active={active === page.section} small />)}
         </nav>
       )}
@@ -103,19 +106,19 @@ export function AppShell({ active, focused, deep, children }: { active: Section;
               {entry.pages?.map((page) => <Key key={page.section} page={page} active={active === page.section} small />)}
             </div>
           ))}
-          <Key page={SETTINGS} active={active === 'settings'} small />
+          {!bare && <Key page={SETTINGS} active={active === 'settings'} small />}
         </nav>
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '1.5' })}>
-          <InstallKey way={way} className={railButton}><Icon d={IC.install} size={16} />Install</InstallKey>
+          {!bare && <><InstallKey way={way} className={railButton}><Icon d={IC.install} size={16} />Install</InstallKey>
           <button type="button" onClick={() => setLook(other)} className={railButton}>
             <Icon d={look === 'dark' ? IC.sun : IC.moon} size={16} />
             {look === 'dark' ? 'Light' : 'Dark'}
-          </button>
-          <CubeStatus stacked />
+          </button></>}
+          <CubeStatus stacked bare={bare} />
         </div>
       </div>
 
-      <div className={css({ flex: '1', minW: '0', minH: '0', display: 'flex', flexDirection: 'column', _print: { display: 'block' } })}>
+      <div className={css({ flex: '1', minW: '0', minH: '0', display: 'flex', flexDirection: 'column', pt: { base: bare && !caseOnScreen ? 'env(safe-area-inset-top, 0px)' : '0', md: '0' }, _print: { display: 'block' } })}>
         <CubeNotice />
         <main id="main" tabIndex={-1} className={css({ position: 'relative', flex: '1', minH: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' }, _print: { overflow: 'visible', display: 'block' } })}>{children}</main>
       </div>

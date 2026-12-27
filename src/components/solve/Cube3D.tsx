@@ -4,12 +4,12 @@ import { holdPermutation } from '../../domain/cubeHold'
 import { remapMoveForPlayer } from '../../domain/cubedex/smartcubeParity'
 import { conjugateQuaternion, gyroDisplayQuaternion, gyroSensorQuaternion, holdQuaternion, type Quaternion } from '../../domain/gyro'
 import { useOptionalCubeConnection } from '../../device/CubeConnection'
-import type { CubeRenderer } from '../cube/CubeRenderer'
+import type { CubeRenderer, StickerMask } from '../cube/CubeRenderer'
 import { onCubeColoursChange, readCubeColours } from '../cube/cubeColours'
 
 const tokens = (alg: string) => alg.trim().split(/\s+/).filter(Boolean)
 
-export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, gyroResetKey, highlight, orientation }: { setupAlg?: string; viewRotation?: string; size?: number; gyro?: boolean; gyroResetKey?: number; highlight?: string[]; orientation?: Quaternion | null }) {
+export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, gyroResetKey, highlight, orientation, mask, from = 'right' }: { setupAlg?: string; viewRotation?: string; size?: number; gyro?: boolean; gyroResetKey?: number; highlight?: string[]; orientation?: Quaternion | null; mask?: StickerMask; from?: 'left' | 'right' }) {
   const host = useRef<HTMLDivElement | null>(null)
   const renderer = useRef<CubeRenderer | null>(null)
   const applied = useRef('')
@@ -23,6 +23,9 @@ export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, g
   const highlightKey = highlight?.join(' ') ?? ''
   const highlightRef = useRef(highlightKey)
   highlightRef.current = highlightKey
+
+  const seen = useRef({ mask, from })
+  seen.current = { mask, from }
 
   const sync = () => {
     const cube = renderer.current
@@ -68,6 +71,8 @@ export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, g
       applied.current = ''
       sync()
       cube.highlight(highlightRef.current ? highlightRef.current.split(' ') : null)
+      cube.mask(seen.current.mask ?? null)
+      cube.lookFrom(seen.current.from)
       applyColours()
       if (orientationRef.current) cube.setOrientation(orientationRef.current)
       cube.start()
@@ -85,6 +90,14 @@ export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, g
   useEffect(() => {
     renderer.current?.highlight(highlightKey ? highlightKey.split(' ') : null)
   }, [highlightKey])
+
+  useEffect(() => {
+    renderer.current?.mask(seen.current.mask ?? null)
+  }, [mask?.style, mask?.top])
+
+  useEffect(() => {
+    renderer.current?.lookFrom(from)
+  }, [from])
 
   const orientationRef = useRef(orientation)
   orientationRef.current = orientation

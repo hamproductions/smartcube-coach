@@ -1,4 +1,3 @@
-import { caseTitle } from '../../../domain/caseTitle'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import { caseStats } from '../../../domain/training'
 import {
@@ -33,11 +32,4 @@ export function requeueFailed<T>(queue: T[], index: number, entry: T): T[] {
   return [...queue.slice(0, index + 1), ...remaining]
 }
 
-export const SLOT_ORDER = ['FR', 'FL', 'BL', 'BR'] as const
-
 export const SLOT_LABEL: Record<string, string> = { FR: 'Front right', FL: 'Front left', BL: 'Back left', BR: 'Back right' }
-
-export const slotOf = (record: AlgorithmRecord) => (record.orientations[0] ?? '').toUpperCase()
-
-/** What to call the case being drilled. The cube on screen shows which one it is. */
-export const displayCaseName = (record: AlgorithmRecord) => caseTitle(record.name) || 'This case'

@@ -15,7 +15,7 @@ import { useOptionalCubeConnection } from '../../../device/CubeConnection'
 import { useCubeFreePair } from './useCubeFreePair'
 import { Cue, SkipHint } from '../../ui/CubeCue'
 import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
-import { Stage, algorithm, big, row, say } from '../Stage'
+import { Stage, big, row, say } from '../Stage'
 
 const MODES: FreePairMode[] = ['normal', '2gen']
 const MODE_LABEL: Record<FreePairMode, string> = { normal: 'Normal', '2gen': '2gen' }
@@ -53,7 +53,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
   const shown = prompt && answered ? (working[answer] ? answer : working.findIndex(Boolean)) : -1
   const base = prompt ? `z2 ${prompt.setup}` : 'z2'
   const played = prompt && shown >= 0 ? [...faceMoves(prompt.options[shown]), ...faceMoves(prompt.finishes[shown] ?? '')].join(' ') : ''
-  const setupAlg = playing && played ? `${base} ${played}` : base
+  const setupAlg = playing && played ? `${base} ${played}` : answered ? base : [base, ...onCube.turned].join(' ')
 
   useEffect(() => {
     if (!answered) return
@@ -111,7 +111,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
   })
 
   useAnyTurn(connected && answered, nextPosition)
-  useFullTurn(connected && !answered, nextPosition, `${round}-${onCube.phase}`)
+  useFullTurn(connected && !answered, nextPosition, round)
 
   const correct = results.filter((result) => result.success).length
   const success = answered && prompt ? working[answer] : false
@@ -127,7 +127,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
       {prompt ? (
         <Stage
           label="Position"
-          tone={answered ? (success ? 'right' : 'wrong') : connected && onCube.phase !== 'answer' ? 'calm' : 'turn'}
+          tone={answered ? (success ? 'right' : 'wrong') : 'turn'}
           cube={<CubeStage setupAlg={setupAlg} caption={answered && shown >= 0 ? `Playing ${prompt.options[shown]}, then ${prompt.finishes[shown]}` : 'White cross on the bottom, front right pair to finish'} />}
         >
             <header className={css({ display: 'grid', gap: '1.5' })}>
@@ -149,14 +149,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
 
             {connected && !answered && (
               <section aria-label="On your cube" aria-live="polite" className={css({ display: 'grid', gap: '2' })}>
-                {onCube.phase === 'routing' && <p className={say}>Working out the turns from your cube...</p>}
-                {onCube.phase === 'setup' && (
-                  <>
-                    <span className={say}>Hold white on the bottom, green in front, and set it up:</span>
-                    <p className={algorithm}>{onCube.route?.join(' ')}</p>
-                  </>
-                )}
-                {onCube.phase === 'answer' && <p className={say}>{onCube.offOptions ? 'That does not match any option. Turn it back and try one of the listed finishes.' : 'Now turn the finish you would use. The cube picks the option.'}</p>}
+                <p className={say}>{onCube.offOptions ? 'That does not match any option. Turn it back and try one of the listed finishes.' : 'Turn the finish you would use. The cube picks the option.'}</p>
               </section>
             )}
 

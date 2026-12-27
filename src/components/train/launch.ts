@@ -2,13 +2,21 @@ import { navigate } from '../../app/route'
 import { clearPlanHandoff, setPlanHandoff } from '../../coaching/handoff'
 import type { PlanPreset } from '../../coaching/plan'
 import { repositories } from '../../storage/database'
-import { writeChoice, writeIdList } from './f2l/remember'
+import type { CaseSet } from './cases/catalogue'
+import { CHOICE_KEY, FIRST_CHOICE, type Choice } from './remote/choice'
+
+async function openCases(patch: Partial<Choice>, ids: string[]) {
+  setPlanHandoff({ trainer: 'cases', caseIds: ids })
+  const stored = await repositories.settings.get(CHOICE_KEY)
+  const previous = stored && typeof stored.value === 'object' && stored.value ? stored.value : FIRST_CHOICE
+  await repositories.settings.put({ key: CHOICE_KEY, value: { ...previous, subset: 'All', learning: 'All', ...patch } })
+}
 
 async function prepare(preset: PlanPreset | undefined) {
   clearPlanHandoff()
   if (preset?.kind === 'cases') {
-    await repositories.settings.put({ key: 'trainer-cases', value: { set: preset.set, subset: 'All', learning: 'All', mode: preset.mode, chosen: true } })
-    setPlanHandoff({ trainer: 'cases', caseIds: preset.ids })
+    if (preset.mode === 'Recognize') setPlanHandoff({ trainer: 'name-the-case', set: preset.set, caseIds: preset.ids })
+    else await openCases({ set: preset.set as CaseSet, algorithm: preset.mode === 'Learn' }, preset.ids)
   }
   if (preset?.kind === 'time-attack') {
     const stored = await repositories.settings.get('trainer-time-attack')
@@ -16,8 +24,7 @@ async function prepare(preset: PlanPreset | undefined) {
     await repositories.settings.put({ key: 'trainer-time-attack', value: { ...previous, set: preset.set, order: preset.ids } })
   }
   if (preset?.kind === 'f2l') {
-    writeIdList('f2l-cube:cases', preset.ids)
-    writeChoice('f2l-cube:order', 'slow')
+    await openCases({ set: 'F2L', order: 'slow' }, preset.ids)
   }
   if (preset?.kind === 'cross-goal') setPlanHandoff({ trainer: 'cross-goal', pairs: preset.pairs })
 }
@@ -25,8 +32,6 @@ async function prepare(preset: PlanPreset | undefined) {
 /** Opens a trainer already set to these cases. */
 export async function launchDrill(trainer: string, preset?: PlanPreset) {
   const prepared = prepare(preset).catch(() => undefined)
-  // The trainer reads what is written here after it, and says that it is loading. A run against
-  // the clock changes a stored list, so that one has to be finished first.
-  if (preset?.kind === 'time-attack') await prepared
-  navigate({ section: 'train', detail: trainer })
+  if (preset && preset.kind !== 'cross-goal') await prepared
+  navigate({ section: 'train', detail: preset?.kind === 'cases' && preset.mode === 'Recognize' ? 'name-the-case' : trainer })
 }

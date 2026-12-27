@@ -8,7 +8,6 @@ import { useCubeConnection } from '../../../device/CubeConnection'
 import { CASE_SETS, matchesSet, type CaseSet } from '../cases/catalogue'
 import { CaseGrid } from '../cases/CaseGrid'
 import { CaseStage } from '../cases/CaseStage'
-import { SetupPrompt } from '../cases/CaseSession'
 import { timeAttackAttempt } from '../cases/attempts'
 import { seconds, useCaseLibrary, useHoldRotation, useKeys, useNow, usePuzzle, useRemembered } from '../cases/hooks'
 import { SessionStrip } from '../cases/SessionStrip'
@@ -16,7 +15,7 @@ import { useCaseAttempt, type AttemptState } from '../cases/useCaseAttempt'
 import { caseInWords, caseTitle } from '../../../domain/caseTitle'
 import { CaseTag } from '../../ui/CaseTag'
 import { Action, Chip, Notice, card, focusRing, labelText, mono } from '../cases/ui'
-import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
+import { useAnyTurn } from '../../../device/cubeRemote'
 import { SkipHint } from '../../ui/CubeCue'
 import { Stage, algorithm, big, clock, row, say } from '../Stage'
 
@@ -56,12 +55,12 @@ export function TimeAttackTrainer() {
     const missed = met ? before : [...before, record.id]
     run.current = { ...run.current, index: index + 1, missed }
     if (index + 1 < active.length) {
-      beginRef.current(active[index + 1], { cube: Boolean(cubeLink.handle) })
+      beginRef.current(active[index + 1])
       return
     }
     remember({ misses: missed })
     setScreen('summary')
-  }, [cubeLink.handle, remember])
+  }, [remember])
 
   const finishCase = useCallback((state: AttemptState) => {
     const record = state.record
@@ -73,13 +72,7 @@ export function TimeAttackTrainer() {
     goOn(record, attempt.targetSatisfied === true)
   }, [saved.targets, library, goOn])
 
-  /** A case skipped before it was set up shows in this run, but it was never practised, so it is not kept. */
-  const skipCase = (record: AlgorithmRecord) => {
-    setResults((list) => [...list, { id: createId(), record, totalMs: 0, targetMs: targetFor(record), success: false }])
-    goOn(record, false)
-  }
-
-  const attempt = useCaseAttempt({ puzzle, rotation, split: false, onDone: finishCase })
+  const attempt = useCaseAttempt({ puzzle, rotation, cube: Boolean(cubeLink.handle), onDone: finishCase })
   const beginRef = useRef(attempt.begin)
   beginRef.current = attempt.begin
 
@@ -90,7 +83,7 @@ export function TimeAttackTrainer() {
     setResults([])
     setError('')
     setScreen('run')
-    attempt.begin(cases[0], { cube: Boolean(cubeLink.handle) })
+    attempt.begin(cases[0])
   }
 
   const toggle = (id: string) => {
@@ -122,23 +115,13 @@ export function TimeAttackTrainer() {
     if (current === 'pick' && key === 'Enter' && ordered.length) { setScreen('targets'); return true }
     if (current === 'summary' && (key === 'Space' || key === 'Enter')) { startRun(runMisses.length ? runMisses : queue); return true }
     if (current !== 'run' || !attempt.state) return
-    const phase = attempt.state.phase
-    if (phase === 'setup') {
-      if (key === 'Space' || key === 'Enter') { attempt.skipSetup(); return true }
-      if (key === 'r' || key === 'R') { attempt.restartSetup(); return true }
-      return
-    }
-    if (phase === 'execute' && (key === 'Space' || key === 'Enter' || key === '1')) { attempt.finish(true); return true }
-    if (phase === 'execute' && key === '2') { attempt.finish(false); return true }
+    if (key === 'Space' || key === 'Enter' || key === '1') { attempt.finish(true); return true }
+    if (key === '2') { attempt.finish(false); return true }
   })
 
   const cubeOn = Boolean(cubeLink.handle)
   useAnyTurn(cubeOn && library.loaded && current === 'targets' && ordered.length > 0, () => startRun(ordered))
   useAnyTurn(cubeOn && current === 'summary', () => startRun(runMisses.length ? runMisses : queue))
-  useFullTurn(cubeOn && current === 'run' && attempt.state !== undefined, () => {
-    if (attempt.state?.phase === 'setup') skipCase(attempt.state.record)
-    else attempt.finish(false)
-  }, `${attempt.state?.round}-${attempt.state?.phase === 'setup'}`)
 
   if (library.error && !library.loaded) return <Notice tone="error">Local storage could not be opened: {library.error}. Close other tabs of this app and reload.</Notice>
   if (!library.loaded || !savedReady) return <Notice>Loading your cases.</Notice>
@@ -156,8 +139,6 @@ export function TimeAttackTrainer() {
         error={error}
         onDone={() => attempt.finish(true)}
         onGiveUp={() => attempt.finish(false)}
-        onSkipSetup={attempt.skipSetup}
-        onRestartSetup={attempt.restartSetup}
         onStop={() => { attempt.stop(); setScreen(results.length ? 'summary' : 'targets') }}
       />
     )
@@ -223,7 +204,7 @@ export function TimeAttackTrainer() {
   )
 }
 
-function RunScreen({ state, puzzle, position, total, targetMs, results, rotation, error, onDone, onGiveUp, onSkipSetup, onRestartSetup, onStop }: {
+function RunScreen({ state, puzzle, position, total, targetMs, results, rotation, error, onDone, onGiveUp, onStop }: {
   state: AttemptState
   puzzle: KPuzzle | undefined
   position: number
@@ -234,13 +215,11 @@ function RunScreen({ state, puzzle, position, total, targetMs, results, rotation
   error: string
   onDone: () => void
   onGiveUp: () => void
-  onSkipSetup: () => void
-  onRestartSetup: () => void
   onStop: () => void
 }) {
-  const now = useNow(state.phase === 'execute')
+  const now = useNow(true)
   const firstTurn = state.input === 'smart-cube' ? state.recognizedAt : state.startedAt
-  const elapsed = state.phase === 'execute' && firstTurn !== undefined ? now - firstTurn : 0
+  const elapsed = firstTurn === undefined ? 0 : Math.max(0, now - firstTurn)
   const over = elapsed > targetMs
   const cube = state.input === 'smart-cube'
   return (
@@ -256,22 +235,18 @@ function RunScreen({ state, puzzle, position, total, targetMs, results, rotation
         })}
       </div>
       {error && <p role="alert" className={css({ color: 'error', fontSize: 'sm' })}>{error}</p>}
-      <Stage label="Case" tone={state.phase === 'setup' ? 'calm' : over ? 'wrong' : 'turn'} cube={<CaseStage record={state.record} puzzle={puzzle} rotation={rotation} moves={state.moves} />}>
+      <Stage label="Case" tone={over ? 'wrong' : 'turn'} cube={<CaseStage record={state.record} puzzle={puzzle} rotation={rotation} moves={state.moves} />}>
         <div className={css({ display: 'grid', gap: '1' })}>
           <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{caseTitle(state.record.name) || `${state.record.set} case`}</h2>
           <p className={algorithm}>{state.record.algorithm}</p>
         </div>
-        {state.phase === 'setup' ? <SetupPrompt state={state} puzzle={puzzle} onSkipSetup={onSkipSetup} onRestartSetup={onRestartSetup} /> : (
-          <>
-            <p aria-label="Timer" className={clock}>{seconds(elapsed)}</p>
-            <p className={cx(mono, say)}>Target {seconds(targetMs)}{cube && firstTurn === undefined ? '. The clock starts on your first turn.' : ''}</p>
-            <div className={row}>
-              {!cube && <Action primary hotkey="Space" onClick={onDone}>Done</Action>}
-              <Action hotkey="2" onClick={onGiveUp}>Give up</Action>
-            </div>
-            <SkipHint />
-          </>
-        )}
+        <p aria-label="Timer" className={clock}>{seconds(elapsed)}</p>
+        <p className={cx(mono, say)}>Target {seconds(targetMs)}{cube && firstTurn === undefined ? '. The clock starts on your first turn.' : ''}</p>
+        <div className={row}>
+          {!cube && <Action primary hotkey="Space" onClick={onDone}>Done</Action>}
+          <Action hotkey="2" onClick={onGiveUp}>Give up</Action>
+        </div>
+        <SkipHint />
       </Stage>
     </div>
   )

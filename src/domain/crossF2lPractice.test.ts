@@ -92,12 +92,10 @@ describe('practiceReducer', () => {
   const solving = (state: PracticeState, name: string, at: number, reached?: Parameters<typeof practiceReducer>[1] extends infer E ? E extends { type: 'move'; reached: infer R } ? R : never : never) =>
     practiceReducer(state, { type: 'move', move: move(name, at), goal: { pairs: 1, face: 'any' }, reached })
 
-  it('counts scramble turns, arms only after one, and refuses a goal that is already met', () => {
-    expect(practiceReducer(initialPracticeState, { type: 'ready', wall: 1, alreadyMet: false }).phase).toBe('scrambling')
-    const scrambled = solving(initialPracticeState, 'R', 10)
-    expect(scrambled.scrambleTurns).toBe(1)
-    expect(practiceReducer(scrambled, { type: 'ready', wall: 20, alreadyMet: true }).phase).toBe('scrambling')
-    expect(practiceReducer(scrambled, { type: 'ready', wall: 20, alreadyMet: false }).phase).toBe('ready')
+  it('is ready at once, and starts over from any point', () => {
+    const ready = practiceReducer(initialPracticeState, { type: 'ready', wall: 1 })
+    expect(ready).toMatchObject({ phase: 'ready', readyAt: 1, solveMoves: [] })
+    expect(practiceReducer(solving(ready, 'R', 10), { type: 'ready', wall: 20 })).toMatchObject({ phase: 'ready', readyAt: 20, solveMoves: [] })
   })
 
   it('does not count a whole-cube rotation as a scramble turn', () => {
@@ -106,19 +104,19 @@ describe('practiceReducer', () => {
 
   it('starts the clock on the first move after ready and stops on the move that meets the goal', () => {
     let state = solving(initialPracticeState, 'R', 10)
-    state = practiceReducer(state, { type: 'ready', wall: 1_000, alreadyMet: false })
+    state = practiceReducer(state, { type: 'ready', wall: 1_000 })
     state = solving(state, 'U', 1_400)
     expect(state.phase).toBe('solving')
     state = solving(state, "R'", 2_100)
     expect(state.phase).toBe('solving')
     state = solving(state, 'F', 3_900, { face: 'D', cross: true, slots: ['FR'] })
     expect(state.phase).toBe('done')
-    expect(state.result).toMatchObject({ durationMs: 2_500, recognitionMs: 400, turns: 3, face: 'D', slots: ['FR'], scrambleTurns: 1 })
+    expect(state.result).toMatchObject({ durationMs: 2_500, recognitionMs: 400, turns: 3, face: 'D', slots: ['FR'], scrambleTurns: 0 })
   })
 
   it('finishes on the very first move when that move meets the goal', () => {
     let state = solving(initialPracticeState, 'R', 10)
-    state = practiceReducer(state, { type: 'ready', wall: 100, alreadyMet: false })
+    state = practiceReducer(state, { type: 'ready', wall: 100 })
     state = solving(state, "R'", 700, { face: 'D', cross: true, slots: [] })
     expect(state.phase).toBe('done')
     expect(state.result?.durationMs).toBe(0)
@@ -126,16 +124,9 @@ describe('practiceReducer', () => {
 
   it('treats the next turn after a finished attempt as the start of the next scramble', () => {
     let state = solving(initialPracticeState, 'R', 10)
-    state = practiceReducer(state, { type: 'ready', wall: 100, alreadyMet: false })
+    state = practiceReducer(state, { type: 'ready', wall: 100 })
     state = solving(state, "R'", 700, { face: 'D', cross: true, slots: [] })
     state = solving(state, 'U', 5_000)
     expect(state).toMatchObject({ phase: 'scrambling', scrambleTurns: 1, solveMoves: [] })
-  })
-
-  it('returns from ready to scrambling without losing the scramble count', () => {
-    let state = solving(initialPracticeState, 'R', 10)
-    state = practiceReducer(state, { type: 'ready', wall: 100, alreadyMet: false })
-    state = practiceReducer(state, { type: 'unready' })
-    expect(state).toMatchObject({ phase: 'scrambling', scrambleTurns: 1 })
   })
 })
