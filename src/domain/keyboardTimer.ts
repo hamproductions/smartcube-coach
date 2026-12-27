@@ -62,6 +62,12 @@ export function handleSpaceUp(state: KeyboardTimerState, now: number, useInspect
   return state
 }
 
+export function handleHoldCancel(state: KeyboardTimerState): KeyboardTimerState {
+  if (state.phase === 'holding' || state.phase === 'armed') return { phase: 'idle', lastStoppedAt: state.lastStoppedAt }
+  if (state.phase === 'inspectionHolding' || state.phase === 'inspectionArmed') return { phase: 'inspection', inspectionStartedAt: state.inspectionStartedAt }
+  return state
+}
+
 export function handleStopKey(state: KeyboardTimerState, now: number): KeyboardTimerState {
   if (state.phase !== 'running') return state
   return { ...state, phase: 'stopped', stoppedAt: now, lastStoppedAt: now }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ReactNode, Ref } from 'react'
 import { useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import type { Insight } from '../../domain/coachInsights'
@@ -16,6 +16,7 @@ export type SolveCockpitProps = {
   solveNumber?: number
   scramble: string
   elapsed: string
+  timerRef?: Ref<HTMLDivElement>
   connected: boolean
   tps?: string
   turns?: number
@@ -39,7 +40,7 @@ export type SolveCockpitProps = {
 }
 
 export function SolveCockpit({
-  solveNumber, scramble, elapsed, connected, tps, turns, fluency,
+  solveNumber, scramble, elapsed, timerRef, connected, tps, turns, fluency,
   splits, solves, averages, sessionName, insights, onOpenInsights, cube, onConnect, onSelectSolve, onReplay, onReplayLive,
   awaitingSolve, scrambleProgress, onNewScramble, coach, yourTurn
 }: SolveCockpitProps) {
@@ -121,7 +122,7 @@ export function SolveCockpit({
         <div className={css({ w: { base: '200px', md: 'min(36dvh, 340px)' }, aspectRatio: '1', flexShrink: '0', display: 'grid', placeItems: 'center' })}>{cube}</div>
 
         <div className={css({ textAlign: 'center' })}>
-          <div aria-label="Timer" className={css({ fontSize: { base: '84px', md: 'clamp(110px, 13vw, 190px)' }, fontWeight: 'heavy', lineHeight: '0.95', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' })}>
+          <div ref={timerRef} aria-label="Timer" className={css({ fontSize: { base: '84px', md: 'clamp(110px, 13vw, 190px)' }, fontWeight: 'heavy', lineHeight: '0.95', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' })}>
             {whole}{fraction !== undefined && <span className={css({ opacity: '0.6' })}>.{fraction}</span>}
           </div>
           {!yourTurn && (tps || turns !== undefined || fluency) && (
@@ -147,7 +148,12 @@ export function SolveCockpit({
               {onNewScramble && <button type="button" onClick={onNewScramble} className={secondaryButton}>New scramble</button>}
             </div>
             <p className={css({ mt: '3', color: 'inkVariant', fontSize: 'sm', textAlign: 'center' })}>
-              {connected ? 'Turn the cube to start. The timer stops when it is solved.' : 'Without a cube, hold Space to start the timer. Any key stops it.'}
+              {connected ? 'Turn the cube to start. The timer stops when it is solved.' : (
+                <>
+                  <span className={css({ '@media (pointer: coarse)': { display: 'none' } })}>Without a cube, hold Space to start the timer. Any key stops it.</span>
+                  <span className={css({ display: 'none', '@media (pointer: coarse)': { display: 'inline' } })}>Without a cube, hold the timer and let go to start. Tap anywhere to stop.</span>
+                </>
+              )}
             </p>
           </>
         )}
