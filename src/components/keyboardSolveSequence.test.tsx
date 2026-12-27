@@ -137,6 +137,52 @@ describe('keyboard timer across consecutive solves, inspection off', () => {
   }, 30_000)
 })
 
+describe('touch timer without a cube', () => {
+  beforeEach(async () => clearDatabase())
+  afterEach(async () => clearDatabase())
+
+  it('starts on hold and release of the timer and stops on a tap anywhere', async () => {
+    await renderPlayground()
+
+    fireEvent.touchStart(screen.getByLabelText('Timer'))
+    await sleep(1_000)
+    fireEvent.touchEnd(screen.getByLabelText('Timer'))
+    await sleep(2_000)
+    const stop = screen.getByLabelText('Averages')
+    expect(fireEvent.touchStart(stop)).toBe(false)
+    fireEvent.touchEnd(stop)
+
+    await waitFor(async () => expect(await repositories.solves.all()).toHaveLength(1), { timeout: 5_000 })
+    const [solve] = await repositories.solves.all()
+    expect(solve.endedAt - solve.startedAt).toBeGreaterThanOrEqual(1_900)
+    expect(solve.endedAt - solve.startedAt).toBeLessThanOrEqual(2_300)
+  }, 30_000)
+
+  it('does not start on a short tap, a cancelled hold or a touch next to the timer', async () => {
+    await renderPlayground()
+    const timer = screen.getByLabelText('Timer')
+
+    fireEvent.touchStart(timer)
+    await sleep(50)
+    fireEvent.touchEnd(timer)
+    await sleep(200)
+    expect(timer).toHaveTextContent('0.00')
+
+    fireEvent.touchStart(timer)
+    await sleep(500)
+    fireEvent.touchCancel(timer)
+    await sleep(200)
+    expect(timer).toHaveTextContent('0.00')
+
+    const beside = screen.getByLabelText('Averages')
+    expect(fireEvent.touchStart(beside)).toBe(true)
+    await sleep(500)
+    fireEvent.touchEnd(beside)
+    await sleep(200)
+    expect(timer).toHaveTextContent('0.00')
+  }, 30_000)
+})
+
 describe('keyboard timer with real nav-button focus, as actually driven', () => {
   beforeEach(async () => clearDatabase())
   afterEach(async () => clearDatabase())

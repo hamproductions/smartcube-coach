@@ -20,6 +20,7 @@ import { readPreferences } from '../../storage/preferences'
 import {
   ARM_HOLD_MS,
   handleArmTimeout,
+  handleHoldCancel,
   handleSpaceDown,
   handleSpaceUp,
   handleStopKey,
@@ -124,6 +125,35 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
       window.removeEventListener('keyup', onKeyUp)
     }
   }, [useInspection])
+
+  const timerElement = useRef<HTMLDivElement>(null)
+  const connected = cube.handle !== undefined
+  useEffect(() => {
+    const onTouchStart = (event: TouchEvent) => {
+      const now = performance.now()
+      if (timerPhase.current === 'running') {
+        event.preventDefault()
+        setTimer((state) => handleStopKey(state, now))
+        return
+      }
+      if (connected || !(event.target instanceof Node) || !timerElement.current?.contains(event.target)) return
+      event.preventDefault()
+      setTimer((state) => isWithinStopGuard(state, now) ? state : handleSpaceDown(state, now))
+    }
+    const onTouchEnd = () => {
+      const now = performance.now()
+      setTimer((state) => handleSpaceUp(state, now, useInspection))
+    }
+    const onTouchCancel = () => setTimer(handleHoldCancel)
+    window.addEventListener('touchstart', onTouchStart, { passive: false })
+    window.addEventListener('touchend', onTouchEnd)
+    window.addEventListener('touchcancel', onTouchCancel)
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart)
+      window.removeEventListener('touchend', onTouchEnd)
+      window.removeEventListener('touchcancel', onTouchCancel)
+    }
+  }, [useInspection, connected])
 
   // holding -> armed after the hold threshold. Without this the release always fell back
   // to idle and the timer could never start.
@@ -336,7 +366,8 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
           : timer.phase === 'stopped'
             ? (selected ? (isDnf(selected) ? 'DNF' : secondsOf(selected).toFixed(2)) : '0.00')
             : (keyboardTimerElapsedMs(timer, performance.now()) / 1000).toFixed(2)}
-      connected={cube.handle !== undefined}
+      timerRef={timerElement}
+      connected={connected}
       yourTurn={capture.status === 'ready' || capture.status === 'solving' || (timer.phase !== 'idle' && timer.phase !== 'stopped')}
       tps={selected ? tpsOf(selected) : undefined}
       turns={turns}
