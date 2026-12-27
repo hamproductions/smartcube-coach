@@ -166,3 +166,35 @@ it('says so when the answer belongs to an older sign-in, and is silent when it c
   await settle()
   expect(mine.problem()).toBeUndefined()
 })
+
+it('says so when the device is too full to start, and opens no browser', async () => {
+  const mine = account()
+  await mine.open()
+  const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new DOMException('full', 'QuotaExceededError') })
+  await mine.connect()
+  full.mockRestore()
+  expect(asked).toBeUndefined()
+  expect(mine.problem()).toMatch(/could not start/)
+})
+
+it('says so at the next start when the app was closed in the middle of a sign-in', async () => {
+  const mine = account()
+  await mine.open()
+  await mine.connect()
+  phone.post = () => new Promise(() => undefined)
+  opened(`${PHONE_ADDRESS}?code=once&state=${asked!.searchParams.get('state')}`)
+  const next = account()
+  await next.open()
+  expect(next.problem()).toMatch(/did not work/)
+  const later = account()
+  await later.open()
+  expect(later.problem()).toBeUndefined()
+})
+
+it('does not blame the storage for an answer without a token', async () => {
+  const mine = account()
+  await mine.open()
+  answers = () => ({ status: 200, body: null })
+  await signIn(mine)
+  expect(mine.problem()).toMatch(/did not work/)
+})

@@ -25,7 +25,7 @@ export function gradeCross(rung: Rung, times: number[], shortest?: number): Verd
   return { clean, stops: 0, headline: 'In one go.', cue: shortest !== undefined && extra === 0 ? 'And there is no shorter cross for that scramble.' : 'Same again.' }
 }
 
-export type Milestone = { name: 'cross' | 'pair'; index: number }
+export type Milestone = { name: 'cross' | 'pair'; index: number; /** Which pair it is, when only a part of the solve is shown. */ pair?: number }
 
 export function gradeFlow(rung: Rung, times: number[], reached: Milestone[]): Verdict {
   const stops = stopsIn(times)
@@ -82,10 +82,9 @@ export function solveTrace(solve: Pick<SolveRecord, 'moveOffsetsMs' | 'moves'>, 
   if (!solve.moveOffsetsMs?.length) return undefined
   const aligned = crossAlignment(solve, stages.find((stage) => stage.name === 'F2L 1'))
   const f2l = stages.filter((stage) => stage.moveCount > 0 && (stage.name === 'Cross' || stage.name.startsWith('F2L')))
-  return {
-    at: solve.moveOffsetsMs,
-    joins: f2l.map((stage): Milestone => ({ name: stage.name === 'Cross' ? 'cross' : 'pair', index: stage.endEvent + 1 + (stage.name === 'Cross' ? aligned : 0) })).sort((left, right) => left.index - right.index)
-  }
+  const joins = f2l.map((stage): Milestone => ({ name: stage.name === 'Cross' ? 'cross' : 'pair', index: stage.endEvent + 1 + (stage.name === 'Cross' ? aligned : 0) })).sort((left, right) => left.index - right.index)
+  let pair = 0
+  return { at: solve.moveOffsetsMs, joins: joins.map((join) => (join.name === 'pair' ? { ...join, pair: pair += 1 } : join)) }
 }
 
 const pairCue = (pair: number | undefined) => {

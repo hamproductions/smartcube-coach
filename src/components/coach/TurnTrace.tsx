@@ -13,7 +13,7 @@ export function TurnTrace({ trace, playhead }: { trace: Trace; playhead?: number
   const runs = edges.slice(1).map((end, index) => ({ from: trace.at[edges[index]], to: trace.at[end - 1] }))
   const place = (ms: number) => (ms / total) * 100
   let pair = 0
-  const joins = trace.joins.map((join) => ({ at: trace.at[Math.min(join.index, trace.at.length) - 1], label: join.name === 'cross' ? 'cross' : String(pair += 1) }))
+  const joins = trace.joins.map((join) => ({ at: trace.at[Math.min(join.index, trace.at.length) - 1], label: join.name === 'cross' ? 'cross' : String(pair = join.pair ?? pair + 1) }))
   const labels = joins.reduce<Array<{ label: string; left: string }>>((placed, { label, at }, index) => {
     const before = placed.at(-1)
     const own = before ? `max(${place(at)}%, ${before.left} + ${roomAfter(before.label)}px)` : `${place(at)}%`

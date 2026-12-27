@@ -72,7 +72,7 @@ export class CatchUp {
     }
     const capture = this.app.capture()
     const { status } = capture.snapshot
-    if (status === 'scrambling' && turns && wasLost && turns.length <= FEW_TURNS && await finishScramble(capture, turns)) return undefined
+    if (status === 'scrambling' && turns && turns.length <= FEW_TURNS && await finishScramble(capture, turns)) return undefined
     const wasSolving = ['ready', 'inspection', 'solving'].includes(status) || ['solving', 'ready'].includes(capture.snapshot.status)
     await this.app.newScramble()
     if (wasSolving) return SOLVE_LOST

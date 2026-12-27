@@ -37,5 +37,6 @@ describe('coaching from a recorded QiYi cube', () => {
     expect(verdict.stops).toBe(reading.pairStops.length)
     expect(verdict.clean).toBe(reading.pairStops.length <= 1)
     expect(solveTrace(solve, stages)?.joins).toHaveLength(1 + pairs.filter((pair) => pair.moveCount > 0).length)
+    expect(solveTrace(solve, stages)?.joins.flatMap((join) => join.pair ?? [])).toEqual(pairs.filter((pair) => pair.moveCount > 0).map((_, index) => index + 1))
   })
 })

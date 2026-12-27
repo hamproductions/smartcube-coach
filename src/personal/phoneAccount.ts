@@ -19,8 +19,10 @@ declare global {
 
 /** Registered with the account service. A code sent to it is worth nothing without the secret kept here. */
 export const PHONE_ADDRESS = 'smartcube-coach://auth'
+const FAILED = 'That did not work. Press Connect to try again.'
 
-type Asked = { state: string; verifier: string }
+/** `trying` from the moment the answer is there until its outcome is known. */
+type Asked = { state: string; verifier: string; trying?: true }
 
 const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')
 const random = () => encode(crypto.getRandomValues(new Uint8Array(32)))
@@ -53,6 +55,7 @@ export function createPhoneAccount({ app, server, phone, collections, onApplied,
     if (next) showNote(next)
   }
 
+  const readAsked = () => JSON.parse(localStorage.getItem(asking) ?? 'null') as Asked | null
   const isConnected = () => localStorage.getItem(flag) === 'on'
   /** What the device records while it is signed out is still noted, so that the next sign-in sends it. */
   const wasConnected = () => localStorage.getItem(flag) === 'left'
@@ -73,14 +76,19 @@ export function createPhoneAccount({ app, server, phone, collections, onApplied,
     say()
     const asked: Asked = { state: random(), verifier: random() }
     const challenge = encode(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(asked.verifier))))
-    localStorage.setItem(asking, JSON.stringify(asked))
+    try {
+      localStorage.setItem(asking, JSON.stringify(asked))
+    } catch {
+      say('The sign-in could not start. Free some space on this device, then press Connect again.')
+      return
+    }
     phone.openBrowser(`${server}/auth/app?${new URLSearchParams({ app, redirect_uri: PHONE_ADDRESS, code_challenge: challenge, state: asked.state, device_name: phone.deviceName })}`)
   }
 
   /** The browser came back. Answers true when the app is connected now. */
   async function finish(address: string) {
     if (!address.startsWith(`${PHONE_ADDRESS}?`)) return false
-    const asked = JSON.parse(localStorage.getItem(asking) ?? 'null') as Asked | null
+    const asked = readAsked()
     const answer = new URL(address).searchParams
     const state = answer.get('state')
     // The phone hands over the same address more than once, also after the page was loaded again.
@@ -90,16 +98,23 @@ export function createPhoneAccount({ app, server, phone, collections, onApplied,
       return false
     }
     localStorage.setItem(answered, state)
-    localStorage.removeItem(asking)
+    localStorage.setItem(asking, JSON.stringify({ ...asked, trying: true }))
+    const isDone = await exchange(answer, asked.verifier)
+    if (readAsked()?.state === state) localStorage.removeItem(asking)
+    return isDone
+  }
+
+  async function exchange(answer: URLSearchParams, verifier: string) {
     const code = answer.get('code')
-    const reply = code ? await phone.post(`${server}/auth/token`, { code, code_verifier: asked.verifier }).catch(() => undefined) : { status: 400, body: null }
-    if (reply?.status !== 200) {
-      say(reply ? 'That did not work. Press Connect to try again.' : 'Your account cannot be reached. Go online, then press Connect again.')
+    const reply = code ? await phone.post(`${server}/auth/token`, { code, code_verifier: verifier }).catch(() => undefined) : { status: 400, body: null }
+    const given = reply?.status === 200 ? (reply.body as { token?: string } | null)?.token : undefined
+    if (!given) {
+      say(reply ? FAILED : 'Your account cannot be reached. Go online, then press Connect again.')
       return false
     }
     isNew = true
     try {
-      await store.write([{ table: 'meta', key: 'token', value: (reply.body as { token: string }).token }, { table: 'meta', key: 'compare', value: true }])
+      await store.write([{ table: 'meta', key: 'token', value: given }, { table: 'meta', key: 'compare', value: true }])
       localStorage.setItem(flag, 'on')
     } catch {
       isNew = false
@@ -120,7 +135,11 @@ export function createPhoneAccount({ app, server, phone, collections, onApplied,
     },
     /** Runs before the app reads its data. It never leaves the app, so the answer is always false. */
     async open(follow: () => unknown = () => undefined) {
-      phone.onOpened((address) => { void finish(address).then((isDone) => { if (isDone) reload() }).catch(() => say('That did not work. Press Connect to try again.')) })
+      phone.onOpened((address) => { void finish(address).then((isDone) => { if (isDone) reload() }).catch(() => say(FAILED)) })
+      if (readAsked()?.trying) {
+        localStorage.removeItem(asking)
+        if (!isConnected()) say(FAILED)
+      }
       if (wasConnected()) follow()
       if (!isConnected()) return false
       // An answer to the old token may still be on its way when a new one is there.

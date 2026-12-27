@@ -250,4 +250,19 @@ describe('a cube that comes back', () => {
     await back(cube)
     await waitFor(() => expect(where()).toBe(patternToFacelets(cube.state)), { timeout: 8000 })
   })
+
+  it('keeps the scramble when its first turn wakes the cube as the app opens', async () => {
+    const cube = await connected()
+    cleanup()
+    let wake = () => {}
+    cube.hold = new Promise<void>((resolve) => { wake = resolve })
+    await openApp(cube.source)
+    const scramble = app.currentTargetScramble()
+    await cube.turn(scramble.split(' ')[0])
+    wake()
+    await back(cube)
+    await waitFor(() => expect(where()).toBe(patternToFacelets(cube.state)), { timeout: 8000 })
+    await settle()
+    expect(app.currentTargetScramble()).toBe(scramble)
+  })
 })

@@ -29,5 +29,5 @@ adb shell am force-stop "$app"
 start second-start
 adb shell pidof "$app"
 # The browser hands the sign-in back to this address, so the app has to be the one that opens it.
-adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'smartcube-coach://auth?state=check'" | tee /dev/stderr | grep -q "$app"
+adb shell "am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d 'smartcube-coach://auth?state=check'" | tee /dev/stderr | grep "$app" >/dev/null
 if adb logcat -d | grep -A5 'FATAL EXCEPTION' | grep "$app"; then exit 1; fi
