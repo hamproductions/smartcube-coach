@@ -84,10 +84,10 @@ export function useRound(solves: SolveRecord[], stages: StageRecord[]) {
   const [others, setOthers] = useState<OtherExercise>()
   useEffect(() => {
     void repositories.attempts.all().then(setAttempts).catch(() => undefined)
-    void readOtherExercise().then(setOthers).catch(() => undefined)
+    void readOtherExercise().then(setOthers).catch(() => setOthers({}))
   }, [])
   useEffect(() => { void repositories.settings.get(ROUND_DRILL).then((stored) => setDrill(stored?.value as Focus | undefined)).catch(() => undefined) }, [])
-  const weeks = useMemo(() => readWeeks(solves, stages, attempts, others), [solves, stages, attempts, others])
+  const weeks = useMemo(() => (others ? readWeeks(solves, stages, attempts, others) : []), [solves, stages, attempts, others])
   useOtherVerdicts(weeks)
   return useMemo(() => {
     const view = solves.length ? readRound(solves, stages, drill, Date.now()) : undefined

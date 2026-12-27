@@ -5,9 +5,18 @@ import { OTHER_EXERCISE, type Habit, type OtherExercise, type Weeks } from './we
 
 export const readOtherExercise = async () => ((await repositories.settings.get(OTHER_EXERCISE))?.value ?? {}) as OtherExercise
 
-async function change(habit: Habit, next: (known: NonNullable<OtherExercise[Habit]>) => NonNullable<OtherExercise[Habit]>) {
-  const all = await readOtherExercise()
-  await repositories.settings.put({ key: OTHER_EXERCISE, value: { ...all, [habit]: next(all[habit] ?? { opened: [] }) } })
+type Known = NonNullable<OtherExercise[Habit]>
+let last: Promise<unknown> = Promise.resolve()
+
+/** One after the other, because all habits share a record. */
+function change(habit: Habit, next: (known: Known) => Known) {
+  const done = last.then(async () => {
+    const all = await readOtherExercise()
+    const known = all[habit]
+    await repositories.settings.put({ key: OTHER_EXERCISE, value: { ...all, [habit]: next({ ...known, opened: Array.isArray(known?.opened) ? known.opened : [] }) } })
+  })
+  last = done.catch(() => undefined)
+  return done
 }
 
 /** Opens the exercise that takes the place of a drill, and notes the day, so that it is judged like a drill. */
@@ -16,11 +25,11 @@ export async function openOtherExercise(habit: Habit, trainer: string) {
   navigate({ section: 'train', detail: trainer })
 }
 
-/** Writes down what came of another exercise, one after the other because they share a record. */
+/** Writes down once what came of another exercise. */
 export function useOtherVerdicts(weeks: Weeks[]) {
   useEffect(() => {
     void (async () => {
-      for (const { kind, verdict } of weeks) if (verdict) await change(kind, (known) => ({ ...known, verdict }))
+      for (const { kind, verdict } of weeks) if (verdict) await change(kind, (known) => (known.verdict && known.verdict.at > Math.max(0, ...known.opened) ? known : { ...known, verdict }))
     })().catch(() => undefined)
   }, [weeks])
 }

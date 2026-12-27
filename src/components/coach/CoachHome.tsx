@@ -43,7 +43,7 @@ export function CoachHome() {
 
   useEffect(() => {
     let cancelled = false
-    void readOtherExercise().then((opened) => { if (!cancelled) setOthers(opened) }).catch(() => undefined)
+    void readOtherExercise().then((opened) => { if (!cancelled) setOthers(opened) }).catch(() => { if (!cancelled) setOthers({}) })
     void repositories.algorithms.all().then((records) => { if (!cancelled) setStored(records) }).catch(() => undefined)
     void Promise.all([readRun('session'), sessionDoneToday()]).then(([run, done]) => {
       if (cancelled) return
@@ -64,7 +64,7 @@ export function CoachHome() {
   const full = useMemo(() => data && composeSession(data, 'full'), [data])
   const board = useMemo(() => (data ? caseBoard(data) : []), [data])
   const waiting = useMemo(() => (data ? casesWaiting(data).slice(0, WAITING_SHOWN) : []), [data])
-  const weeks = useMemo(() => (data ? readWeeks(data.solves, data.stages, data.attempts, others) : []), [data, others])
+  const weeks = useMemo(() => (data && others ? readWeeks(data.solves, data.stages, data.attempts, others) : []), [data, others])
   useOtherVerdicts(weeks)
   const shownWeeks = weeks.filter((entry) => !entry.isOld)
   const road = useMemo(() => data && readRoad(data.solves), [data])

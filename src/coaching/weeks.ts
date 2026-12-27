@@ -101,6 +101,10 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
     const verdict = others[habit]?.verdict
     return verdict?.outcome === 'helped' ? [{ kind: habit, outcome: 'helped', text: verdict.text, other: HABITS[habit].other, isOld: now - verdict.at > REST }] : []
   })
+  const givenUp = (Object.keys(others) as Habit[]).flatMap((habit): Weeks[] => {
+    const verdict = others[habit]?.verdict
+    return verdict?.outcome === 'same' && now - verdict.at < REST ? [{ kind: habit, outcome: 'same', text: verdict.text }] : []
+  })
   const drilled = [...times].filter(([habit]) => !settled.some(({ kind }) => kind === habit)).flatMap(([habit, at]) => {
     // After an exercise was given up, the drill starts afresh, and so does the exercise.
     const from = others[habit]?.verdict?.at ?? 0
@@ -110,7 +114,7 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
     const entry = isOther ? other : own
     return entry ? [{ habit, isOther, ...entry }] : []
   }).sort((left, right) => right.last - left.last)
-  if (!drilled.some(({ days, isOther }) => isOther || days >= DRILL_DAYS)) return settled
+  if (!drilled.some(({ days, isOther }) => isOther || days >= DRILL_DAYS)) return [...givenUp, ...settled]
 
   const timed = solves.filter((solve) => solve.moveOffsetsMs?.length).sort((left, right) => left.endedAt - right.endedAt)
   const grouped = stagesBySolve(stages)
@@ -149,7 +153,7 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
     const halves = (list: SolveCosts[]) => [list.slice(0, list.length >> 1), list.slice(list.length >> 1)].map((half) => share(half, habit))
     const isSteady = Math.min(...halves(was)) - Math.max(...halves(is)) >= HALVES_APART
     if (isSure && isSteady && own - rest >= Math.min(MORE_THAN_THE_REST, before * 0.6)) return { kind: habit, outcome: 'helped', text: `${isOther ? `${other.name} works for ${name}` : `Your drills for ${name} work`}: ${count}.` }
-    if (isSure && rest >= REST_FELL && rest * 3 >= own && others[0] >= 0 && LOSS_KINDS.every((kind) => fall(kind) > -REST_FELL)) return { kind: habit, outcome: 'better', text: `Your solves got cleaner all over, ${name} too: ${count}.` }
+    if (isSure && rest >= REST_FELL && rest * 3 >= own && others[0] >= 0 && LOSS_KINDS.every((kind) => fall(kind) > -REST_FELL + 1e-9)) return { kind: habit, outcome: 'better', text: `Your solves got cleaner all over, ${name} too: ${count}.` }
     if (isSure || days < DRILL_DAYS_FOR_NO || own + RULED_OUT * doubt >= before * USEFUL) return undefined
     return { kind: habit, outcome: 'same', text: `${isOther ? `${other.name} has` : `Your drills for ${name} have`} not reached your solves yet: ${count}${isOther ? ` for ${name}` : ''}.` }
   }
@@ -157,14 +161,12 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
   const found = drilled.flatMap((entry): Weeks[] => {
     const { name, other } = HABITS[entry.habit]
     const verdict = judge(entry)
+    // Another exercise was opened in this time without ever being judged, so nobody can say which of the two it was.
+    if (!entry.isOther && verdict?.outcome === 'helped' && others[entry.habit]?.opened?.some((time) => time > entry.since)) return []
     if (!entry.isOther) return verdict ? [verdict.outcome === 'same' ? { ...verdict, other } : verdict] : []
     if (verdict?.outcome === 'better') return [{ ...verdict, other }]
     if (verdict) return [{ ...verdict, other: verdict.outcome === 'same' ? undefined : other, verdict: { outcome: verdict.outcome as OtherVerdict['outcome'], at: now, text: verdict.text } }]
     return [{ kind: entry.habit, outcome: 'trying', other, text: `You are trying ${other.name} for ${name}. The coach tells you when it shows in your solves.` }]
   })
-  const givenUp = (Object.keys(others) as Habit[]).flatMap((habit): Weeks[] => {
-    const verdict = others[habit]?.verdict
-    return verdict?.outcome === 'same' && now - verdict.at < REST && !found.some(({ kind }) => kind === habit) ? [{ kind: habit, outcome: 'same', text: verdict.text }] : []
-  })
-  return [...found, ...givenUp, ...settled]
+  return [...found, ...givenUp.filter(({ kind }) => !found.some((entry) => entry.kind === kind)), ...settled]
 }

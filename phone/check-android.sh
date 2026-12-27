@@ -40,4 +40,5 @@ echo "$opened"
 grep -q "$app" <<<"$opened"
 log=$(adb logcat -d)
 if grep "ANR in $app" <<<"$log"; then exit 1; fi
+if grep ">>> $app <<<" <<<"$log"; then exit 1; fi
 if grep -A1 'FATAL EXCEPTION' <<<"$log" | grep "Process: $app"; then exit 1; fi
