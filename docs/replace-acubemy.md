@@ -49,7 +49,7 @@ Chrome hands a known cube to a page without asking only behind a setting (`chrom
 | | Page on screen | First solve possible |
 |---|---|---|
 | Before | 0.80 s | 1.21 s |
-| Now | 0.29 s | 0.57 s |
+| Now | 0.3 s | 0.6 s (three runs on the same day: 0.57, 0.57 and 0.63 s) |
 
 Two causes. The tables of the cube solver were computed before anything was drawn; now that happens right after the first screen, and at the latest when the solver is asked for the first time. The first scramble had to be computed too; now each visit makes one random scramble for the next one. The iPad itself is not measured again: its number also holds about one second that the phone needs to start any app of this kind.
 
