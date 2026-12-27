@@ -7,6 +7,7 @@ import type { RunEngine, RunState } from '../../coaching/run/engine'
 import { createRun, isOpen, pauseRun, readRun, type RunKind, type SavedRun } from '../../coaching/run/savedRun'
 import { useCoachRun } from '../../coaching/run/useCoachRun'
 import { loadCoachData } from '../../coaching/useCoachData'
+import { setCurrentKind } from '../../device/currentKind'
 import { canSpeak, say, useVoice } from '../../coaching/voice'
 import { trackedPattern, useCubeConnection } from '../../device/CubeConnection'
 import type { AlgorithmRecord } from '../../domain/models'
@@ -29,6 +30,7 @@ const spoken = css({ fontSize: { base: '30px', lg: 'clamp(36px, 3.6vw, 56px)' },
 
 async function loadSession(kind: RunKind): Promise<Loaded | undefined> {
   pauseRun(false)
+  setCurrentKind('default')
   const [saved, data, stored] = await Promise.all([readRun(kind), loadCoachData(), repositories.algorithms.all()])
   if (!isOpen(saved) && kind === 'drill') return undefined
   const run = isOpen(saved) ? saved : await createRun(composeSession(data, 'short'))

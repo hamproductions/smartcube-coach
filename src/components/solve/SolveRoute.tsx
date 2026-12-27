@@ -8,6 +8,10 @@ import { SolveCockpit, type AverageRow, type SolveRow, type StageSplit } from '.
 import { Cube3D } from './Cube3D'
 import { SolveAnalysis } from './SolveAnalysis'
 import { useRound } from '../../coaching/useRound'
+import { kindForSolve, setCurrentKind, useCurrentKind } from '../../device/currentKind'
+import { KINDS, ofKind } from '../../domain/solveKind'
+import { KindOfferCard, KindPicker } from './KindPicker'
+import { useOfferNow } from './useKindOffer'
 import { RoundCoach } from './RoundCoach'
 import { deepenImportedSolve } from '../../coaching/history/importHistory'
 import { useCubeConnection, useCubedexCubeTracker } from '../../device/CubeConnection'
@@ -41,6 +45,7 @@ import { saveSolve } from '../../storage/saveSolve'
 // data cannot support is rendered as an em dash, per the design system's own rule that
 // "—" is the empty state rather than 0.00, so a blank is never mistaken for a measurement.
 const DASH = '–'
+const NONE: never[] = []
 
 // Penalty-aware, matching statistics.ts effectiveSolveMs. Using the raw duration here
 // put a DNF'd solve in the rail as a valid time — and let it win "best" — while the ao5
@@ -186,7 +191,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
     const endedAt = Date.now()
     const record: SolveRecord = {
       id: createId(),
-      sessionId: 'default',
+      sessionId: kindForSolve(),
       puzzle: '3x3x3',
       scramble: pendingScramble,
       scrambleGenerator: 'cubing.js-333',
@@ -230,8 +235,11 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
   useEffect(() => subscribeSolveSaved(() => setReload((count) => count + 1)), [])
 
 
-  const [solves, setSolves] = useState<SolveRecord[]>([])
-  const [stages, setStages] = useState<StageRecord[]>([])
+  const [allSolves, setSolves] = useState<SolveRecord[]>([])
+  const [allStages, setStages] = useState<StageRecord[]>([])
+  const kind = useCurrentKind()
+  const { solves, stages } = useMemo(() => ofKind(allSolves, allStages, kind), [allSolves, allStages, kind])
+  const kindOffer = useOfferNow(allSolves, kind)
   const [selectedId, setSelectedId] = useState<string>()
   // The full breakdown opens right here, on the page you land on — not a route away.
   const [detailId, setDetailId] = useState<string>()
@@ -246,10 +254,10 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
 
   useEffect(() => {
     void Promise.all([repositories.solves.all(), repositories.stages.all()])
-      .then(([allSolves, allStages]) => {
-        const ordered = allSolves.sort((left, right) => right.endedAt - left.endedAt)
+      .then(([everySolve, everyStage]) => {
+        const ordered = everySolve.sort((left, right) => right.endedAt - left.endedAt)
         setSolves(ordered)
-        setStages(allStages)
+        setStages(everyStage)
         // Follow the newest solve on every reload. `current ?? …` only ever fired once,
         // so after saving a solve the hero and rail still showed the previous one.
         setSelectedId((current) => (reload === 0 ? (current ?? ordered[0]?.id) : ordered[0]?.id))
@@ -295,8 +303,10 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
 
   useFullTurn(cube.handle !== undefined && capture.status === 'solving', () => { void newSharedScramble().catch(() => undefined) }, '', DROP_SOLVE_TURNS)
 
-  const round = useRound(solves, stages)
-  const insights = useMemo(() => buildInsights(stages).slice(0, 2), [stages])
+  // The coach reads normal solves only. The others are practice with a rule of its own.
+  const isNormal = kind === 'default'
+  const round = useRound(isNormal ? solves : NONE, isNormal ? stages : NONE)
+  const insights = useMemo(() => (isNormal ? buildInsights(stages).slice(0, 2) : []), [isNormal, stages])
   const turns = selected?.moves.length
   const pauses = selectedStages.reduce((total, stage) => total + (stage.pauseCount ?? 0), 0)
 
@@ -382,7 +392,10 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
       averages={averages}
       coach={round && <RoundCoach view={round} data={{ solves, stages }} listening={connected && capture.status === 'scrambling' && new Set(capture.scrambleMoves.map((move) => move[0])).size < 2} />}
       reminder={capture.status === 'ready' ? round?.rule : undefined}
-      sessionName="Default Session"
+      sessionName={`${KINDS.find((entry) => entry.id === kind)!.name} solves`}
+      kindPicker={<KindPicker kind={kind} onPick={setCurrentKind} />}
+      kindOffer={kindOffer && <KindOfferCard offer={kindOffer.offer} onAccept={kindOffer.accept} onDecline={kindOffer.decline} />}
+      kindNote={isNormal ? undefined : 'These count on their own. The coach leaves them out.'}
       // Drives a recorded capture through the LIVE path — the same tracker, cube and
       // timer a physical cube feeds — so the scramble tracker and the turning cube are
       // exercisable without hardware, which this project requires of every capability.

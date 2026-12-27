@@ -1,4 +1,5 @@
 import { ollCases, pllCases } from '../../domain/algorithmCatalogue'
+import type { SolveKind } from '../../domain/solveKind'
 import { faceTurnsOnly } from '../../domain/faceTurnsOnly'
 import { IMPORTED_ANALYSIS, type SolveRecord, type StageRecord } from '../../domain/models'
 
@@ -30,7 +31,8 @@ const STOP_MS = 500
 export const REBUILT = 'imported from acubemy, turns worked out from the solution'
 /** Between the two quarters of a half turn: the middle value of 3,978 solves with raw data. */
 const QUARTER_MS = 135
-const OTHER_PRACTICE = /\b(oh|one.?hand(ed)?|slow|bld|blind(fold(ed)?)?|feet)\b/i
+const OTHER_PRACTICE = /\b(bld|blind(fold(ed)?)?|feet)\b/i
+const kindOfSession = (name = ''): SolveKind => (/\b(oh|one.?hand(ed)?)\b/i.test(name) ? 'one-handed' : /\bslow\b/i.test(name) ? 'slow' : 'default')
 const ollById = new Map(ollCases.map((entry) => [entry.id, entry]))
 const pllByName = new Map(pllCases.map((entry) => [entry.name.replace(/\s*perm$/i, '').toLowerCase(), entry]))
 
@@ -91,7 +93,7 @@ function convert(row: AcubemyRow): { solve: SolveRecord; stages: StageRecord[]; 
   const id = `acubemy-${row.solve_id}`
   const solve: SolveRecord = {
     id,
-    sessionId: 'default',
+    sessionId: kindOfSession(row.session_name),
     puzzle: '3x3x3',
     scramble: row.scramble,
     scrambleGenerator: 'acubemy',

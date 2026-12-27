@@ -72,6 +72,13 @@ Progress rules: a habit step is passed with 8 clean of the last 10. A case comes
 
 Rule 1 above still holds: the solve timer never starts on its own.
 
+
+### Kinds of solves
+
+Above the scramble stands one switch: Normal, Slow, One-handed. It takes one tap and holds while solves keep coming; 45 minutes after the last one it is Normal again. Each kind has its own list and averages. Slow and one-handed solves get no tip, because the coach's limits come from normal ones. A coached session is always normal.
+
+When two solves in a row look one-handed, the place of the tip asks: keep them apart, or no. One tap moves them and sets the switch. When both hands are back on the cube, it asks to go back. On Stats the same question comes once for solves of the past. A no counts for the solves it was asked about. In the breakdown of a solve its kind can be changed by hand.
+
 ## Hub
 
 Train opens on a hub grouped by solve stage, because a cuber decides what to work on by stage ("my F2L is slow"), not by trainer mechanics. Each card is one trainer: name, one line on what you do, and whether it needs the smart cube. Stats links a weakness straight to the trainer that works on it.

@@ -55,8 +55,9 @@ function row(id: number, options: { gapBefore?: number | number[]; gapMs?: numbe
 }
 
 describe('acubemy history', () => {
-  it('keeps every turn, places the stages on the turns and leaves other kinds of practice out', () => {
-    const rows = [row(1), row(2, { session: 'OH' }), row(3, { oll: -1, pll: 'Solved' })]
+  it('keeps every turn, places the stages on the turns, keeps slow and one-handed solves apart and leaves blindfolded ones out', () => {
+    const rows = [row(1), row(2, { session: '3x3 BLD' }), row(3, { oll: -1, pll: 'Solved' })]
+    expect(importAcubemyRows([row(4, { session: 'OH' }), row(5, { session: 'Slow Solve' }), row(6, { session: 'Daily Scramble' })]).solves.map((solve) => solve.sessionId)).toEqual(['one-handed', 'slow', 'default'])
     expect(parseAcubemyExport({ solves: rows })).toHaveLength(3)
     expect(parseAcubemyExport({ solves: [{ hello: 1 }] })).toBeUndefined()
     const history = importAcubemyRows(rows)

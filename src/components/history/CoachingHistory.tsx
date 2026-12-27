@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
 import { token } from 'styled-system/tokens'
 import { StageKey } from '../solve/SolveCockpit'
@@ -52,13 +52,16 @@ export type CoachingHistoryProps = {
   solves: SolveRecord[]
   stages: StageRecord[]
   onOpenSolve(solveId: string): void
+  /** Slow and one-handed solves get times and splits, but no advice. */
+  isNormal?: boolean
+  above?: ReactNode
 }
 
-export function CoachingHistory({ solves, stages, onOpenSolve }: CoachingHistoryProps) {
+export function CoachingHistory({ solves, stages, onOpenSolve, isNormal = true, above }: CoachingHistoryProps) {
   const ordered = [...solves].sort((left, right) => right.endedAt - left.endedAt)
   const stagesBySolve = new Map<string, StageRecord[]>()
   for (const stage of stages) stagesBySolve.set(stage.solveId, [...(stagesBySolve.get(stage.solveId) ?? []), stage])
-  const insights = buildInsights(stages)
+  const insights = isNormal ? buildInsights(stages) : []
   const [shown, setShown] = useState(PAGE_SIZE)
 
   return (
@@ -66,6 +69,7 @@ export function CoachingHistory({ solves, stages, onOpenSolve }: CoachingHistory
       <PageHeader title="Stats" description="Your averages, how each stage is trending, and what to practise next.">
         {ordered.length > 0 && <Averages solves={ordered} />}
       </PageHeader>
+      {above}
       {ordered.length === 0 ? (
         <div className={cx(card, css({ p: { base: '5', md: '8' }, display: 'flex', flexDirection: 'column', gap: '3', alignItems: 'flex-start' }))}>
           <h2 className={css({ fontSize: 'xl', fontWeight: 'bold' })}>No solves yet</h2>
@@ -80,7 +84,7 @@ export function CoachingHistory({ solves, stages, onOpenSolve }: CoachingHistory
           <CfopSplit ordered={ordered} stagesBySolve={stagesBySolve} />
           <StageTrend ordered={ordered} stagesBySolve={stagesBySolve} />
           <TurnSpeed ordered={ordered} stagesBySolve={stagesBySolve} />
-          <Coaching insights={insights} />
+          {isNormal && <Coaching insights={insights} />}
           <Section
             id="history"
             title="Solve history"

@@ -1,4 +1,5 @@
 import { createId } from '../domain/ids'
+import { kindForSolve } from './currentKind'
 import { ANALYSIS_VERSION, PENDING_ANALYSIS, type SolveRecord, type StageRecord } from '../domain/models'
 import { analyseSolve } from '../domain/analyseOffThread'
 import { repositories, updateSolve } from '../storage/database'
@@ -72,7 +73,7 @@ export async function recordCompletedCapture(completed: CompletedCapture, rearme
   const { startedAt, endedAt } = toWallClock(completed.startedAt, completed.endedAt)
   const record: SolveRecord = {
     id: createId(),
-    sessionId: 'default',
+    sessionId: kindForSolve(),
     puzzle: '3x3x3',
     scramble: completed.scramble,
     scrambleGenerator: 'cubing.js-333',

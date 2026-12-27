@@ -23,7 +23,7 @@ Updated 2026-12-27 on branch `coach-weeks`. 1 to 5 are live since that day. Rank
 | 3 | **Practice that goes somewhere** | Statistics to read for oneself | Every solve judged alone. 1,500 solves in November without a faster average | Built. After every five solves: what cost most in them, a drill for exactly that by turning, and whether it helped in the next five |
 | 4 | **The same solves on every device** | One account | Sync works in the browser, not in the phone app | Live. Signing in opens the phone's browser and comes back to the app |
 | 5 | **Two seconds to open** | Not measured | 1.6 to 2.0 s in the phone app on an iPad | Live. Our own part of the start is halved, see below |
-| 6 | **Sessions** | Slow and one-handed solves apart | One list and one average for everything | Open. 409 solves of the export are left out because of it. Not daily use any more: the last slow solve is from 12 September, one-handed are 32 solves in four months |
+| 6 | **Sessions** | Slow and one-handed solves apart | One list and one average for everything | Built, not live. One tap on Solve: Normal, Slow or One-handed, each with averages of its own; the coach reads normal solves only. The app asks by itself when two solves in a row look one-handed. The 406 slow and one-handed solves of the export come in too, each kept apart |
 | 7 | **New acubemy solves until the switch** | | By hand, one file | Open, see below |
 
 Proof on the real GAN i4: it connected on an iPad on 2026-12-27 and five solves were saved. Reconnecting with it is not tried yet.

@@ -5,7 +5,7 @@ import { PLAN } from '../../coaching/plan'
 import { TRAINERS, TRAINER_STAGES } from './trainers'
 import { Face } from '../ui/Face'
 import { PageHeader, card, pageFrame, primaryButton, secondaryButton, sectionTitle } from '../ui/Page'
-import { repositories } from '../../storage/database'
+import { loadCoachData } from '../../coaching/useCoachData'
 import { buildInsights, type Insight } from '../../domain/coachInsights'
 import { InsightCard } from '../history/InsightCard'
 import { trainerForInsight } from '../history/CoachingHistory'
@@ -15,7 +15,7 @@ const CUBE_LABEL = { required: 'Needs a smart cube', optional: 'Runs from your c
 export function TrainHub() {
   const [focus, setFocus] = useState<Insight>()
   useEffect(() => {
-    void repositories.stages.all().then((stages) => {
+    void loadCoachData().then(({ stages }) => {
       const top = buildInsights(stages).find((insight) => insight.trainer ?? trainerForInsight(insight))
       if (top) setFocus({ ...top, trainer: top.trainer ?? trainerForInsight(top)?.id })
     }).catch(() => undefined)

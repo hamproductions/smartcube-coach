@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { css } from 'styled-system/css'
 import { CoachingHistory } from './CoachingHistory'
 import { SolveAnalysis } from '../solve/SolveAnalysis'
+import { KindOfferCard, KindPicker } from '../solve/KindPicker'
+import { useOfferForHistory } from '../solve/useKindOffer'
+import { kindOf, ofKind, type SolveKind } from '../../domain/solveKind'
 import { repositories, setPenalty } from '../../storage/database'
 import { subscribeSolveSaved } from '../../device/recordCapture'
 import { deepenImportedSolve } from '../../coaching/history/importHistory'
@@ -9,6 +12,27 @@ import { navigate, routeHref, useRoute } from '../../app/route'
 import { Icon, IC } from '../ui/Icon'
 import { pageFrameRaw } from '../ui/Page'
 import type { SolveRecord, StageRecord } from '../../domain/models'
+
+function AllStats({ solves, stages, onOpenSolve }: { solves: SolveRecord[]; stages: StageRecord[]; onOpenSolve(id: string): void }) {
+  const [kind, setKind] = useState<SolveKind>('default')
+  const shown = useMemo(() => ofKind(solves, stages, kind), [solves, stages, kind])
+  const offered = useOfferForHistory(solves)
+  const hasOthers = useMemo(() => solves.some((solve) => kindOf(solve) !== 'default'), [solves])
+  return (
+    <CoachingHistory
+      key={kind}
+      {...shown}
+      isNormal={kind === 'default'}
+      onOpenSolve={onOpenSolve}
+      above={(hasOthers || offered) && (
+        <>
+          {hasOthers && <KindPicker kind={kind} onPick={setKind} label="Show solves" />}
+          {offered && <KindOfferCard offer={offered.offer} isHistory onAccept={offered.accept} onDecline={offered.decline} />}
+        </>
+      )}
+    />
+  )
+}
 
 export function HistoryRoute() {
   const route = useRoute()
@@ -69,7 +93,7 @@ export function HistoryRoute() {
           <SolveAnalysis
             solve={open}
             stages={stages.filter((stage) => stage.solveId === open.id).sort((left, right) => left.startEvent - right.startEvent)}
-            history={stages}
+            history={ofKind(solves, stages, kindOf(open)).stages}
             onDeleted={() => { setReload((count) => count + 1); navigate({ section: 'stats' }) }}
             penalty={open.penalty === '+2' ? 'plus_two' : open.penalty === 'dnf' ? 'dnf' : 'none'}
             onPenalty={(next) => {
@@ -86,5 +110,5 @@ export function HistoryRoute() {
     )
   }
 
-  return <CoachingHistory solves={solves} stages={stages} onOpenSolve={(id) => navigate({ section: 'stats', detail: id })} />
+  return <AllStats solves={solves} stages={stages} onOpenSolve={(id) => navigate({ section: 'stats', detail: id })} />
 }

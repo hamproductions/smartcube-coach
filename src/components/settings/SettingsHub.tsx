@@ -7,7 +7,7 @@ import { bluetoothSource } from '../../device/sources'
 import { supportsWebBluetooth } from '../../device/webBluetooth'
 import { HistoryImport } from '../coach/HistoryImport'
 import { repositories } from '../../storage/database'
-import { downloadBackup, downloadCsTimerCsv, exportAllData, exportSessionAsCsTimerCsv } from '../../storage/transfer'
+import { downloadBackup, exportAllData, exportForCsTimer } from '../../storage/transfer'
 import { readPreferences, writePreference, type Preferences } from '../../storage/preferences'
 import { parseAppSettings, type SettingsStore } from '../../domain/ao1k/settings'
 import { Ao1kSettingsPanel } from '../ao1k/Ao1kSettingsPanel'
@@ -188,12 +188,12 @@ export function SettingsHub() {
               disabled={busy !== undefined || counts?.solves === 0}
               onClick={() => {
                 setBusy('cstimer')
-                void exportSessionAsCsTimerCsv('default').then((csv) => downloadCsTimerCsv(csv, 'default')).finally(() => setBusy(undefined))
+                void exportForCsTimer().finally(() => setBusy(undefined))
               }}
               className={secondaryButton}
             >{busy === 'cstimer' ? 'Exporting...' : 'Export solves for csTimer'}</button>
           </div>
-          <p className={note}>The full export is a JSON backup of every solve, stage, study and setting. The csTimer file holds your solve times.</p>
+          <p className={note}>The full export is a JSON backup of every solve, stage, study and setting. The csTimer file holds your solve times, one file for each kind of solves.</p>
         </div>
       </Section>
 

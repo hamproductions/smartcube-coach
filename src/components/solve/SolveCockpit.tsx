@@ -36,6 +36,10 @@ export type SolveCockpitProps = {
   scrambleProgress?: { done: number; total: number; offTrack: boolean; undo: string[] }
   onNewScramble?(): void
   coach?: ReactNode
+  /** Normal, slow or one-handed. */
+  kindPicker?: ReactNode
+  kindOffer?: ReactNode
+  kindNote?: string
   /** The one thing to keep in mind, on screen while the solver looks at the scrambled cube. */
   reminder?: string
   yourTurn?: boolean
@@ -44,7 +48,7 @@ export type SolveCockpitProps = {
 export function SolveCockpit({
   solveNumber, scramble, elapsed, timerRef, connected, tps, turns, fluency,
   splits, solves, averages, sessionName, insights, onOpenInsights, cube, onConnect, onSelectSolve, onReplay, onReplayLive,
-  awaitingSolve, scrambleProgress, onNewScramble, coach, reminder, yourTurn
+  awaitingSolve, scrambleProgress, onNewScramble, coach, kindPicker, kindOffer, kindNote, reminder, yourTurn
 }: SolveCockpitProps) {
   const moves = scramble.trim() ? scramble.trim().split(/\s+/) : []
   const offTrack = Boolean(scrambleProgress?.offTrack)
@@ -112,10 +116,11 @@ export function SolveCockpit({
         </ol>
       </aside>
 
-      <section aria-label="Solve" className={css({ gridArea: 'stage', minH: { lg: '0' }, overflowY: { lg: 'auto' }, display: 'flex', flexDirection: 'column', alignItems: 'center', px: { base: '4', lg: '8' }, pt: { base: '5', lg: '7' }, pb: '10', transition: 'background 140ms' }, yourTurn && { bg: 'cube.d', color: 'body' })}>
+      <section aria-label="Solve" className={css({ gridArea: 'stage', minH: { lg: '0' }, overflowY: { lg: 'auto' }, display: 'flex', flexDirection: 'column', alignItems: 'center', px: { base: '4', lg: '8' }, pt: { base: '2.5', lg: '5' }, pb: '10', transition: 'background 140ms' }, yourTurn && { bg: 'cube.d', color: 'body' })}>
+        {!yourTurn && kindPicker && <div className={css({ w: 'full', display: 'grid', justifyItems: 'center', mb: { base: '1.5', lg: '4' } })}>{kindPicker}</div>}
         <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2', w: 'full', maxW: '58rem' })}>
           <Moves label="Scramble" moves={moves} done={progress?.done ?? 0} offTrack={offTrack} faded={yourTurn} size={{ base: '22px', md: '34px' }} />
-          <div aria-live="polite" className={css({ minH: '9', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: { base: 'md', md: 'lg' }, fontWeight: 'medium', textAlign: 'center' })}>
+          <div aria-live="polite" className={css({ minH: { base: '6', lg: '9' }, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: { base: 'md', md: 'lg' }, fontWeight: 'medium', textAlign: 'center' })}>
             {offTrack ? <WayBack back={progress?.undo ?? []} lost="Getting a new scramble from where your cube is." />
               : progress && progress.total > 0 && progress.done < progress.total ? <span className={css({ fontSize: 'sm', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>{progress.done} / {progress.total}</span>
                 : progress ? <strong className={css({ fontWeight: 'bold' })}>Scrambled. Inspect, then start turning.</strong> : null}
@@ -142,7 +147,9 @@ export function SolveCockpit({
 
         {yourTurn && reminder && <p className={css({ mt: '4', maxW: '30ch', textAlign: 'center', fontSize: { base: '22px', md: '30px' }, lineHeight: '1.15', fontWeight: 'bold', textWrap: 'balance' })}>{reminder}</p>}
 
-        {!yourTurn && coach && <div className={css({ w: 'full', display: 'grid', justifyItems: 'center', mt: { base: '3', md: '6' } })}>{coach}</div>}
+        {!yourTurn && kindOffer && <div className={css({ w: 'full', display: 'grid', justifyItems: 'center', mt: { base: '3', md: '6' } })}>{kindOffer}</div>}
+        {!yourTurn && kindNote && !kindOffer && <p className={css({ mt: '3', fontSize: 'md', fontWeight: 'medium', textAlign: 'center' })}>{kindNote}</p>}
+        {!yourTurn && coach && !kindOffer && <div className={css({ w: 'full', display: 'grid', justifyItems: 'center', mt: { base: '3', md: '6' } })}>{coach}</div>}
 
         {yourTurn && connected && onNewScramble && (
           <div className={css({ mt: '6', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3' })}>
