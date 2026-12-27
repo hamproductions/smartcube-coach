@@ -3,7 +3,7 @@
 Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
 
 ## First next action
-The owner tests the shell on the iPhone 12 mini with the GAN i4, steps in `prototypes/phone/README.md`. Then finish section 5 of `docs/research/phone-app-2026-12-26.md`. The side by side run of shell and Expo is dropped unless the phone test misses the targets: the Mac was never idle long enough. An Android APK of the same page is built (`prototypes/phone/shell/apps/cube-coach-test.apk`, not in git) and not installed anywhere: that needs the owner's word. The case averages fix is live since 2026-12-27 (`5771c28`), and the public page is the one synced app since `ba8ec38`. Restore from a backup is open: agree with the sync work before starting it. The iPhone project is rebuilt from `ba8ec38`; the APK is still from `54b9da9`.
+The owner tests the shell on the iPhone 12 mini with the GAN i4, steps in `prototypes/phone/README.md`. Then finish section 5 of `docs/research/phone-app-2026-12-26.md`. The side by side run of shell and Expo is dropped unless the phone test misses the targets: the Mac was never idle long enough. An Android APK of the same page is built (`prototypes/phone/shell/apps/cube-coach-test.apk`, not in git) and not installed anywhere: that needs the owner's word. The case averages fix is live since 2026-12-27 (`5771c28`), and the public page is the one synced app since `ba8ec38`. Restore from a backup is open: agree with the sync work before starting it. The iPhone project and the APK are both built from `658a1c7`.
 
 ## State
 | Item | State |
