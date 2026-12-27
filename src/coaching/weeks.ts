@@ -88,7 +88,7 @@ const ofTen = (share: number) => (share > 0 && share < 0.05 ? 'hardly any' : sha
 /** How often it happens in the solves, so that nobody has to guess what is counted or whether less is better. */
 const sayCount = (does: string, present: number, before: number, isLess: boolean) => {
   const [now, once] = [ofTen(present), ofTen(before)]
-  if (now === once) return isLess ? `you ${does} less often now, in about ${now} solves.` : `you ${does} in ${now} solves, as before.`
+  if (now === once) return isLess ? `you ${does} less often now, in ${now.endsWith('of 10') ? 'about ' : ''}${now} solves.` : `you ${does} in ${now} solves, as before.`
   return `you ${present === 0 ? `never ${does} now` : `${does} in ${now} solves now`}. It was ${once}.`
 }
 
@@ -164,7 +164,7 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
     if (isSure && isSteady && own - rest >= Math.min(MORE_THAN_THE_REST, before * 0.6)) return { kind: habit, outcome: 'helped', text: `${practice} ${isOther ? 'works' : 'work'}: ${count}` }
     if (isSure && rest >= REST_FELL && rest * 3 >= own && others[0] >= 0 && LOSS_KINDS.every((kind) => fall(kind) > -REST_FELL + 1e-9)) return { kind: habit, outcome: 'better', text: `Your solves got cleaner all over: ${count}` }
     if (isSure || days < DRILL_DAYS_FOR_NO || own + RULED_OUT * doubt >= before * USEFUL) return undefined
-    return { kind: habit, outcome: 'same', text: `${practice} ${isOther ? 'has' : 'have'} not helped with this yet: ${count}` }
+    return { kind: habit, outcome: 'same', text: `${practice} ${isOther ? 'has' : 'have'} not helped enough with this yet: ${count}` }
   }
 
   const found = drilled.flatMap((entry): Weeks[] => {
