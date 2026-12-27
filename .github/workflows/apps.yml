@@ -1,0 +1,94 @@
+name: Build phone apps
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'docs/**'
+      - 'conductor/**'
+      - 'prototypes/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apps
+  cancel-in-progress: true
+
+env:
+  BUILD_NUMBER: ${{ github.run_number }}
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile
+        working-directory: phone
+      - run: bun run android
+        working-directory: phone
+      - run: ./gradlew assembleRelease --no-daemon --console=plain
+        working-directory: phone/android
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          base64 -d <<< "$KEYSTORE" > "$RUNNER_TEMP/key.p12"
+          "$tools/zipalign" -f -P 16 4 phone/android/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-pass env:KEYSTORE_PASSWORD --out cube-coach.apk "$RUNNER_TEMP/aligned.apk"
+          rm "$RUNNER_TEMP/key.p12"
+          "$tools/apksigner" verify cube-coach.apk
+          "$tools/aapt2" dump badging cube-coach.apk | grep -E 'package|sdkVersion|uses-permission'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: cube-coach.apk
+
+  ios:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - run: bun install --frozen-lockfile
+        working-directory: phone
+      - run: bun run ios
+        working-directory: phone
+      - run: xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO -quiet
+        working-directory: phone
+      - run: mkdir Payload && cp -R phone/build/Build/Products/Release-iphoneos/App.app Payload/ && zip -qry cube-coach.ipa Payload && ls -l cube-coach.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: cube-coach.ipa
+
+  release:
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: |
+          gh release view app >/dev/null 2>&1 || gh release create app --title "Cube Coach for Android and iPhone" --notes "Always the newest build of the app. Install it from https://hamproductions.github.io/smartcube-coach/#/settings"
+          gh release upload app cube-coach.apk cube-coach.ipa --clobber
+          gh release edit app --title "Cube Coach 1.0.$BUILD_NUMBER for Android and iPhone"

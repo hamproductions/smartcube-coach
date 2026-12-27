@@ -32,4 +32,6 @@ it('knows the browsers that install from their own menu', async () => {
   expect(installWay()).toBe('mac-safari')
   agent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Safari/605.1.15', 5)
   expect(installWay()).toBe('ios')
+  agent('Mozilla/5.0 (Linux; Android 14; Pixel 3a XL) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36', 5)
+  expect(installWay()).toBe('android')
 })

@@ -1,6 +1,6 @@
 import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor/core'
 import stream from '../../shared/stream.json'
-import { bytesOf, type CubeLink } from './link'
+import { bytesOf, type CubeLink } from '../../../../phone/src/link'
 
 type BenchPlugin = {
   play(): Promise<void>

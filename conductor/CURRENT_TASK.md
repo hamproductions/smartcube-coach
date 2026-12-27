@@ -3,7 +3,9 @@
 Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
 
 ## First next action
-Investigation finished: the recommendation is the web app in a native shell, measured on the owner's iPad Air 4 (sections 4b and 5 of `docs/research/phone-app-2026-12-26.md`). Step 1, drawing every turn at once, is done on this branch and in the iPad test app (section 4c). It goes live on the website together with installing the site as an app (`src/pwa/`), published 2026-12-27. The next steps in section 5 are shown to the owner one by one first. The real GAN i4 connects on the iPad without an address prompt. Open check: how the turns feel, in the fixed "Cube Coach Test" (the first one lagged and closed after 20 s because of leftover measuring code), installed on the iPad (signed 2026-12-27, runs 7 days) and on the Pixel 3a XL. The iPhone has nothing installed. Restore from a backup is open: agree with the sync work before starting it.
+The phone app is real and lives in `phone/`: GitHub builds the Android and iPhone files on every push to `main` (`.github/workflows/apps.yml`) and the Install buttons on the website lead to them (`src/pwa/install.ts`). Turns are drawn at once (section 4c of `docs/research/phone-app-2026-12-26.md`). Open checks, not blocking: the owner's feel for the turns with the real GAN i4, the Android app on the Pixel 3a XL, SideStore on an iPhone.
+
+Open next steps: sign-in and sync inside the phone app (its redirect address has to be registered with the sync service first; until then the app hides that part and keeps its own solves), a faster start, reconnecting by itself, keeping the screen awake. For one tap installs on iPhone without a helper app: the paid Apple program and TestFlight, the owner's decision. Restore from a backup is open: agree with the sync work before starting it.
 
 ## State
 | Item | State |

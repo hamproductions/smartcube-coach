@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
 import { SyncPanel } from '../../personal/SyncPanel'
+import { isPhoneApp } from '../../pwa/install'
 import { schemeFor, type StickerColor } from '../ui/LastLayerDiagram'
 import { resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
 import { bluetoothSource } from '../../device/sources'
@@ -165,7 +166,7 @@ export function SettingsHub() {
         </div>
       </Section>
 
-      <SyncPanel />
+      {!isPhoneApp() && <SyncPanel />}
 
       <Section id="data" title="Data">
         <div className={group}>

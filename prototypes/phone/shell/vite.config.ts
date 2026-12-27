@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => ({
   base: './',
   publicDir: false,
   plugins: [
-    { name: 'measuring-squares', enforce: 'pre', transform: (code, id) => mode !== 'phone' && id.endsWith('/cube/CubeRenderer.ts') ? instrument(code, 'web') : undefined },
+    { name: 'measuring-squares', enforce: 'pre', transform: (code, id) => id.endsWith('/cube/CubeRenderer.ts') ? instrument(code, 'web') : undefined },
     react()
   ],
   css: { postcss: repository },

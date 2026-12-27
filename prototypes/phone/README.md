@@ -37,21 +37,6 @@ prototypes/phone/ipad-suite.sh <device id> shell/apps/ipad-minimal.app:shell-min
 
 Both kinds of app use the `view` camera there; it sees web pages and native GPU layers. All bench builds share one app id, because a free account allows three apps on a device. Uninstall the bench between the shell and Expo (`ipad-suite.sh` does): iPadOS restores the window setup of the previous app, and Expo then stays black.
 
-## Test on an iPhone or iPad with a real cube
+## The real phone app
 
-`shell/build-iphone.sh <team id>` builds and signs the whole app with the phone's Bluetooth (page `phone`: no measuring squares). If `node_modules` or `ios/App/Pods` were cleaned away, run `bun install` here and in `shell/` first. Then, with the device on a cable and unlocked:
-
-```
-xcrun devicectl list devices
-xcrun devicectl device install app --device <device id> prototypes/phone/shell/build/Build/Products/Release-iphoneos/App.app
-```
-
-The device needs Developer Mode (Settings, Privacy & Security) and trust for the account (Settings, General, VPN & Device Management). In the app press Connect cube, allow Bluetooth, and turn a side.
-
-Look for: connects without asking for an address, turns follow the hand, time from tapping the icon to a usable screen. With a free account the app runs for 7 days. It keeps its own empty history and does not touch the website's.
-
-## Test on an Android phone
-
-`shell/build-android.sh` builds the same page as an APK on Colab and signs it here with the local debug key, never with Gradle on this Mac. Result: `shell/apps/cube-coach-test.apk`. Install it with `adb install -r`, or send the file to the phone and open it. It needs no account and does not expire.
-
-Android's web view has no Web Bluetooth, so the app uses the same Bluetooth replacement as on the iPhone. Chrome on Android has Web Bluetooth, so the website works there without any app.
+Moved to `phone/` in the repository root, with its own README. These prototypes only measure.

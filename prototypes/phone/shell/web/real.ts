@@ -1,7 +1,7 @@
 import { setSharedScramble, subscribeCapture } from '../../../../src/device/CubeConnection'
 import stream from '../../shared/stream.json'
 import { benchLink, whenLocated } from './bench'
-import { installWebBluetooth } from './webBluetooth'
+import { installWebBluetooth } from '../../../../phone/src/webBluetooth'
 
 installWebBluetooth(benchLink)
 location.hash = '#/solve'

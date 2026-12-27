@@ -1,0 +1,7 @@
+{
+  "appId": "net.hamsan.cubecoach",
+  "appName": "Cube Coach",
+  "webDir": "www",
+  "backgroundColor": "#e6e7eb",
+  "ios": { "contentInset": "always" }
+}

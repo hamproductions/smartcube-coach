@@ -1,0 +1,13 @@
+# Phone app
+
+The website's own pages in a native app for Android, iPhone and iPad (Capacitor), with the phone's Bluetooth behind `navigator.bluetooth`. `src/` here holds only that bridge. Everything else is `../src`.
+
+GitHub builds both files on every push to `main` (`.github/workflows/apps.yml`) and puts them on the release `app`. The Install buttons on the website point there. The Android file is signed with the key in the repository secrets `ANDROID_KEYSTORE` and `ANDROID_KEYSTORE_PASSWORD`; an update installs only over a build with the same key. The iPhone file is unsigned, because signing would publish device numbers and an account name. SideStore signs it on the phone.
+
+```
+bun install                 # here and in the repository root
+bun run android             # writes android/
+bun run ios                 # writes ios/, needs Node 24 and CocoaPods
+```
+
+`ios/` and `android/` are written new each time by `prepare.ts` and are not in git. `install-ios.sh <team id> <device id>` signs a build for one connected device and installs it, which needs no SideStore. It keeps the app id of the first test app, so solves made there stay.

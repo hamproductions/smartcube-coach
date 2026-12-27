@@ -1,6 +1,14 @@
 type InstallPrompt = Event & { prompt(): Promise<void>; userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }> }
 
-export type InstallWay = 'button' | 'ios' | 'mac-safari' | 'other' | 'installed'
+export type InstallWay = 'android' | 'ios' | 'button' | 'mac-safari' | 'other' | 'installed'
+
+const BUILDS = 'https://github.com/hamproductions/smartcube-coach/releases/download/app'
+export const ANDROID_APP = `${BUILDS}/cube-coach.apk`
+export const IOS_APP = `${BUILDS}/cube-coach.ipa`
+export const IOS_INSTALL = `sidestore://install?url=${encodeURIComponent(IOS_APP)}`
+
+/** The phone app is these same pages with the phone's own Bluetooth, see `phone/`. */
+export const isPhoneApp = () => 'Capacitor' in window
 
 let prompt: InstallPrompt | undefined
 let installed = false
@@ -26,10 +34,11 @@ export function subscribeInstall(listener: () => void) {
 }
 
 export function installWay(): InstallWay {
-  if (installed || 'Capacitor' in window || window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone) return 'installed'
-  if (prompt) return 'button'
+  if (installed || isPhoneApp() || window.matchMedia?.('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone) return 'installed'
   const { userAgent, maxTouchPoints } = navigator
+  if (/Android/.test(userAgent)) return 'android'
   if (/iPhone|iPad/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) return 'ios'
+  if (prompt) return 'button'
   if (/Macintosh.*Version\/.*Safari/.test(userAgent)) return 'mac-safari'
   return 'other'
 }

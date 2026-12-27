@@ -2,7 +2,7 @@ import { useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
 import { FACES, paintFace, useLook } from '../../app/look'
 import { routeHref, type Section } from '../../app/route'
-import { installApp, installWay, subscribeInstall } from '../../pwa/install'
+import { ANDROID_APP, installApp, installWay, subscribeInstall, type InstallWay } from '../../pwa/install'
 import { Glyph } from '../ui/Face'
 import { Icon, IC } from '../ui/Icon'
 import { CubeNotice, CubeStatus } from './CubeStatus'
@@ -58,13 +58,20 @@ const iconKey = css({ w: '11', h: '11', display: 'grid', placeItems: 'center', b
 
 const railButton = css({ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1.5', minH: '44px', borderRadius: 'control', color: 'onBodyDim', fontSize: '13px', cursor: 'pointer', _hover: { color: 'onBody', bg: 'key' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })
 
+function InstallKey({ way, label, className, children }: { way: InstallWay; label?: string; className: string; children: ReactNode }) {
+  if (way === 'button') return <button type="button" onClick={() => void installApp()} aria-label={label} className={className}>{children}</button>
+  if (way === 'android') return <a href={ANDROID_APP} aria-label={label} className={className}>{children}</a>
+  if (way === 'ios') return <a href={routeHref({ section: 'settings' })} aria-label={label} className={className}>{children}</a>
+  return null
+}
+
 /**
  * `focused` is a running session: on a phone the page bar gives its room to the cube, and Stop
  * leads out. `deep` is a page with its own row of links, so the row of coaching pages steps aside.
  */
 export function AppShell({ active, focused, deep, children }: { active: Section; focused?: boolean; deep?: boolean; children: ReactNode }) {
   const [look, setLook] = useLook()
-  const canInstall = useSyncExternalStore(subscribeInstall, installWay) === 'button'
+  const way = useSyncExternalStore(subscribeInstall, installWay)
   useLayoutEffect(() => { paintFace(active) }, [active])
   const other = look === 'dark' ? 'light' : 'dark'
   const part = partOf(active)
@@ -75,7 +82,7 @@ export function AppShell({ active, focused, deep, children }: { active: Section;
         <div className={css({ display: 'flex' })}>
           <a href={routeHref({ section: 'settings' })} aria-label="Settings" aria-current={active === 'settings' ? 'page' : undefined} className={iconKey}><Icon d={IC.train} size={20} /></a>
           <button type="button" onClick={() => setLook(other)} aria-label={`Use ${other} colours`} className={iconKey}><Icon d={look === 'dark' ? IC.sun : IC.moon} size={20} /></button>
-          {canInstall && <button type="button" onClick={() => void installApp()} aria-label="Install Cube Coach" className={iconKey}><Icon d={IC.install} size={20} /></button>}
+          <InstallKey way={way} label="Install Cube Coach" className={iconKey}><Icon d={IC.install} size={20} /></InstallKey>
         </div>
         <CubeStatus />
       </header>
@@ -97,7 +104,7 @@ export function AppShell({ active, focused, deep, children }: { active: Section;
           <Key page={SETTINGS} active={active === 'settings'} small />
         </nav>
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '1.5' })}>
-          {canInstall && <button type="button" onClick={() => void installApp()} className={railButton}><Icon d={IC.install} size={16} />Install</button>}
+          <InstallKey way={way} className={railButton}><Icon d={IC.install} size={16} />Install</InstallKey>
           <button type="button" onClick={() => setLook(other)} className={railButton}>
             <Icon d={look === 'dark' ? IC.sun : IC.moon} size={16} />
             {look === 'dark' ? 'Light' : 'Dark'}
