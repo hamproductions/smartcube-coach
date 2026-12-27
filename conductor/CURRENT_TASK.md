@@ -1,11 +1,11 @@
-# Current task: path off acubemy, and the phone app investigation
+# Current task: everything the owner still opens acubemy for
 
-Branch `native-investigation`, started 2026-12-26. Nothing here changes the live app. Sync and `src/storage/` belong to branch `personal-sync`.
+Branch `coach-from-solves`, from `main` 7742607, with the touch timer fixes `6574099` taken in. Nothing of it is live. Publishing waits for the owner's word.
 
 ## First next action
-The phone app is real and lives in `phone/`: GitHub builds the Android and iPhone files on every push to `main` (`.github/workflows/apps.yml`) and the Install buttons on the website lead to them (`src/pwa/install.ts`). Turns are drawn at once (section 4c of `docs/research/phone-app-2026-12-26.md`). Open checks, not blocking: the owner's feel for the turns with the real GAN i4, the Android app on the Pixel 3a XL, SideStore on an iPhone.
+The list is `docs/replace-acubemy.md`. Gaps 1 to 3 are built and described in `docs/redesign/trainer-flows.md` ("Coach on Solve") and `docs/feature-status.md`. Next: sign-in and sync inside the phone app (its redirect address has to be registered with the sync service first), then sessions, then a faster start. The 26 solves in the owner's account were not available: only the owner can export them.
 
-Open next steps: sign-in and sync inside the phone app (its redirect address has to be registered with the sync service first; until then the app hides that part and keeps its own solves), a faster start, reconnecting by itself, keeping the screen awake. For one tap installs on iPhone without a helper app: the paid Apple program and TestFlight, the owner's decision. Restore from a backup is open: agree with the sync work before starting it.
+Phone app: `phone/`, built by GitHub on every push to `main`. Restore from a backup is open: agree with the sync work before starting it.
 
 ## State
 | Item | State |
@@ -18,7 +18,6 @@ Open next steps: sign-in and sync inside the phone app (its redirect address has
 | Baseline in Chrome | Done: five runs in `prototypes/phone/results/` |
 
 ## Found on the way, not fixed here
-- Reconnecting after a drop is not connected to anything (`src/device/reconnect.ts`).
 - The acubemy import leaves out 409 solves by session name, and rotation data.
 
 ## Next after this, from before

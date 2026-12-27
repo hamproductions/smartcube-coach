@@ -38,7 +38,7 @@ Keyboard: Space or Enter = primary action (start, submit, next). Number keys 1 t
 
 ## Coach
 
-`#/coach` is where the app opens. It decides what to practise, so the solver decides nothing. Code: `src/coaching/`, `src/components/coach/`.
+`#/coach` holds the daily session. The app opens on it until a cube has been used on the device, and on Solve after that. It decides what to practise, so the solver decides nothing. Code: `src/coaching/`, `src/components/coach/`.
 
 1. **Home** shows today's session and one button, "Connect and start". With a cube already connected the first turn starts it. A session left unfinished today is offered first.
 2. **Session** (`#/coach/session`) runs from turns alone: setup turns, "go", verdict, next. No key, no tap, no clock during drills. Four turns of one side skip a rep.
@@ -50,7 +50,19 @@ Keyboard: Space or Enter = primary action (start, submit, next). Number keys 1 t
    - *Real solves*: the normal capture path, one rule to follow, one verdict each.
 3. **Verdict** is one sentence on what happened and one on what to do next, plus a line that is whole when the turning never stopped and breaks where it did. Times are never the message.
 4. **End** says what moved, what still breaks, and what comes next time.
-5. **After any solve** on Solve, the same verdict appears under the clock with a button that opens a five-rep drill for that one thing.
+5. **Solve** has its own coach, see below.
+
+### Coach on Solve
+
+Code: `src/coaching/round.ts` (what cost most), `src/coaching/useRound.ts` (what to say now), `src/components/solve/RoundCoach.tsx`. In sight under the time at 375 x 728 without scrolling.
+
+1. **Before the first solve**: the one thing from the last solves, and what to do about it.
+2. **During inspection**: only what to do, large.
+3. **After each solve**: whether that one thing showed. What cost most elsewhere is the second sentence. Five marks fill up.
+4. **After five**: what cost most in these five, with a button for a drill of exactly that. One side turned four times starts it too. Nothing interrupts: the next scramble is already there.
+5. **After the drill** any turn leads back, and the next five say whether it showed less often.
+
+Seven things are told apart: the plan of the cross, the way into the first pair, waits between pairs, stops inside a pair, the look before the last layer, an algorithm that breaks, and pairs with too many turns. Each is measured against the solver's own better solves (the best quarter of the last thousand). What shows in more than one of the five comes before a single accident. Checked on the November export: 218 fives had five of the seven as their top finding (long pairs 104, cross 57, stops inside a pair 45, a broken algorithm 8, waits between pairs 4), and solves with any of the seven were 0.7 to 2.0 s slower than solves without it.
 
 The road to sub-10 (`road.ts`) reads the last hundred solves as pauses, turns and turning speed, and compares them with the next step on the way. What costs most time there decides the first case of the session and, for turns, the habit. The steps are arithmetic on the solver's own analysis (`docs/coaching/acubemy-1000-2026-11-20.md`, section 3), not a forecast.
 

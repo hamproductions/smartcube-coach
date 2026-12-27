@@ -14,18 +14,33 @@ Written 2026-12-26 from the November export (3,984 solves, 2026-07-30 to 2026-11
 
 ## What is missing here, ranked
 
-| # | Gap | State today | Done when |
-|---|---|---|---|
-| 1 | **Reconnecting after a drop** | `src/device/reconnect.ts` decides when to retry, but only its own test imports it. After a drop the app shows "Cube disconnected" and waits for a click. The browser's cube picker comes back every time | A dropped cube is live again without a touch and no turn is lost silently |
-| 2 | **Proof on the solver's own GAN i4** | No live solve from it is on record. The one real session that was started on 2026-12-04 has no cube and no events. Tests replay a library capture of another i4 and the older QiYi | One sitting of 50 solves on the real cube with no missed turn, no wrong time and no reconnect by hand |
-| 3 | **Turns shown late while solving** | `src/device/cubedex/moveTracker.ts` holds every turn for up to 100 ms in case it is half of a slice move, and shows it when the next turn or the timeout comes | The turn is drawn at once and corrected afterwards if it was a slice |
-| 4 | **Phone** | None. iPhone and iPad browsers have no Web Bluetooth. acubemy has had an app since April and works offline since 2.8.0 | See `docs/research/phone-app-2026-12-26.md` |
-| 5 | **Solves in one safe place** | One browser's storage on one device | The sync at personal.ham-san.net, built in its own branch |
-| 6 | **Full history** | 3,572 of 3,984 solves come in. 409 are left out by session name, 3 have no usable turns. Rotation data of 1,644 solves and the session names are dropped. Penalties are not in the export file, only in the account data | Every solve comes in with its session, penalty and rotation data, and slow and one-handed solves do not count in the averages |
-| 7 | **Sessions** | The solve page averages every stored solve together, so slow solves would spoil the average | A session can be chosen, and one can be kept out of the statistics |
-| 8 | **New acubemy solves until the switch** | Export and import by hand. Export is part of acubemy's paid plan | See below |
+Updated 2026-12-27 on branch `coach-from-solves`. Ranked by how often it is met in daily use: 67 solves a day, one after another, both hands on the cube.
+
+| # | Gap | acubemy | Here before | Now |
+|---|---|---|---|---|
+| 1 | **The cube is there when the app is, and stays** | Remembers the cube | Up to four taps at every start. After a drop "Cube disconnected" and by hand again. The phone screen goes dark during practice | Built. Known cube connects by itself in the phone app, comes back by itself after a drop everywhere, and turns made meanwhile are caught up |
+| 2 | **Open and solve** | Opens on the solve page | Opens on a drill session. The tip after a solve sits below the edge of a phone screen | Built. Opens on the scramble, the tip is in sight after every solve |
+| 3 | **Practice that goes somewhere** | Statistics to read for oneself | Every solve judged alone. 1,500 solves in November without a faster average | Built. After every five solves: what cost most in them, a drill for exactly that by turning, and whether it helped in the next five |
+| 4 | **The same solves on every device** | One account | Sync works in the browser, not in the phone app, whose sign-in address is not registered with the service | Open. Next in line |
+| 5 | **Sessions** | Slow and one-handed solves apart | One list and one average for everything | Open. 409 solves of the export are left out because of it |
+| 6 | **Two seconds to open** | Not measured | 1.6 to 2.0 s in the phone app on an iPad | Open |
+| 7 | **New acubemy solves until the switch** | | By hand, one file | Open, see below |
+
+Proof on the real GAN i4: it connected on an iPad on 2026-12-27 and five solves were saved. Reconnecting with it is not tried yet.
 
 Not needed to switch: tournaments, matches, daily scramble, other puzzles, video sharing.
+
+## From opening the app to the first tip
+
+Counted in the code and on a 390 px screen, with a cube that was used before.
+
+| | Before | Now |
+|---|---|---|
+| Phone app: touches to the first solve | 2 (Solve, Connect cube) | 0 |
+| Chrome: touches to the first solve | 4 (Solve, Connect cube, the cube in the list, Pair) | 3 (Connect cube, the cube in the list, Pair) |
+| Touches from the solve to the first tip | 1 (scroll) | 0 |
+
+Chrome hands a known cube to a page without asking only behind a setting (`chrome://flags`), so the picker stays after a reload. Within one visit it is not needed again.
 
 ## What is already better here
 
@@ -58,6 +73,8 @@ The November export was fetched through the account's own web interface with a s
 3. Ids stay `acubemy-<solve_id>`, so importing twice or on two devices never doubles a solve.
 
 Penalties are not in the export file. In the newest 1,000 solves one had a penalty, so that can be corrected by hand.
+
+Checked again on 2026-12-27: no newer export is on this computer, and there is no other standing access. The next file has to come from the owner.
 
 **Check after the import:** as many solves stored as the file holds, and the same best single, ao5, ao12 and ao100 as acubemy shows.
 
