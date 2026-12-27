@@ -18,7 +18,8 @@ export const host: PhoneHost = {
   },
   async post(url, data, token) {
     const { status, data: body } = await CapacitorHttp.post({
-      url, data, responseType: 'json', connectTimeout: 15_000, readTimeout: 60_000,
+      // The iPhone uses the first of the two limits for the whole answer.
+      url, data: JSON.stringify(data), responseType: 'json', connectTimeout: 60_000, readTimeout: 60_000,
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }
     })
     return { status, body: typeof body === 'object' ? body : null }

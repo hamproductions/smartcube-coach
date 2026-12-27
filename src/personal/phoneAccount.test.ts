@@ -14,11 +14,12 @@ let asked: URL | undefined
 let opened: (address: string) => void
 const posts: Array<{ address: string; body: Json; token?: string }> = []
 let answers: (address: string, body: Json) => { status: number; body: Json }
+const post: PhoneHost['post'] = async (address, body, token) => { posts.push({ address, body, token }); return answers(address, body) }
 const phone: PhoneHost = {
   deviceName: 'iPad',
   openBrowser: (address) => { asked = new URL(address) },
   onOpened: (listener) => { opened = listener },
-  post: async (address, body, token) => { posts.push({ address, body, token }); return answers(address, body) }
+  post: (...sent) => post(...sent)
 }
 const reload = vi.fn()
 const account = () => createPhoneAccount({ app: 'smartcube-coach', server: SERVER, phone, collections, reload })
@@ -26,6 +27,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 30))
 
 beforeEach(async () => {
   localStorage.clear()
+  phone.post = post
   posts.length = 0
   asked = undefined
   reload.mockReset()
@@ -107,4 +109,60 @@ it('offers to connect again after the device was signed out', async () => {
   const next = account()
   await next.open()
   await vi.waitFor(() => expect(next.isConnected()).toBe(false))
+})
+
+const signIn = async (app: ReturnType<typeof account>) => {
+  await app.connect()
+  opened(`${PHONE_ADDRESS}?code=once&state=${asked!.searchParams.get('state')}`)
+  await settle()
+}
+
+it('goes on noting what changes while the device is signed out', async () => {
+  const first = account()
+  await first.open()
+  await signIn(first)
+  const next = account()
+  await next.open()
+  await vi.waitFor(() => expect(next.isConnected()).toBe(false))
+  const follow = vi.fn()
+  posts.length = 0
+  await account().open(follow)
+  await settle()
+  expect(follow).toHaveBeenCalledOnce()
+  expect(posts).toEqual([])
+})
+
+it('stays connected when the refusal of the old token comes after the new one', async () => {
+  const first = account()
+  await first.open()
+  await signIn(first)
+  let refuse = (_: { status: number; body: Json }) => {}
+  const late = new Promise<{ status: number; body: Json }>((resolve) => { refuse = resolve })
+  const accept = answers
+  phone.post = async (address, body) => (address.endsWith('/auth/token') ? accept(address, body) : late)
+  const next = account()
+  await next.open()
+  await signIn(next)
+  refuse({ status: 401, body: null })
+  await settle()
+  expect(next.isConnected()).toBe(true)
+})
+
+it('says so when the answer belongs to an older sign-in, and is silent when it comes again', async () => {
+  const mine = account()
+  await mine.open()
+  await mine.connect()
+  const older = asked!.searchParams.get('state')
+  await mine.connect()
+  opened(`${PHONE_ADDRESS}?code=once&state=${older}`)
+  await settle()
+  expect(mine.problem()).toMatch(/older sign-in/)
+  opened(`${PHONE_ADDRESS}?code=once&state=${asked!.searchParams.get('state')}`)
+  await settle()
+  expect(mine.isConnected()).toBe(true)
+  const newer = asked!.searchParams.get('state')
+  await mine.connect()
+  opened(`${PHONE_ADDRESS}?code=once&state=${newer}`)
+  await settle()
+  expect(mine.problem()).toBeUndefined()
 })

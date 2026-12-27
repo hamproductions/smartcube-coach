@@ -3,5 +3,6 @@
   "appName": "Cube Coach",
   "webDir": "www",
   "backgroundColor": "#e6e7eb",
-  "ios": { "contentInset": "always" }
+  "ios": { "contentInset": "always" },
+  "plugins": { "App": { "disableBackButtonHandler": true } }
 }

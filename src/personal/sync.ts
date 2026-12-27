@@ -33,7 +33,7 @@ export const sync = account.sync
 export const accountPage = `${direct ? ACCOUNT : ''}/account/`
 
 /** Runs before the app reads anything. Answers true when the browser leaves to connect. */
-export const openPersonal = () => account.open(() => {
+export const openPersonal = () => phoneAccount && direct ? phoneAccount.open(followChanges) : account.open(() => {
   followChanges()
   sync.start()
 })

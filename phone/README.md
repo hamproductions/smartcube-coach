@@ -11,3 +11,7 @@ bun run ios                 # writes ios/, needs Node 24 and CocoaPods
 ```
 
 `ios/` and `android/` are written new each time by `prepare.ts` and are not in git. `install-ios.sh <team id> <device id>` signs a build for one connected device and installs it, which needs no SideStore. It keeps the app id of the first test app, so solves made there stay.
+
+## Signing in
+
+`src/host.ts` gives the app what it needs for the owner's account: the phone's browser, the address the app was opened with, and requests past the web view. The rest is `../src/personal/phoneAccount.ts`. `prepare.ts` registers the address `smartcube-coach://auth` on both systems. It has to stay the same as the one registered with the account service.
