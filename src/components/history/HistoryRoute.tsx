@@ -21,16 +21,16 @@ function AllStats({ solves, stages, onOpenSolve }: { solves: SolveRecord[]; stag
   const pick = (next: SolveKind) => { lastShown = next; setKind(next) }
   const shown = useMemo(() => ofKind(solves, stages, kind), [solves, stages, kind])
   const offered = useOfferForHistory(solves)
-  const hasOthers = useMemo(() => solves.some((solve) => kindOf(solve) !== 'default'), [solves])
+  const canPick = useMemo(() => solves.some((solve) => kindOf(solve) !== 'default'), [solves]) || kind !== 'default'
   return (
     <CoachingHistory
       key={kind}
       {...shown}
       isNormal={kind === 'default'}
       onOpenSolve={onOpenSolve}
-      above={(hasOthers || offered) && (
+      above={(canPick || offered) && (
         <>
-          {hasOthers && <KindPicker kind={kind} onPick={pick} label="Show solves" />}
+          {canPick && <KindPicker kind={kind} onPick={pick} label="Show solves" />}
           {offered && <KindOfferCard asked={offered} isHistory />}
         </>
       )}

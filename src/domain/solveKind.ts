@@ -69,28 +69,48 @@ export function offerNow(solves: SolveRecord[], kind: SolveKind, now: number, re
   const sitting = sittingOf(solves.filter((solve) => kindOf(solve) === kind), now)
   if (sitting.length < ONE_HANDED.inARow || sitting.some((solve) => refused.has(solve.id))) return undefined
   const normal = oldestFirst(solves.filter((solve) => kindOf(solve) === DEFAULT_SESSION_ID))
-  const run = (count: number, test: (pace: Pace, usual: Pace) => boolean, isEnough: (paces: Pace[], usual: Pace) => boolean = () => true) => {
+  /** `goesOn` says how far back the run reaches, once the last ones have shown what it is. */
+  const run = (count: number, test: (pace: Pace, usual: Pace) => boolean, goesOn = test, isEnough: (paces: Pace[], usual: Pace) => boolean = () => true) => {
     const last = sitting.slice(-count)
     const usual = last.length === count ? usualOf(normal.filter((solve) => solve.endedAt < last[0].endedAt).slice(-USUAL).flatMap((solve) => paceOf(solve) ?? [])) : undefined
     if (!usual) return undefined
-    const matches = (solve: SolveRecord) => { const pace = paceOf(solve); return pace !== undefined && test(pace, usual) }
-    if (!last.every(matches) || !isEnough(last.map((solve) => paceOf(solve)!), usual)) return undefined
+    const does = (solve: SolveRecord, what: typeof test) => { const pace = paceOf(solve); return pace !== undefined && what(pace, usual) }
+    if (!last.every((solve) => does(solve, test)) || !isEnough(last.map((solve) => paceOf(solve)!), usual)) return undefined
     let from = sitting.length - count
-    while (from > 0 && matches(sitting[from - 1])) from -= 1
+    while (from > 0 && does(sitting[from - 1], goesOn)) from -= 1
     return sitting.slice(from)
   }
   if (kind === 'one-handed') {
-    const back = run(ONE_HANDED.inARow, (pace, usual) => pace.ms < usual.ms * TWO_HANDED.time && pace.stops < usual.stops * TWO_HANDED.stops)
+    const back = run(ONE_HANDED.inARow, (pace, usual) => pace.ms < usual.ms * TWO_HANDED.time && pace.stops < usual.stops * TWO_HANDED.stops, (pace, usual) => !isOneHanded(pace, usual))
     return back && offer(DEFAULT_SESSION_ID, back)
   }
   const oneHanded = run(ONE_HANDED.inARow, isOneHanded)
   if (oneHanded) return offer('one-handed', oneHanded)
-  const slow = run(SLOW.inARow, (pace, usual) => pace.speed < usual.speed * SLOW.each, (paces, usual) => middle(paces.map((pace) => pace.speed)) < usual.speed * SLOW.speed)
+  const slow = run(SLOW.inARow, (pace, usual) => pace.speed < usual.speed * SLOW.each, undefined, (paces, usual) => middle(paces.map((pace) => pace.speed)) < usual.speed * SLOW.speed)
   return slow && offer('slow', slow)
+}
+
+/** Every solve of a sitting in which there was a no. */
+function quietSittings(ordered: SolveRecord[], refused: ReadonlySet<string>) {
+  const quiet = new Set<string>()
+  if (!refused.size) return quiet
+  let sitting: SolveRecord[] = []
+  const close = () => {
+    if (sitting.some((solve) => refused.has(solve.id))) for (const solve of sitting) quiet.add(solve.id)
+    sitting = []
+  }
+  for (const solve of ordered) {
+    if (sitting.length && solve.startedAt - sitting[sitting.length - 1].endedAt >= SITTING_GAP_MS) close()
+    sitting.push(solve)
+  }
+  close()
+  return quiet
 }
 
 /** Solves from before there were kinds, which look one-handed. Only offered, never moved by itself. */
 export function offerForHistory(solves: SolveRecord[], refused: ReadonlySet<string> = NOBODY): KindOffer | undefined {
+  const normal = oldestFirst(solves.filter((entry) => kindOf(entry) === DEFAULT_SESSION_ID))
+  const quiet = quietSittings(normal, refused)
   const found: SolveRecord[] = []
   const paces: Pace[] = []
   let usual: Pace | undefined
@@ -99,12 +119,12 @@ export function offerForHistory(solves: SolveRecord[], refused: ReadonlySet<stri
     if (run.length >= ONE_HANDED.inARow) found.push(...run)
     run = []
   }
-  for (const solve of oldestFirst(solves.filter((entry) => kindOf(entry) === DEFAULT_SESSION_ID))) {
+  for (const solve of normal) {
     const pace = paceOf(solve)
     if (!pace) continue
     if (run.length && solve.startedAt - run[run.length - 1].endedAt > SITTING_GAP_MS) close()
     if (usual && isOneHanded(pace, usual)) {
-      if (refused.has(solve.id)) close()
+      if (quiet.has(solve.id)) close()
       else run.push(solve)
       continue
     }

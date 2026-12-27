@@ -6,6 +6,7 @@ import { caseTitle, hasOwnName } from '../../domain/caseTitle'
 import { coachCatalogue } from '../../domain/coachCatalogue'
 import { caseRecords } from '../../coaching/run/caseRecords'
 import { kindOf } from '../../domain/solveKind'
+import { keepAsTheyAre } from '../../storage/keptAsNormal'
 import { moveSolves } from '../../storage/moveSolves'
 import { KindPicker } from './KindPicker'
 import { repositories } from '../../storage/database'
@@ -225,7 +226,7 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
           </span>
         ) : onDeleted && <button type="button" aria-label="Delete solve" onClick={() => setConfirmDelete(true)} className={cx(pill, css({ px: '3', color: 'error' }))}><Icon d={['M4 7h16', 'M10 11v6', 'M14 11v6', 'M6 7l1 13h10l1-13', 'M9 7V4h6v3']} size={18} /></button>}
         <button type="button" aria-label="Copy link to this solve" onClick={() => { copy(`${window.location.origin}${window.location.pathname}#/stats/${solve.id}`); setNotice('Link copied') }} className={cx(pill, css({ ml: 'auto', px: '3' }))}><Icon d={['M18 8a3 3 0 1 0-2.8-4', 'M6 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M18 22a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', 'M8.6 13.5l6.8 4', 'M15.4 6.5l-6.8 4']} size={18} /></button>
-        <KindPicker kind={kindOf(solve)} onPick={(kind) => { setNotice(undefined); void moveSolves([solve.id], kind).catch(() => setNotice('That could not be saved')) }} label="Kind of this solve" />
+        <KindPicker kind={kindOf(solve)} onPick={(kind) => { setNotice(undefined); void (kind === 'default' ? keepAsTheyAre([solve.id]) : Promise.resolve()).then(() => moveSolves([solve.id], kind)).catch(() => setNotice('That could not be saved')) }} label="Kind of this solve" />
         {notice && <span role="status" className={css({ fontSize: 'xs', color: 'inkVariant' })}>{notice}</span>}
       </div>
 

@@ -38,6 +38,12 @@ describe('the kind the last solves look like', () => {
     expect(offerNow(back, 'one-handed', after(back))?.ids).toEqual(['s43', 's44', 's45', 's46', 's47'])
   })
 
+  it('goes back over a slower solve in between, but never over a one-handed one', () => {
+    const slower = { gap: 170, stops: 13, rest: 900 }
+    const solves = [...usual(), solve(41, { ...oneHanded, kind: 'one-handed' }), solve(43, { kind: 'one-handed' }), solve(44, { ...slower, kind: 'one-handed' }), solve(45, { kind: 'one-handed' }), solve(46, { kind: 'one-handed' })]
+    expect(offerNow(solves, 'one-handed', after(solves))?.ids).toEqual(['s43', 's44', 's45', 's46'])
+  })
+
   it('is quiet after a no until the next sitting', () => {
     const solves = [...usual(), ...Array.from({ length: 6 }, (_, index) => solve(41 + index * 2, oneHanded))]
     expect(offerNow(solves, 'default', after(solves), new Set(['s41', 's43']))).toBeUndefined()
@@ -53,11 +59,11 @@ describe('the kind the last solves look like', () => {
   })
 
   it('finds one-handed solves of the past, and never names one again after a no', () => {
-    const solves = [...usual(), solve(50, oneHanded), solve(52, oneHanded), ...Array.from({ length: 5 }, (_, index) => solve(60 + index)), solve(70, oneHanded), solve(80), solve(90, oneHanded), solve(92, oneHanded)]
-    expect(offerForHistory(solves)?.ids).toEqual(['s50', 's52', 's90', 's92'])
-    expect(offerForHistory(solves, new Set(['s50', 's52']))?.ids).toEqual(['s90', 's92'])
-    const more = [...solves, solve(94, oneHanded)]
-    expect(offerForHistory(more, new Set(['s50', 's52', 's90', 's92']))).toBeUndefined()
+    const solves = [...usual(), solve(50, oneHanded), solve(52, oneHanded), ...Array.from({ length: 5 }, (_, index) => solve(60 + index)), solve(70, oneHanded), solve(80), solve(190, oneHanded), solve(192, oneHanded)]
+    expect(offerForHistory(solves)?.ids).toEqual(['s50', 's52', 's190', 's192'])
+    expect(offerForHistory(solves, new Set(['s50', 's52']))?.ids).toEqual(['s190', 's192'])
+    const more = [...solves, solve(194, oneHanded), solve(196, oneHanded)]
+    expect(offerForHistory(more, new Set(['s50', 's52', 's190', 's192']))).toBeUndefined()
   })
 })
 

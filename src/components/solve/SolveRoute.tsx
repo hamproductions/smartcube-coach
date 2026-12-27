@@ -96,6 +96,8 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
 
   // Read inside the listener without re-registering it on every phase change.
   const timerPhase = useRef(timer.phase)
+  /** While a breakdown lies over the page, the space bar belongs to it. */
+  const isReading = useRef(false)
   timerPhase.current = timer.phase
 
   useEffect(() => {
@@ -116,7 +118,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
         setTimer((state) => state.phase === 'running' ? handleStopKey(state, now) : state)
         return
       }
-      if (!isSpace(event)) return
+      if (!isSpace(event) || isReading.current) return
       event.preventDefault()
       setTimer((state) => isWithinStopGuard(state, now) ? state : handleSpaceDown(state, now))
     }
@@ -243,6 +245,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
   const [selectedId, setSelectedId] = useState<string>()
   // The full breakdown opens right here, on the page you land on — not a route away.
   const [detailId, setDetailId] = useState<string>()
+  isReading.current = detailId !== undefined
   // The live cube is shown in the hold the solver actually uses.
   const [hold, setHold] = useState({ top: defaultPreferences.diagramTopColor, front: defaultPreferences.diagramFrontColor })
   useEffect(() => {
