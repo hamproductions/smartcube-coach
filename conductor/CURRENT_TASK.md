@@ -3,7 +3,7 @@
 Live since 2026-12-28: `d1e4d98` (slow and one-handed solves kept apart, gap 6), website and Android 01:15, iPhone 02:18, both apps 1.0.5. Way back: `8881707`. The iPhone file was built by hand because GitHub had no free Mac (`phone/README.md`). Branch `coach-next-2` sits on top and is not live: the space bar after a solve deleted on another device, and these documents. Publishing waits for the owner's word.
 
 ## First next action
-Every gap of `docs/replace-acubemy.md` is closed except the newer acubemy solves, which need a file only the owner can get: free by writing to acubemy, or with their Premium plan. Not tested yet: 1.0.5 on a real iPhone, and a real cube with it.
+Every gap of `docs/replace-acubemy.md` is closed except the newer acubemy solves, which need a file only the owner can get: free by writing to acubemy, or with their Premium plan. The iPad has 1.0.5 since 2026-12-28, installed over 1.0.2 with all 30 solves kept. Not tested yet: 1.0.5 on an iPhone, and a real cube with it.
 
 Phone app: `phone/`, built by GitHub on every push to `main` and then started in an emulator there (`.github/workflows/check-android.yml`). Restore from a backup is open: agree with the sync work before starting it.
 
