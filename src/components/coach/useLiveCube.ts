@@ -14,7 +14,7 @@ export function useLiveCube(connected: boolean) {
   useEffect(() => {
     const stops = [
       subscribeResolvedMoves((resolved) => setAlg((known) => [known, ...resolved.rawMoves.map((raw) => raw.move)].filter(Boolean).join(' '))),
-      subscribeTrackerReset(() => setAlg(''))
+      subscribeTrackerReset(() => setAlg(current()))
     ]
     return () => { for (const stop of stops) stop() }
   }, [])

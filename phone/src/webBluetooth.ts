@@ -1,9 +1,10 @@
 import type { CubeLink } from './link'
 
+const LAST_DEVICE = 'cube-coach-phone:last-device'
+
 /** The part of Web Bluetooth the app uses, on top of the phone's own Bluetooth. The app itself stays unchanged. */
 export function installWebBluetooth(link: CubeLink) {
-  const requestDevice = async (options: RequestDeviceOptions) => {
-    const found = await link.find(options)
+  const deviceFrom = (found: Awaited<ReturnType<CubeLink['find']>>) => {
     const device = new EventTarget() as unknown as Record<string, unknown> & EventTarget
     const dropped = () => {
       if (!server.connected) return
@@ -70,5 +71,14 @@ export function installWebBluetooth(link: CubeLink) {
     }
     return device
   }
-  Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice, getAvailability: async () => true } })
+  const requestDevice = async (options: RequestDeviceOptions) => {
+    const found = await link.find(options)
+    localStorage.setItem(LAST_DEVICE, JSON.stringify({ id: found.id, name: found.name }))
+    return deviceFrom(found)
+  }
+  const getDevices = async () => {
+    const last = JSON.parse(localStorage.getItem(LAST_DEVICE) ?? 'null') as { id: string; name: string } | null
+    return last && await link.recall?.(last.id) ? [deviceFrom(last)] : []
+  }
+  Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: { requestDevice, getDevices, getAvailability: async () => true } })
 }

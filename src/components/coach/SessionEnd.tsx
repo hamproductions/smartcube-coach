@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { css, cx } from 'styled-system/css'
-import { routeHref } from '../../app/route'
+import { navigate, routeHref } from '../../app/route'
 import { composeSession, type SessionPlan } from '../../coaching/compose'
 import type { RepResult } from '../../coaching/run/engine'
 import { practiceWeek, sessionChanges } from '../../coaching/today'
 import { useCoachData } from '../../coaching/useCoachData'
+import { useAnyTurn, useCubeOn } from '../../device/cubeRemote'
 import type { TrainerAttempt } from '../../domain/models'
 import { Band, pageFrame, primaryButton, secondaryButton } from '../ui/Page'
 import { readingFor } from '../../knowledge/forCoach'
@@ -22,6 +23,8 @@ export function SessionEnd({ plan, results, before }: { plan: SessionPlan; resul
   useEffect(() => { document.querySelector('main')?.scrollTo?.({ top: 0 }) }, [])
 
   const reps = results.length
+  const backToSolving = useCubeOn() && plan.size === 'spot'
+  useAnyTurn(backToSolving, () => navigate({ section: 'solve' }))
   return (
     <div className={pageFrame}>
       <Band>
@@ -33,6 +36,7 @@ export function SessionEnd({ plan, results, before }: { plan: SessionPlan; resul
               {results.map((result) => <span key={result.id} className={css({ w: { base: '7', md: '10' }, h: { base: '7', md: '10' }, borderRadius: 'control', bg: result.clean ? 'go' : 'stop' })} />)}
             </div>
           )}
+          {backToSolving && <p className={css({ fontSize: { base: 'lg', md: '2xl' }, fontWeight: 'bold' })}>Turn any side. The next five show if it helped.</p>}
           {data && <PracticeWeek days={practiceWeek(data.attempts)} />}
         </header>
       </Band>

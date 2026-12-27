@@ -43,6 +43,8 @@ export type CubeInputHandle = {
   done?: Promise<void>
   requestState(): Promise<void>
   resetToSolved?(): Promise<boolean>
+  /** The same cube again, without asking which one. */
+  resume?: CubeInputSource
   stop(): Promise<void>
 }
 

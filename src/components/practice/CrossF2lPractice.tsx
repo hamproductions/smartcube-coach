@@ -113,7 +113,7 @@ export function CrossF2lPractice() {
       try { setDisplayAlg(pattern ? patternToPlayerAlg(pattern) : '') } catch { setDisplayAlg('') }
     }
     seed()
-    const offReset = subscribeTrackerReset(() => { setDisplayAlg(''); dispatch({ type: 'restart' }); void generate() })
+    const offReset = subscribeTrackerReset(() => { seed(); dispatch({ type: 'restart' }); void generate() })
     const offMoves = subscribeResolvedMoves((resolved) => {
       const last = resolved.rawMoves[resolved.rawMoves.length - 1]
       const move: PracticeMove = { move: resolved.move, cube: last?.cubeTimestamp ?? null, wall: Date.now() }

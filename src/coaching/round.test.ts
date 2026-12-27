@@ -1,0 +1,98 @@
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { SolveRecord, StageRecord } from '../domain/models'
+import { composeSpot } from './compose'
+import { drillFor, goodLevel, judgeSolve, losses, readSitting, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
+import { readRound } from './useRound'
+
+const NAMES = ['Cross', 'F2L 1', 'F2L 2', 'F2L 3', 'F2L 4', 'OLL', 'PLL']
+const T0 = Date.UTC(2026, 11, 27, 9)
+let solves: SolveRecord[] = []
+let stages: StageRecord[] = []
+
+/** Seven stages of six turns, 100 ms a turn. `waits[n]` is the wait before stage n, `inside[n]` a stop in the middle of it. */
+function solve(minute: number, waits: Record<number, number> = {}, inside: Record<number, number> = {}) {
+  const id = `s${minute}`
+  const at: number[] = []
+  let now = 0
+  NAMES.forEach((_, stage) => {
+    for (let turn = 0; turn < 6; turn += 1) {
+      if (at.length) now += turn === 0 ? waits[stage] ?? 200 : turn === 3 ? inside[stage] ?? 100 : 100
+      at.push(now)
+    }
+  })
+  const startedAt = T0 + minute * 60_000
+  const record = { id, sessionId: 'default', puzzle: '3x3x3', scramble: '', scrambleGenerator: '', startedAt, endedAt: startedAt + now, penalty: 'none', analysisVersion: '', rawEventIds: [], source: 'cube', moves: at.map((_, index) => 'RUFLDB'[index % 6]), moveOffsetsMs: at } as SolveRecord
+  solves.push(record)
+  stages.push(...NAMES.map((name, stage) => ({
+    id: `${id}-${name}`, solveId: id, method: 'cfop', name, startEvent: stage * 6, firstMoveEvent: stage * 6, endEvent: stage * 6 + 5, moveCount: 6, rotationCount: 0,
+    recognitionMs: stage > 4 ? waits[stage] ?? 200 : undefined, caseId: name === 'PLL' ? 'pll-gc' : name === 'OLL' ? 'oll-20' : undefined, caseName: name === 'PLL' ? 'Gc' : undefined
+  }) as StageRecord))
+  return record
+}
+const costsOf = (record: SolveRecord) => solveCosts(record, stagesBySolve(stages).get(record.id)!)!
+
+beforeEach(() => { solves = []; stages = [] })
+
+describe('what cost most in five solves', () => {
+  it('puts each wait where it belongs', () => {
+    expect(costsOf(solve(0, { 1: 900 }, { 0: 800 })).costs).toMatchObject({ cross: 800, first: 900, pairs: 600, inside: 0, case: 0 })
+    expect(costsOf(solve(1, { 3: 1500 }, { 2: 700, 6: 1200 }))).toMatchObject({ costs: { cross: 0, pairs: 1900, inside: 700, case: 1200 }, worstPair: 3, brokenCase: { id: 'pll-gc' } })
+  })
+
+  it('names what keeps happening before a single accident', () => {
+    const five = [solve(0, { 3: 2200 }), solve(1, { 3: 2000 }), solve(2), solve(3, { 3: 1900 }), solve(4, {}, { 0: 9000 })].map(costsOf)
+    const [top, next] = losses(five, goodLevel([]))
+    expect(top).toMatchObject({ kind: 'pairs', shown: 3, pair: 3 })
+    expect(next).toMatchObject({ kind: 'cross', shown: 1 })
+    expect(sayLoss(top, 5).headline).toBe('The third pair kept you waiting in 3 of 5.')
+  })
+
+  it('measures against the solver\'s own good solves once there are enough', () => {
+    for (let minute = 0; minute < 40; minute += 1) solve(minute, { 3: 1700 })
+    const good = goodLevel(solves.map(costsOf))
+    expect(good.pairs).toBe(2100)
+    expect(losses([costsOf(solve(60, { 3: 1750 }))], good)).toEqual([])
+  })
+
+  it('judges a solve on one thing and mentions the rest', () => {
+    const verdict = judgeSolve(costsOf(solve(0, { 1: 2000 })), goodLevel([]), 'cross')
+    expect(verdict).toMatchObject({ clean: true, headline: 'Cross in one go.', cue: 'You stopped after the cross.' })
+  })
+
+  it('has a drill for every kind', () => {
+    const plan = (kind: Parameters<typeof sayLoss>[0]['kind'], caseId?: string) => composeSpot({ attempts: [], solves, stages }, drillFor({ kind, ms: 1, shown: 1, caseId }))
+    expect(plan('cross').blocks[0].id).toBe('coach:cross-1')
+    expect(plan('first').blocks[0].id).toBe('coach:flow-1')
+    expect(plan('pairs').blocks[0].id).toBe('coach:flow-2')
+    expect(plan('look').blocks[0].kind).toBe('look')
+    expect(plan('case', 'pll-gc').blocks[0]).toMatchObject({ kind: 'cases', caseIds: Array(5).fill('pll-gc') })
+    expect(plan('long').blocks[0].kind).toBe('cases')
+  })
+})
+
+describe('a sitting in fives', () => {
+  const now = () => solves.at(-1)!.endedAt + 1000
+
+  it('counts from sitting down, and from a drill', () => {
+    solve(0); solve(1)
+    for (let minute = 100; minute < 107; minute += 1) solve(minute)
+    expect(readSitting(solves, now())).toMatchObject({ first: true, open: [{ id: 's105' }, { id: 's106' }], round: [{ id: 's100' }, {}, {}, {}, { id: 's104' }] })
+    expect(readSitting(solves, now(), solves.at(-3)!.endedAt).open).toHaveLength(2)
+    expect(readSitting(solves, now() + 3_600_000).open).toHaveLength(0)
+  })
+
+  it('goes from the rule of the day through each solve to the finding, and says afterwards if the drill helped', () => {
+    for (let minute = 0; minute < 8; minute += 1) solve(minute, { 1: 1500 })
+    const later = T0 + 500 * 60_000
+    expect(readRound(solves, stages, undefined, later)).toMatchObject({ step: 'before', loss: { kind: 'first' } })
+    solve(500, { 1: 1600 })
+    expect(readRound(solves, stages, undefined, now())).toMatchObject({ step: 'solve', clean: false, headline: 'You stopped after the cross.', marks: [false] })
+    solve(501); solve(502, { 1: 1600 }); solve(503, { 1: 1600 }); solve(504, { 1: 1600 })
+    const round = readRound(solves, stages, undefined, now())
+    expect(round).toMatchObject({ step: 'round', headline: 'You stopped after the cross in 4 of 5.', marks: [false, true, false, false, false], change: undefined })
+    const drill = { kind: 'first' as const, shown: 4, at: now() }
+    for (let minute = 510; minute < 515; minute += 1) solve(minute, minute === 512 ? { 1: 1600 } : {})
+    expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: { good: true, text: 'It helped. You stopped after the cross in 1 of 5. Before the drill: 4 of 5.' } })
+    expect(sayChange({ ...drill, shown: 1 }, solves.slice(-5).map(costsOf), goodLevel([])).good).toBe(false)
+  })
+})

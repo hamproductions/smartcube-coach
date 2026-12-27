@@ -7,8 +7,8 @@ export function recordDrop(previous: number[], now: number) {
 
 export function reconnectDecision(drops: number[], connected: boolean) {
   if (!connected) return { retry: false, status: 'Cube disconnected' as const }
-  if (drops.length <= reconnectAttempts) return { retry: true, status: `Cube dropped, reconnecting (${drops.length}/${reconnectAttempts})` }
-  return { retry: false, status: 'Cube keeps dropping. Press Connect cube' as const }
+  if (drops.length <= reconnectAttempts) return { retry: true, status: 'Your cube is asleep or out of reach. Turn a side and it comes back.' as const }
+  return { retry: false, status: 'Your cube keeps losing contact. Check its battery, then press Connect cube.' as const }
 }
 
 export function reconnectDelayMs(drops: number[]) {

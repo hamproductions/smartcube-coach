@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { css } from 'styled-system/css'
-import { resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
+import { cubeAgrees, resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
 import { useCubeTurns } from '../../device/cubeRemote'
 import type { CubeInputHandle } from '../../device/inputSource'
 import { primaryButton, secondaryButton } from '../ui/Page'
@@ -30,7 +30,7 @@ export function CubeCheck() {
       </div>
     )
   }
-  if (told === handle) return null
+  if (told === handle || cubeAgrees()) return null
   return (
     <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: '3', px: '4', py: '3', bg: 'container', color: 'ink', borderRadius: 'card', fontSize: 'md', fontWeight: 'medium' })}>
       <span>Does this match your cube? Then just turn. If not, solve yours first.</span>

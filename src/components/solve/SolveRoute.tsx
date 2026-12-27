@@ -7,7 +7,8 @@ import { sharedCoachSession } from '../../coaching/session/coachSessionSink'
 import { SolveCockpit, type AverageRow, type SolveRow, type StageSplit } from './SolveCockpit'
 import { Cube3D } from './Cube3D'
 import { SolveAnalysis } from './SolveAnalysis'
-import { SolveCoachLine } from '../coach/SolveCoachLine'
+import { useRound } from '../../coaching/useRound'
+import { RoundCoach } from './RoundCoach'
 import { deepenImportedSolve } from '../../coaching/history/importHistory'
 import { useCubeConnection, useCubedexCubeTracker } from '../../device/CubeConnection'
 import { bluetoothSource, sessionSource } from '../../device/sources'
@@ -294,6 +295,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
 
   useFullTurn(cube.handle !== undefined && capture.status === 'solving', () => { void newSharedScramble().catch(() => undefined) }, '', DROP_SOLVE_TURNS)
 
+  const round = useRound(solves, stages)
   const insights = useMemo(() => buildInsights(stages).slice(0, 2), [stages])
   const turns = selected?.moves.length
   const pauses = selectedStages.reduce((total, stage) => total + (stage.pauseCount ?? 0), 0)
@@ -378,7 +380,8 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
       onOpenInsights={onOpenStatistics}
       solves={solveRows}
       averages={averages}
-      coach={selected && selectedStages.length > 0 && capture.status !== 'solving' ? <SolveCoachLine solve={selected} stages={selectedStages} /> : undefined}
+      coach={round && <RoundCoach view={round} data={{ solves, stages }} listening={connected && capture.status === 'scrambling' && !capture.matchedIndex} />}
+      reminder={capture.status === 'ready' ? round?.rule : undefined}
       sessionName="Default Session"
       // Drives a recorded capture through the LIVE path — the same tracker, cube and
       // timer a physical cube feeds — so the scramble tracker and the turning cube are

@@ -5,7 +5,7 @@ import { leakQueue, leakReason, slowToSee, type Leak } from './leaks'
 import { CLOSED_LEVEL, caseProgress, dayOf, type CaseProgress } from './mastery'
 import { readSolve } from './reading'
 import { readRoad, type Lever } from './road'
-import { skillProgress, type Rung, type SkillId, type SkillProgress } from './skills'
+import { RUNGS, skillProgress, type Rung, type SkillId, type SkillProgress } from './skills'
 
 export type CaseGoal = 'whole' | 'pace' | 'short'
 
@@ -24,6 +24,7 @@ export type CoachData = { solves: SolveRecord[]; stages: StageRecord[]; attempts
 const SECONDS = { skill: 35, cases: 15, look: 15, solves: 60 }
 const SPOT_REPS = 5
 const NOTHING = { solves: [], stages: [] }
+const LOOK_REPS = 8
 const SIZES = {
   short: { focus: 5, other: 0, cases: 2, perCase: 3, look: 5, solves: 4 },
   full: { focus: 8, other: 5, cases: 3, perCase: 3, look: 8, solves: 5 }
@@ -164,15 +165,23 @@ function lookBlock(leaks: Leak[], attempts: TrainerAttempt[], count: number, now
 
 const minutesOf = (blocks: Block[]) => Math.round(blocks.reduce((total, block) => total + block.reps * SECONDS[block.kind], 0) / 60)
 
-export type SpotTarget = { caseId: string; goal?: CaseGoal } | { skill: SkillId } | { lever: Lever }
+export type SpotTarget = { caseId: string; goal?: CaseGoal } | { skill: SkillId; from?: string } | { lever: Lever } | { look: true }
 
 const spot = (block: Block, focus: SkillId): SessionPlan => ({ size: 'spot', focus, headline: block.title, blocks: [block], minutes: Math.max(1, minutesOf([block])) })
+
+/** The step the solver is on. `from` is the step that practises exactly what went wrong: never below it, and exactly it for the first pair. */
+function stepFor({ skill, from }: { skill: SkillId; from?: string }, attempts: TrainerAttempt[]): SkillProgress {
+  const progress = skillProgress(skill, attempts)
+  const at = RUNGS[skill].findIndex((rung) => rung.id === from)
+  return at < 0 || (progress.index >= at && at > 0) ? progress : { ...progress, rung: RUNGS[skill][at] }
+}
 
 export function composeSpot(data: Pick<CoachData, 'attempts'> & Partial<CoachData>, target: SpotTarget): SessionPlan {
   const flow = skillProgress('flow', data.attempts)
   if ('lever' in target) return leverSpot({ solves: [], stages: [], ...data }, target.lever)
-  if ('skill' in target) return spot({ ...skillBlock(skillProgress(target.skill, data.attempts), SPOT_REPS, NOTHING), why: 'Straight from your last solve.' }, target.skill)
-  return spot(caseBlock([{ caseId: target.caseId, back: false }], SPOT_REPS, { [target.caseId]: target.goal ?? 'whole' }, 'It broke in your last solve.'), flow.skill)
+  if ('look' in target) return spot(lookBlock(leakQueue(data.solves ?? [], data.stages ?? []), data.attempts, LOOK_REPS, Date.now()), flow.skill)
+  if ('skill' in target) return spot({ ...skillBlock(stepFor(target, data.attempts), SPOT_REPS, NOTHING), why: 'Straight from your last solves.' }, target.skill)
+  return spot(caseBlock([{ caseId: target.caseId, back: false }], SPOT_REPS, { [target.caseId]: target.goal ?? 'whole' }, 'It broke in your last solves.'), flow.skill)
 }
 
 function leverSpot(data: CoachData, lever: Lever): SessionPlan {

@@ -30,7 +30,7 @@ export class CubedexMoveTracker {
   private previousFacelets = ''
   private isBugged = false
 
-  /** Called after the tracked cube is put back to solved, by whoever asked. */
+  /** Called after the tracked cube is put somewhere without a turn, by whoever asked. */
   onReset?: () => void
 
   private readonly onResolvedMove: (resolved: ResolvedCubeMove) => void | Promise<void>
@@ -45,6 +45,14 @@ export class CubedexMoveTracker {
 
   async reset() {
     this.currentPattern = await solvedPattern()
+    this.previousFacelets = ''
+    this.isBugged = false
+    this.onReset?.()
+  }
+
+  /** The cube was turned while nobody was listening. See `CubeMemory`. */
+  adopt(pattern: KPattern) {
+    this.currentPattern = pattern
     this.previousFacelets = ''
     this.isBugged = false
     this.onReset?.()
@@ -87,13 +95,6 @@ export class CubedexMoveTracker {
     // from the device made the app's state jump to whatever the hardware believed, which
     // is the desync this rule exists to prevent. The event still reaches diagnostics.
     if (event.type === 'FACELETS') return
-
-    if (event.type === 'DISCONNECT') {
-      this.currentPattern = null
-      this.previousFacelets = ''
-      this.isBugged = false
-      return
-    }
 
     if (event.type === 'MOVE') await this.resolveMove(event)
   }

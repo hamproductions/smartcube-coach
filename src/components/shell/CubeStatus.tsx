@@ -1,13 +1,16 @@
 import { useEffect } from 'react'
 import { css, cx } from 'styled-system/css'
-import { resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
+import { SOLVE_LOST, resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
 import { bluetoothSource } from '../../device/sources'
 import { supportsWebBluetooth } from '../../device/webBluetooth'
 import { BluetoothIcon } from '../ui/Icon'
 
 const IDLE = 'No cube connected'
 const RESET = 'Tracking restarted from solved'
-const CONFIRM_MS = 4000
+const PASSING: Record<string, { text: string; ms: number }> = {
+  [RESET]: { text: 'Done. The app now treats your cube as solved.', ms: 4000 },
+  [SOLVE_LOST]: { text: SOLVE_LOST, ms: 12_000 }
+}
 
 const key = css({
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '1.5',
@@ -64,14 +67,14 @@ export function CubeStatus({ stacked }: { stacked?: boolean }) {
 export function CubeNotice() {
   const { handle, status, setStatus } = useCubeConnection()
   useEffect(() => {
-    if (status !== RESET) return
-    const timer = window.setTimeout(() => setStatus(handle ? 'Connected' : IDLE), CONFIRM_MS)
+    if (!PASSING[status]) return
+    const timer = window.setTimeout(() => setStatus(handle ? 'Connected' : IDLE), PASSING[status].ms)
     return () => window.clearTimeout(timer)
   }, [status, handle, setStatus])
-  if (status === IDLE || (handle && status !== RESET)) return null
+  if (status === IDLE || (handle && !PASSING[status])) return null
   return (
     <p role="status" className={css({ flexShrink: '0', px: { base: '4', md: '8' }, py: '2.5', bg: 'body', color: 'onBody', fontSize: 'sm', borderLeftWidth: { md: '1px' }, borderColor: 'key' })}>
-      {status === RESET ? 'Done. The app now treats your cube as solved.' : status}
+      {PASSING[status]?.text ?? status}
     </p>
   )
 }

@@ -36,13 +36,15 @@ export type SolveCockpitProps = {
   scrambleProgress?: { done: number; total: number; offTrack: boolean; undo: string[] }
   onNewScramble?(): void
   coach?: ReactNode
+  /** The one thing to keep in mind, on screen while the solver looks at the scrambled cube. */
+  reminder?: string
   yourTurn?: boolean
 }
 
 export function SolveCockpit({
   solveNumber, scramble, elapsed, timerRef, connected, tps, turns, fluency,
   splits, solves, averages, sessionName, insights, onOpenInsights, cube, onConnect, onSelectSolve, onReplay, onReplayLive,
-  awaitingSolve, scrambleProgress, onNewScramble, coach, yourTurn
+  awaitingSolve, scrambleProgress, onNewScramble, coach, reminder, yourTurn
 }: SolveCockpitProps) {
   const moves = scramble.trim() ? scramble.trim().split(/\s+/) : []
   const offTrack = Boolean(scrambleProgress?.offTrack)
@@ -62,6 +64,7 @@ export function SolveCockpit({
   const [whole, fraction] = elapsed.includes('.') ? elapsed.split('.') : [elapsed, undefined]
 
   const progress = scrambleProgress
+  const compact = Boolean(coach) && !yourTurn
   return (
     <div className={css({
       flex: { lg: '1' }, minH: { lg: '0' }, display: 'grid',
@@ -119,21 +122,27 @@ export function SolveCockpit({
           </div>
         </div>
 
-        <div className={css({ w: { base: '200px', md: 'min(36dvh, 340px)' }, aspectRatio: '1', flexShrink: '0', display: 'grid', placeItems: 'center' })}>{cube}</div>
+        <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center' }, compact && { flexDirection: { base: 'row', md: 'column' }, justifyContent: 'center', columnGap: '3' })}>
+          <div className={css({ w: { base: '200px', md: 'min(36dvh, 340px)' }, aspectRatio: '1', flexShrink: '0', display: 'grid', placeItems: 'center' }, compact && { w: { base: '104px', md: 'min(30dvh, 280px)' } })}>{cube}</div>
 
-        <div className={css({ textAlign: 'center' })}>
-          <div ref={timerRef} aria-label="Timer" className={css({ fontSize: { base: '84px', md: 'clamp(110px, 13vw, 190px)' }, fontWeight: 'heavy', lineHeight: '0.95', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' })}>
-            {whole}{fraction !== undefined && <span className={css({ opacity: '0.6' })}>.{fraction}</span>}
+          <div className={css({ textAlign: 'center' })}>
+            <div ref={timerRef} aria-label="Timer" className={css({ fontSize: { base: '84px', md: 'clamp(110px, 13vw, 190px)' }, fontWeight: 'heavy', lineHeight: '0.95', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' }, compact && { fontSize: { base: '72px', md: 'clamp(110px, 13vw, 190px)' } })}>
+              {whole}{fraction !== undefined && <span className={css({ opacity: '0.6' })}>.{fraction}</span>}
+            </div>
+            {!yourTurn && (tps || turns !== undefined || fluency) && (
+              <p className={css({ mt: '2', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: '5', fontSize: 'md', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums' }, compact && { columnGap: { base: '3', md: '5' }, fontSize: { base: 'sm', md: 'md' }, mt: { base: '1', md: '2' } })}>
+                {solveNumber !== undefined && <span className={css({ color: 'inkVariant' }, compact && { display: { base: 'none', md: 'inline' } })}>Solve {solveNumber}</span>}
+                {tps && <span>{tps} TPS</span>}
+                {turns !== undefined && <span>{turns} turns</span>}
+                {fluency && <span>{fluency} fluency</span>}
+              </p>
+            )}
           </div>
-          {!yourTurn && (tps || turns !== undefined || fluency) && (
-            <p className={css({ mt: '2', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: '5', fontSize: 'md', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums' })}>
-              {solveNumber !== undefined && <span className={css({ color: 'inkVariant' })}>Solve {solveNumber}</span>}
-              {tps && <span>{tps} TPS</span>}
-              {turns !== undefined && <span>{turns} turns</span>}
-              {fluency && <span>{fluency} fluency</span>}
-            </p>
-          )}
         </div>
+
+        {yourTurn && reminder && <p className={css({ mt: '4', maxW: '30ch', textAlign: 'center', fontSize: { base: '22px', md: '30px' }, lineHeight: '1.15', fontWeight: 'bold', textWrap: 'balance' })}>{reminder}</p>}
+
+        {!yourTurn && coach && <div className={css({ w: 'full', display: 'grid', justifyItems: 'center', mt: { base: '3', md: '6' } })}>{coach}</div>}
 
         {yourTurn && connected && onNewScramble && (
           <div className={css({ mt: '6', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3' })}>
@@ -158,10 +167,8 @@ export function SolveCockpit({
           </>
         )}
 
-        {!yourTurn && (coach || (splits.length > 0 && total > 0) || (insights && insights.length > 0)) && (
+        {!yourTurn && ((splits.length > 0 && total > 0) || (insights && insights.length > 0)) && (
           <div className={css({ w: 'full', maxW: '46rem', mt: '8', display: 'flex', flexDirection: 'column', gap: '5' })}>
-            {coach}
-
             {splits.length > 0 && total > 0 && (
               <section aria-label="CFOP split" className={cx(card, css({ p: { base: '4', md: '6' }, display: 'flex', flexDirection: 'column', gap: '4' }))}>
                 <div className={css({ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' })}>

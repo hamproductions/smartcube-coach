@@ -2,12 +2,18 @@ import type { CubeEvent } from './inputSource'
 import { simulateCfopSolve, type SimulatedSolve } from '../domain/cfopSimulation'
 import type { CubeInputHandle, CubeInputSource } from './inputSource'
 import type { DeviceSessionRecord } from './deviceRecorder'
-import { connectWebCube } from './webBluetooth'
+import { connectWebCube, lastCube } from './webBluetooth'
 import { installRecordedCube, replayRecordedEvents, requestedRecording } from './replayCube'
 
 const idle = async () => undefined
 
-export function bluetoothSource(options: { manualMac?: string; anyDevice?: boolean; requestInitialState?: boolean; fixture?: string } = {}): CubeInputSource {
+/** The cube used last, when it can be had without a picker. */
+export async function lastCubeSource(): Promise<CubeInputSource | undefined> {
+  const device = await lastCube()
+  return device && bluetoothSource({ requestInitialState: true, device })
+}
+
+export function bluetoothSource(options: { manualMac?: string; anyDevice?: boolean; requestInitialState?: boolean; fixture?: string; device?: BluetoothDevice } = {}): CubeInputSource {
   return {
     id: 'bluetooth',
     label: 'Smart cube over Bluetooth',
@@ -27,6 +33,7 @@ export function bluetoothSource(options: { manualMac?: string; anyDevice?: boole
         mac: cube.mac,
         capabilities: cube.capabilities as CubeInputHandle['capabilities'],
         provenance: 'cube',
+        resume: recorded ? bluetoothSource(options) : cube.device && bluetoothSource({ ...options, requestInitialState: true, device: cube.device }),
         requestState: () => cube.requestFacelets(),
         resetToSolved: () => cube.resetToSolved(),
         stop: () => cube.disconnect()

@@ -2,6 +2,7 @@ import { useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
 import { FACES, paintFace, useLook } from '../../app/look'
 import { routeHref, type Section } from '../../app/route'
+import { useCubeOn } from '../../device/cubeRemote'
 import { ANDROID_APP, installApp, installWay, subscribeInstall, type InstallWay } from '../../pwa/install'
 import { Glyph } from '../ui/Face'
 import { Icon, IC } from '../ui/Icon'
@@ -72,6 +73,7 @@ function InstallKey({ way, label, className, children }: { way: InstallWay; labe
 export function AppShell({ active, focused, deep, children }: { active: Section; focused?: boolean; deep?: boolean; children: ReactNode }) {
   const [look, setLook] = useLook()
   const way = useSyncExternalStore(subscribeInstall, installWay)
+  const cubeOn = useCubeOn()
   useLayoutEffect(() => { paintFace(active) }, [active])
   const other = look === 'dark' ? 'light' : 'dark'
   const part = partOf(active)
@@ -82,7 +84,7 @@ export function AppShell({ active, focused, deep, children }: { active: Section;
         <div className={css({ display: 'flex' })}>
           <a href={routeHref({ section: 'settings' })} aria-label="Settings" aria-current={active === 'settings' ? 'page' : undefined} className={iconKey}><Icon d={IC.train} size={20} /></a>
           <button type="button" onClick={() => setLook(other)} aria-label={`Use ${other} colours`} className={iconKey}><Icon d={look === 'dark' ? IC.sun : IC.moon} size={20} /></button>
-          <InstallKey way={way} label="Install Cube Coach" className={iconKey}><Icon d={IC.install} size={20} /></InstallKey>
+          <InstallKey way={cubeOn ? 'installed' : way} label="Install Cube Coach" className={iconKey}><Icon d={IC.install} size={20} /></InstallKey>
         </div>
         <CubeStatus />
       </header>

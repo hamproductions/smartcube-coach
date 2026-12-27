@@ -5,6 +5,10 @@ const SCAN_MS = 8000
 const ADDRESS_BYTES = 9
 
 export const bleClientLink: CubeLink = {
+  async recall(id) {
+    await BleClient.initialize({ androidNeverForLocation: true })
+    return (await BleClient.getDevices([id])).length > 0
+  },
   async find(options) {
     await BleClient.initialize({ androidNeverForLocation: true })
     const prefixes = (options.filters ?? []).flatMap((filter) => filter.namePrefix ?? filter.name ?? [])

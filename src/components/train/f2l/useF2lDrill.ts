@@ -262,10 +262,11 @@ export function useF2lDrill({ selection, order, failedFirst, hold }: { selection
 
   useEffect(() => subscribeTrackerReset(() => {
     const m = machine.current
-    const solved = puzzle.current?.defaultPattern()
-    if (!solved) return
-    m.pattern = solved
-    if (m.phase === 'ready' || m.phase === 'setup') armRef.current(solved)
+    const loaded = puzzle.current
+    if (!loaded) return
+    const tracked = trackedPattern()
+    m.pattern = tracked ? solverPattern(loaded, tracked, settings.current.hold.rotation) : loaded.defaultPattern()
+    if (m.phase === 'ready' || m.phase === 'setup') armRef.current(m.pattern)
     refresh()
   }), [refresh])
 

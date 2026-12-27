@@ -1,4 +1,6 @@
 export type CubeLink = {
+  /** Makes a device from an earlier visit usable again, without a search. */
+  recall?(id: string): Promise<boolean>
   find(options: RequestDeviceOptions): Promise<{ id: string; name: string; manufacturerData?: Map<number, DataView> }>
   open(id: string, onDrop: () => void): Promise<void>
   close(id: string): Promise<void>

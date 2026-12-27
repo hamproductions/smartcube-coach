@@ -8,6 +8,10 @@ export type SolveReading = {
   solveId: string
   crossStops: number
   pairStops: number[]
+  /** The still time before each pair, long or short. */
+  pairWaits: number[]
+  /** The part of the first pair that was only lining up the cross, when the longer wait came after it. */
+  alignedMs?: number
   longestPairStop?: { pair: number; ms: number }
   oll?: StageReading
   pll?: StageReading
@@ -49,11 +53,14 @@ export function readSolve(solve: Pick<SolveRecord, 'id' | 'moveOffsetsMs' | 'mov
     const at = pairs[0].stage.startEvent + aligned
     pairs[0] = { ...pairs[0], entryMs: offsets[at] - offsets[at - 1], stopsInside: Math.max(0, pairs[0].stopsInside - 1) }
   }
+  const alignedMs = aligned ? offsets[pairs[0].stage.startEvent + aligned] - offsets[pairs[0].stage.startEvent + aligned - 1] : undefined
   const stopped = pairs.map((entry, index) => ({ pair: index + 1, ms: entry.entryMs })).filter((entry) => entry.ms >= STOP_MS)
   return {
     solveId: solve.id,
     crossStops: cross.stopsInside,
     pairStops: stopped.map((entry) => entry.pair),
+    pairWaits: pairs.map((entry) => entry.entryMs),
+    alignedMs,
     longestPairStop: stopped.reduce<{ pair: number; ms: number } | undefined>((worst, entry) => (!worst || entry.ms > worst.ms ? entry : worst), undefined),
     oll: ordered.find((entry) => entry.name === 'OLL' && entry.stage.moveCount > 0),
     pll: ordered.find((entry) => entry.name === 'PLL' && entry.stage.moveCount > 0)

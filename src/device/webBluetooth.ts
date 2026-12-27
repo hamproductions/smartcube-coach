@@ -8,6 +8,7 @@ export type ConnectedCube = {
   mac: string
   protocol: string
   capabilities: SmartCubeConnection['capabilities']
+  device?: BluetoothDevice
   requestFacelets(): Promise<void>
   resetToSolved(): Promise<boolean>
   disconnect(): Promise<void>
@@ -39,6 +40,38 @@ function forgetMac(deviceName: string) {
   }
 }
 
+const LAST_CUBE = 'smartcube-coach:last-cube'
+
+/** The cube used last, when the browser or phone can hand it back without a picker. */
+export async function lastCube(): Promise<BluetoothDevice | undefined> {
+  try {
+    const name = localStorage.getItem(LAST_CUBE)
+    if (!name) return undefined
+    return (await navigator.bluetooth?.getDevices?.())?.find((device) => device.name === name)
+  } catch {
+    return undefined
+  }
+}
+
+/** The library always asks for a device. A known one is answered here, so no picker opens. */
+function answerPicker(known: BluetoothDevice | undefined, onPicked: (device: BluetoothDevice) => void) {
+  const { bluetooth } = navigator
+  const own = Object.getOwnPropertyDescriptor(bluetooth, 'requestDevice')
+  const ask = bluetooth.requestDevice
+  Object.defineProperty(bluetooth, 'requestDevice', {
+    configurable: true,
+    value: async (options: RequestDeviceOptions) => {
+      const device = known ?? await ask.call(bluetooth, options)
+      onPicked(device)
+      return device
+    }
+  })
+  return () => {
+    if (own) Object.defineProperty(bluetooth, 'requestDevice', { ...own, configurable: true })
+    else delete (bluetooth as { requestDevice?: unknown }).requestDevice
+  }
+}
+
 function askForMac(deviceName: string) {
   if (typeof window === 'undefined' || typeof window.prompt !== 'function') return null
   const typed = window.prompt(`${deviceName || 'This cube'} did not broadcast its Bluetooth address, which its encryption needs. Enter it once (acubemy and the vendor app show it); it is remembered for this cube.`, '')
@@ -52,7 +85,7 @@ export function supportsWebBluetooth() {
 export async function connectWebCube(
   onEvent: (event: SmartCubeEvent) => void | Promise<void>,
   onStatus: (status: string) => void,
-  options: { manualMac?: string; requestInitialState?: boolean; anyDevice?: boolean } = {}
+  options: { manualMac?: string; requestInitialState?: boolean; anyDevice?: boolean; device?: BluetoothDevice } = {}
 ): Promise<ConnectedCube> {
   if (!supportsWebBluetooth()) throw new Error('Web Bluetooth requires Chromium on desktop or Android')
   const manualMac = options.manualMac?.trim() ? normalizeCubeMac(options.manualMac) : undefined
@@ -60,6 +93,8 @@ export async function connectWebCube(
   let selectedDeviceName = ''
   let usedRemembered = false
   let connection: SmartCubeConnection
+  let device: BluetoothDevice | undefined
+  const restorePicker = answerPicker(options.device, (picked) => { device = picked })
   try {
     connection = await connectSmartCube({
       onStatus,
@@ -76,14 +111,17 @@ export async function connectWebCube(
           usedRemembered = true
           return remembered
         }
-        if (isFallbackCall) return askForMac(selectedDeviceName)
+        if (isFallbackCall) return options.device ? null : askForMac(selectedDeviceName)
         return probeGanMacFromName(device, onStatus)
       }
     })
   } catch (error) {
-    if (usedRemembered) forgetMac(selectedDeviceName)
+    if (usedRemembered && !options.device) forgetMac(selectedDeviceName)
     throw describeConnectionFailure(error, selectedDeviceName)
+  } finally {
+    restorePicker()
   }
+  try { if (device?.name) localStorage.setItem(LAST_CUBE, device.name) } catch { /* the cube is asked for again next time */ }
   rememberMac(connection.deviceName || selectedDeviceName, connection.deviceMAC)
   const subscription = connection.events$.subscribe((event) => void onEvent(event))
 
@@ -98,6 +136,7 @@ export async function connectWebCube(
     mac: connection.deviceMAC,
     protocol: connection.protocol.name,
     capabilities: connection.capabilities,
+    device,
     async requestFacelets() {
       if (connection.capabilities.facelets) await connection.sendCommand({ type: 'REQUEST_FACELETS' })
     },

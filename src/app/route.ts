@@ -13,8 +13,19 @@ const MOVED: Record<string, Route> = {
   'study/reconstruct': { section: 'browse', detail: 'reconstruct' }
 }
 
+/** Someone with a cube came to solve, so the scramble is there at once. Everyone else is met by the coach. */
+function firstPage(): Route {
+  try {
+    if (Object.keys(localStorage).some((key) => key.startsWith('smartcube-coach:cube-mac:') || key === 'smartcube-coach:last-cube')) return { section: 'solve' }
+  } catch {
+    return { section: 'coach' }
+  }
+  return { section: 'coach' }
+}
+
 export function parseRoute(hash: string): Route {
   const path = hash.replace(/^#\/?/, '')
+  if (!path) return firstPage()
   if (MOVED[path]) return MOVED[path]
   const [section, detail, item] = path.split('/')
   if (!SECTIONS.includes(section as Section)) return { section: 'coach' }
