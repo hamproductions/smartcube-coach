@@ -14,7 +14,7 @@ export function SyncPanel() {
   if (direct && !direct.isConnected()) {
     return (
       <Section id="account" title="Sync with my account" description="Keeps your solves the same on all your devices, through your account on personal.ham-san.net. Only the owner can sign in there.">
-        <div className={cx(card, css({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3' }))}>
+        <div className={cx(card, css({ p: { base: '4', md: '5' }, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3' }))}>
           {problem && <p role="alert" className={css({ fontWeight: 'medium' })}>{problem}</p>}
           <button type="button" className={secondaryButton} onClick={() => void direct?.connect()}>Connect</button>
         </div>

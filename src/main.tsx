@@ -2,11 +2,11 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { openPersonal } from './personal/sync'
 import App from './App'
-import { watchForInstall } from './pwa/install'
+import { isPhoneApp, watchForInstall } from './pwa/install'
 import { startPwa } from './pwa/register'
 
 watchForInstall()
-void startPwa()
+if (!isPhoneApp()) void startPwa()
 
 const root = document.getElementById('root')!
 
