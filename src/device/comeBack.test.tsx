@@ -4,9 +4,10 @@ import type { KPattern } from 'cubing/kpuzzle'
 import { patternToFacelets, solvedPattern } from '../domain/cubedex/cubeUtils'
 import type { CubeEvent, CubeInputHandle, CubeInputSource } from './inputSource'
 import * as app from './CubeConnection'
+import { PLACE_LOST, SOLVE_LOST } from './catchUp'
 
 const known = vi.hoisted(() => ({ source: undefined as unknown }))
-vi.mock('./sources', () => ({ lastCubeSource: async () => known.source }))
+vi.mock('./sources', () => ({ lastCubeSource: async () => known.source, forgetLastCube: () => { known.source = undefined } }))
 
 let link: app.CubeConnectionValue
 const Probe = () => { link = app.useCubeConnection(); return null }
@@ -22,6 +23,10 @@ async function openApp(source?: CubeInputSource) {
 class FakeCube {
   state!: KPattern
   asleep = false
+  /** Set to make the next connection wait, like a sleeping cube the phone keeps calling. */
+  hold?: Promise<void>
+  stopped = 0
+  readonly id = `cube-${Math.random()}`
   starts = 0
   private emit?: (event: CubeEvent) => void | Promise<void>
   readonly source: CubeInputSource = {
@@ -29,15 +34,17 @@ class FakeCube {
     start: async (onEvent) => {
       this.starts += 1
       if (this.asleep) throw new Error('out of reach')
+      await this.hold
       this.emit = onEvent
       const handle: CubeInputHandle = {
-        name: 'GANi4_0001', protocol: 'fake', mac: '', capabilities: { facelets: true }, provenance: 'cube', resume: this.source,
+        name: 'GANi4_0001', protocol: 'fake', mac: '', capabilities: { facelets: true }, provenance: 'cube', deviceId: this.id, resume: this.source,
         requestState: async () => { await this.report() },
-        stop: async () => { this.emit = undefined }
+        stop: async () => { this.stopped += 1; if (this.emit === onEvent) this.emit = undefined }
       }
       return handle
     }
   }
+  get speaks() { return this.emit }
   async report() { await this.emit?.({ type: 'FACELETS', facelets: patternToFacelets(this.state), timestamp: 0 }) }
   async turn(alg: string) {
     for (const move of alg.split(' ').filter(Boolean).flatMap((entry) => (entry.endsWith('2') ? [entry[0], entry[0]] : [entry]))) {
@@ -82,7 +89,7 @@ describe('a cube that comes back', () => {
     await settle()
     await waitFor(() => expect(where()).toBe(patternToFacelets(cube.state)))
     await act(async () => { await cube.turn("R U'") })
-    expect(where()).toBe(patternToFacelets(cube.state))
+    await waitFor(() => expect(where()).toBe(patternToFacelets(cube.state)))
   })
 
   it('keeps trying while the cube sleeps', async () => {
@@ -112,15 +119,71 @@ describe('a cube that comes back', () => {
     const starts = cube.starts
     await act(async () => { await cube.drop() })
     await cube.turn("F D'")
-    await waitFor(() => { expect(cube.starts).toBeGreaterThan(starts); expect(link.status).toBe(app.SOLVE_LOST) }, { timeout: 8000 })
+    await waitFor(() => { expect(cube.starts).toBeGreaterThan(starts); expect(link.status).toBe(SOLVE_LOST) }, { timeout: 8000 })
     expect(app.ensureSharedCapture().snapshot.status).toBe('scrambling')
     expect(where()).toBe(patternToFacelets(cube.state))
   })
 
-  it('stays away after the solver disconnected it', async () => {
+  it('does not start the clock with turns of a solve nobody heard', async () => {
     const cube = await connected()
-    await act(async () => { await link.disconnect() })
+    const turns = app.currentTargetScramble().split(' ')
+    await act(async () => { await cube.turn(turns.slice(0, -1).join(' ')); await cube.report() })
+    await settle()
     await act(async () => { await cube.drop() })
+    await cube.turn(`${turns.at(-1)} ${turns.at(-1)![0] === 'R' ? 'U' : 'R'}`)
+    await back(cube)
+    await waitFor(() => expect(link.status).toBe(SOLVE_LOST), { timeout: 8000 })
+    expect(app.ensureSharedCapture().snapshot).toMatchObject({ status: 'scrambling', solveMoves: [] })
+    expect(where()).toBe(patternToFacelets(cube.state))
+  })
+
+  it('says so when it cannot know where the cube is', async () => {
+    const cube = await connected()
+    await act(async () => { await cube.drop() })
+    localStorage.clear()
+    await back(cube)
+    await waitFor(() => expect(link.status).toBe(PLACE_LOST), { timeout: 8000 })
+  })
+
+  it('counts every turn once when Connect is pressed while it is already looking', async () => {
+    const cube = await connected()
+    let wake = () => undefined as void
+    cube.hold = new Promise((resolve) => { wake = resolve })
+    await act(async () => { await cube.drop() })
+    await waitFor(() => expect(cube.starts).toBe(2), { timeout: 8000 })
+    let pressed: Promise<unknown> | undefined
+    act(() => { pressed = link.connect(cube.source) })
+    await act(async () => { wake(); await pressed })
+    await settle()
+    const heard: string[] = []
+    const stop = app.subscribeResolvedMoves((resolved) => { heard.push(resolved.move) })
+    await act(async () => { await cube.turn('R U') })
+    stop()
+    expect(heard).toEqual(['R', 'U'])
+    expect(cube.stopped).toBe(0)
+  })
+
+  it('keeps the cube the solver chose when the old one wakes up later', async () => {
+    const old = await connected()
+    let wake = () => undefined as void
+    old.hold = new Promise((resolve) => { wake = resolve })
+    await act(async () => { await old.drop() })
+    await waitFor(() => expect(old.starts).toBe(2), { timeout: 8000 })
+    const other = new FakeCube()
+    other.state = await solvedPattern()
+    await act(async () => { await link.connect(other.source) })
+    await act(async () => { wake(); await new Promise((resolve) => setTimeout(resolve, 60)) })
+    expect(link.handle?.deviceId).toBe(other.id)
+    expect(old.stopped).toBe(1)
+    expect(link.searching).toBe(false)
+  })
+
+  it('stays away after the solver disconnected it, also when a last word arrives and the app opens again', async () => {
+    const cube = await connected()
+    known.source = cube.source
+    const emit = cube.speaks
+    await act(async () => { await link.disconnect(); await emit?.({ type: 'DISCONNECT', timestamp: 0 }) })
+    await openApp(known.source as CubeInputSource | undefined)
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 900)) })
     expect(cube.starts).toBe(1)
     expect(link.handle).toBeUndefined()
@@ -130,7 +193,7 @@ describe('a cube that comes back', () => {
     const cube = await connected()
     await act(async () => { await cube.turn('R D'); await cube.report() })
     await settle()
-    await act(async () => { await cube.drop(); await link.disconnect() })
+    cleanup()
     await cube.turn("L2 F'")
     await openApp(cube.source)
     await back(cube)

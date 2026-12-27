@@ -9,6 +9,7 @@ export type SavedRun = { id: string; plan: SessionPlan; progress?: RunProgress; 
 
 const KEYS: Record<RunKind, string> = { session: 'coach.run', drill: 'coach.drill' }
 const DONE = 'coach.done'
+export const ROUND_DRILL = 'coach.round.drill'
 const kindOf = (plan: SessionPlan): RunKind => (plan.size === 'spot' ? 'drill' : 'session')
 
 let paused = false
@@ -28,6 +29,7 @@ export const isResumable = (run: SavedRun | undefined, now = Date.now()): run is
 
 export async function saveRun(run: SavedRun) {
   await repositories.settings.put({ key: KEYS[kindOf(run.plan)], value: { ...run, savedAt: Date.now() } })
+  if (run.finished && run.plan.reason && run.progress?.results.length) await repositories.settings.put({ key: ROUND_DRILL, value: { ...run.plan.reason, at: Date.now() } })
   if (run.finished && kindOf(run.plan) === 'session' && run.progress?.results.length) await repositories.settings.put({ key: DONE, value: Date.now() })
 }
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { css, cx } from 'styled-system/css'
-import { SOLVE_LOST, resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
+import { PLACE_LOST, SOLVE_LOST, TURNED_AWAY } from '../../device/catchUp'
+import { resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
 import { bluetoothSource } from '../../device/sources'
 import { supportsWebBluetooth } from '../../device/webBluetooth'
 import { BluetoothIcon } from '../ui/Icon'
@@ -9,7 +10,9 @@ const IDLE = 'No cube connected'
 const RESET = 'Tracking restarted from solved'
 const PASSING: Record<string, { text: string; ms: number }> = {
   [RESET]: { text: 'Done. The app now treats your cube as solved.', ms: 4000 },
-  [SOLVE_LOST]: { text: SOLVE_LOST, ms: 12_000 }
+  [SOLVE_LOST]: { text: SOLVE_LOST, ms: 12_000 },
+  [TURNED_AWAY]: { text: TURNED_AWAY, ms: 12_000 },
+  [PLACE_LOST]: { text: PLACE_LOST, ms: 30_000 }
 }
 
 const key = css({

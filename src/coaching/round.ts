@@ -110,7 +110,8 @@ export const drillFor = (loss: Loss): SpotTarget => {
   if (loss.kind === 'first') return { skill: 'flow', from: 'coach:flow-1' }
   if (loss.kind === 'case' && loss.caseId) return { caseId: loss.caseId }
   if (loss.kind === 'look') return { look: true }
-  if (loss.kind === 'long' || loss.kind === 'inside') return { lever: 'turns' }
+  if (loss.kind === 'inside') return { inside: true }
+  if (loss.kind === 'long') return { lever: 'turns' }
   return { skill: 'flow', from: 'coach:flow-2' }
 }
 
@@ -129,18 +130,17 @@ export function judgeSolve(entry: SolveCosts, good: Costs, focus: LossKind | und
   return { clean: true, stops: 0, headline: GOOD_NEWS[focus], cue: other ? sayLoss(other, 1).headline : 'Nothing else held you up either. Same again.' }
 }
 
-export type Focus = { kind: LossKind; shown: number; at: number }
+/** A drill that was finished, and how often its reason had shown before: `shown` times in `of` solves. */
+export type Focus = { kind: LossKind; shown: number; of: number; at: number }
 export type Sitting = {
   /** The solves since the last full five, oldest first. */
   open: SolveRecord[]
   /** The last full five, oldest first. */
   round?: SolveRecord[]
-  /** The full five are the first since the drill, or since sitting down. */
-  first: boolean
   ao5?: number
 }
 
-const isOwn = (solve: SolveRecord) => solve.source === 'cube' || solve.source === 'replay'
+export const isOwn = (solve: SolveRecord) => solve.source === 'cube' || solve.source === 'replay'
 
 /** Solves made one after another, in fives. A drill in between starts a new five. */
 export function readSitting(solves: SolveRecord[], now: number, since = 0): Sitting {
@@ -154,7 +154,7 @@ export function readSitting(solves: SolveRecord[], now: number, since = 0): Sitt
   }
   const full = mine.length - (mine.length % ROUND)
   const round = full ? mine.slice(full - ROUND, full) : undefined
-  return { open: mine.slice(full), round, first: full === ROUND, ao5: round && averageOf([...round].reverse(), ROUND) }
+  return { open: mine.slice(full), round, ao5: round && averageOf([...round].reverse(), ROUND) }
 }
 
 export function baselineCosts(solves: SolveRecord[], stages: Map<string, StageRecord[]>, before = Infinity): SolveCosts[] {
@@ -179,6 +179,7 @@ export function sayChange(before: Focus, round: SolveCosts[], good: Costs): { go
     cross: 'Your cross ran out of plan', first: 'You stopped after the cross', pairs: 'You waited between pairs', inside: 'You stopped inside a pair',
     look: 'You waited before the last layer', case: 'An algorithm broke', long: 'Your pairs went the long way'
   }
-  const text = `${what[before.kind]} in ${now} of ${ROUND}. Before the drill: ${before.shown} of ${ROUND}.`
-  return now < before.shown ? { good: true, text: `It helped. ${text}` } : { good: false, text: now === before.shown ? `${text} Once more, slower.` : `${text} That happens. Once more, slower.` }
+  const text = `${what[before.kind]} in ${now} of ${round.length}. Before the drill: ${before.shown} of ${before.of}.`
+  const [share, wasShare] = [now / round.length, before.shown / before.of]
+  return share < wasShare ? { good: true, text: `It helped. ${text}` } : { good: false, text: share === wasShare ? `${text} Once more, slower.` : `${text} That happens. Once more, slower.` }
 }

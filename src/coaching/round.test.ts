@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import type { SolveRecord, StageRecord } from '../domain/models'
+import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { composeSpot } from './compose'
 import { drillFor, goodLevel, judgeSolve, losses, readSitting, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
 import { readRound } from './useRound'
@@ -66,7 +66,20 @@ describe('what cost most in five solves', () => {
     expect(plan('pairs').blocks[0].id).toBe('coach:flow-2')
     expect(plan('look').blocks[0].kind).toBe('look')
     expect(plan('case', 'pll-gc').blocks[0]).toMatchObject({ kind: 'cases', caseIds: Array(5).fill('pll-gc') })
-    expect(plan('long').blocks[0].kind).toBe('cases')
+    expect(plan('long').blocks[0]).toMatchObject({ kind: 'cases', goals: { 'f2l-fr-36': 'short' } })
+    expect(plan('inside').blocks[0]).toMatchObject({ kind: 'cases', goals: { 'f2l-stuck-edge-1': 'whole' } })
+  })
+
+  it('stays the same drill when it is asked for again and again on one day', () => {
+    const attempts: TrainerAttempt[] = []
+    const drilled: string[] = []
+    for (let round = 0; round < 5; round += 1) {
+      const [block] = composeSpot({ attempts, solves, stages }, drillFor({ kind: 'long', ms: 1, shown: 1 })).blocks
+      if (block.kind !== 'cases') throw new Error(`turned into ${block.title}`)
+      drilled.push([...new Set(block.caseIds)].join())
+      for (const [index, caseId] of block.caseIds.entries()) attempts.push({ id: `${round}-${index}`, sessionId: 'coach-x', caseId, clean: true, stops: 0, outcome: 'success', recordedAt: Date.now() - 100_000 + round * 1000 + index } as unknown as TrainerAttempt)
+    }
+    expect(new Set(drilled).size).toBeGreaterThan(1)
   })
 })
 
@@ -76,7 +89,7 @@ describe('a sitting in fives', () => {
   it('counts from sitting down, and from a drill', () => {
     solve(0); solve(1)
     for (let minute = 100; minute < 107; minute += 1) solve(minute)
-    expect(readSitting(solves, now())).toMatchObject({ first: true, open: [{ id: 's105' }, { id: 's106' }], round: [{ id: 's100' }, {}, {}, {}, { id: 's104' }] })
+    expect(readSitting(solves, now())).toMatchObject({ open: [{ id: 's105' }, { id: 's106' }], round: [{ id: 's100' }, {}, {}, {}, { id: 's104' }] })
     expect(readSitting(solves, now(), solves.at(-3)!.endedAt).open).toHaveLength(2)
     expect(readSitting(solves, now() + 3_600_000).open).toHaveLength(0)
   })
@@ -90,9 +103,13 @@ describe('a sitting in fives', () => {
     solve(501); solve(502, { 1: 1600 }); solve(503, { 1: 1600 }); solve(504, { 1: 1600 })
     const round = readRound(solves, stages, undefined, now())
     expect(round).toMatchObject({ step: 'round', headline: 'You stopped after the cross in 4 of 5.', marks: [false, true, false, false, false], change: undefined })
-    const drill = { kind: 'first' as const, shown: 4, at: now() }
+    const drill = { kind: 'first' as const, shown: 4, of: 5, at: now() }
     for (let minute = 510; minute < 515; minute += 1) solve(minute, minute === 512 ? { 1: 1600 } : {})
     expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: { good: true, text: 'It helped. You stopped after the cross in 1 of 5. Before the drill: 4 of 5.' } })
     expect(sayChange({ ...drill, shown: 1 }, solves.slice(-5).map(costsOf), goodLevel([])).good).toBe(false)
+    for (let minute = 520; minute < 525; minute += 1) solve(minute)
+    expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: undefined })
+    for (let minute = 2000; minute < 2005; minute += 1) solve(minute)
+    expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: undefined })
   })
 })

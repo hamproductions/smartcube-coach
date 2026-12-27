@@ -43,6 +43,8 @@ export type CubeInputHandle = {
   done?: Promise<void>
   requestState(): Promise<void>
   resetToSolved?(): Promise<boolean>
+  /** Tells two connections to the same cube from two cubes. */
+  deviceId?: string
   /** The same cube again, without asking which one. */
   resume?: CubeInputSource
   stop(): Promise<void>

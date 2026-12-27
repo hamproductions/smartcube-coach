@@ -380,7 +380,7 @@ export function SolveRoute({ onOpenStatistics }: { onOpenStatistics?(): void } =
       onOpenInsights={onOpenStatistics}
       solves={solveRows}
       averages={averages}
-      coach={round && <RoundCoach view={round} data={{ solves, stages }} listening={connected && capture.status === 'scrambling' && !capture.matchedIndex} />}
+      coach={round && <RoundCoach view={round} data={{ solves, stages }} listening={connected && capture.status === 'scrambling' && new Set(capture.scrambleMoves.map((move) => move[0])).size < 2} />}
       reminder={capture.status === 'ready' ? round?.rule : undefined}
       sessionName="Default Session"
       // Drives a recorded capture through the LIVE path — the same tracker, cube and

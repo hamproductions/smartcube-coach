@@ -3,6 +3,8 @@ import { simulateCfopSolve, type SimulatedSolve } from '../domain/cfopSimulation
 import type { CubeInputHandle, CubeInputSource } from './inputSource'
 import type { DeviceSessionRecord } from './deviceRecorder'
 import { connectWebCube, lastCube } from './webBluetooth'
+
+export { forgetLastCube } from './webBluetooth'
 import { installRecordedCube, replayRecordedEvents, requestedRecording } from './replayCube'
 
 const idle = async () => undefined
@@ -33,6 +35,7 @@ export function bluetoothSource(options: { manualMac?: string; anyDevice?: boole
         mac: cube.mac,
         capabilities: cube.capabilities as CubeInputHandle['capabilities'],
         provenance: 'cube',
+        deviceId: cube.device?.id,
         resume: recorded ? bluetoothSource(options) : cube.device && bluetoothSource({ ...options, requestInitialState: true, device: cube.device }),
         requestState: () => cube.requestFacelets(),
         resetToSolved: () => cube.resetToSolved(),

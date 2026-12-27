@@ -2,7 +2,7 @@ import { css, cx } from 'styled-system/css'
 import { composeSpot, type CoachData } from '../../coaching/compose'
 import { drillFor, ROUND } from '../../coaching/round'
 import { startRun } from '../../coaching/run/savedRun'
-import { rememberDrill, type RoundView } from '../../coaching/useRound'
+import type { RoundView } from '../../coaching/useRound'
 import { useFullTurn } from '../../device/cubeRemote'
 import { repositories } from '../../storage/database'
 import { TurnTrace } from '../coach/TurnTrace'
@@ -11,14 +11,14 @@ import { bandPrimary } from '../ui/Page'
 async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
   if (!view.loss) return
   const attempts = await repositories.attempts.all()
-  await rememberDrill(view.loss)
-  await startRun(composeSpot({ ...data, attempts }, drillFor(view.loss)))
+  const reason = { kind: view.loss.kind, shown: view.loss.shown, of: view.marks.length }
+  await startRun({ ...composeSpot({ ...data, attempts }, drillFor(view.loss)), reason })
 }
 
 /** The coach on the page where the solving happens. In sight without scrolling, because both hands are on the cube. */
 export function RoundCoach({ view, data, listening }: { view: RoundView; data: Omit<CoachData, 'attempts'>; listening: boolean }) {
   const start = () => { void drill(view, data).catch(() => undefined) }
-  useFullTurn(listening && view.loss !== undefined, start, `${view.step}-${view.marks.length}`)
+  useFullTurn(listening && view.step === 'round' && view.loss !== undefined, start)
   const calm = view.step !== 'solve'
   const bg = calm ? 'cube.d' : view.clean ? 'go' : 'stop'
   return (

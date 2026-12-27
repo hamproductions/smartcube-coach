@@ -3,9 +3,9 @@ import type { SolveRecord, StageRecord } from '../domain/models'
 import { bestAverageOf } from '../domain/statistics'
 import { repositories } from '../storage/database'
 import { solveTrace, type Trace, type Verdict } from './feedback'
-import { ROUND, baselineCosts, goodLevel, judgeSolve, losses, readSitting, sayChange, sayLoss, shows, solveCosts, stagesBySolve, type Focus, type Loss, type SolveCosts } from './round'
+import { ROUND_DRILL } from './run/savedRun'
+import { ROUND, baselineCosts, goodLevel, isOwn, judgeSolve, losses, readSitting, sayChange, sayLoss, shows, solveCosts, stagesBySolve, type Focus, type Loss, type SolveCosts } from './round'
 
-const DRILLED = 'coach.round.drill'
 const LATELY = 15
 const MONTH_MS = 30 * 86_400_000
 
@@ -24,15 +24,13 @@ export type RoundView = {
   | { step: 'round'; ao5?: number; best: boolean; change?: { good: boolean; text: string } }
 )
 
-export async function rememberDrill(loss: Loss) {
-  await repositories.settings.put({ key: DRILLED, value: { kind: loss.kind, shown: loss.shown, at: Date.now() } satisfies Focus })
-}
-
 export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: Focus | undefined, now: number): RoundView | undefined {
   const grouped = stagesBySolve(stages)
   const read = (solve: SolveRecord) => solveCosts(solve, grouped.get(solve.id) ?? [])
   const known = (list: SolveRecord[]) => list.flatMap((solve): SolveCosts | SolveCosts[] => read(solve) ?? [])
   const sitting = readSitting(solves, now, drill?.at)
+  const since = drill ? solves.filter((solve) => isOwn(solve) && solve.endedAt > drill.at).length : 0
+  const waiting = drill && since < ROUND ? drill : undefined
   const mine = [...(sitting.round ?? []), ...sitting.open]
   const good = goodLevel(baselineCosts(solves, grouped, mine[0]?.endedAt))
   const round = sitting.round && known(sitting.round)
@@ -46,12 +44,12 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
       step: 'round', ...said, loss: roundTop, rule: roundTop && said.cue,
       marks: round.map((entry) => !roundTop || !shows(entry, good, roundTop.kind)),
       ao5: sitting.ao5, best: sitting.ao5 !== undefined && before !== undefined && sitting.ao5 < before,
-      change: drill && sitting.first ? sayChange(drill, round, good) : undefined
+      change: drill && since === ROUND ? sayChange(drill, round, good) : undefined
     }
   }
 
   const lately = [...solves].filter((solve) => solve.moveOffsetsMs?.length).sort((left, right) => right.endedAt - left.endedAt).filter((solve) => !sitting.open.includes(solve)).slice(0, LATELY)
-  const carried = drill && !sitting.round ? drill.kind : (roundTop ?? losses(known(lately), good)[0])?.kind
+  const carried = waiting ? waiting.kind : (roundTop ?? losses(known(lately), good)[0])?.kind
   const last = sitting.open.at(-1)
   const lastCosts = last && read(last)
   if (last && lastCosts) {
@@ -74,6 +72,6 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
 
 export function useRound(solves: SolveRecord[], stages: StageRecord[]) {
   const [drill, setDrill] = useState<Focus>()
-  useEffect(() => { void repositories.settings.get(DRILLED).then((stored) => setDrill(stored?.value as Focus | undefined)).catch(() => undefined) }, [])
+  useEffect(() => { void repositories.settings.get(ROUND_DRILL).then((stored) => setDrill(stored?.value as Focus | undefined)).catch(() => undefined) }, [])
   return useMemo(() => (solves.length ? readRound(solves, stages, drill, Date.now()) : undefined), [solves, stages, drill])
 }

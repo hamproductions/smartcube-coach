@@ -5,6 +5,7 @@ import { leakQueue, leakReason, slowToSee, type Leak } from './leaks'
 import { CLOSED_LEVEL, caseProgress, dayOf, type CaseProgress } from './mastery'
 import { readSolve } from './reading'
 import { readRoad, type Lever } from './road'
+import type { Focus } from './round'
 import { RUNGS, skillProgress, type Rung, type SkillId, type SkillProgress } from './skills'
 
 export type CaseGoal = 'whole' | 'pace' | 'short'
@@ -17,7 +18,7 @@ export type Block =
   | { id: string; kind: 'look'; caseIds: string[]; reps: number; title: string; why: string; rule: string }
   | { id: string; kind: 'solves'; reps: number; focus: SkillId; title: string; why: string; rule: string }
 
-export type SessionPlan = { size: SessionSize; focus: SkillId; headline: string; blocks: Block[]; minutes: number; lever?: Lever }
+export type SessionPlan = { size: SessionSize; focus: SkillId; headline: string; blocks: Block[]; minutes: number; lever?: Lever; /** What the drill is for, when it came out of five solves. The next five are compared with it. */ reason?: Omit<Focus, 'at'> }
 
 export type CoachData = { solves: SolveRecord[]; stages: StageRecord[]; attempts: TrainerAttempt[] }
 
@@ -165,7 +166,7 @@ function lookBlock(leaks: Leak[], attempts: TrainerAttempt[], count: number, now
 
 const minutesOf = (blocks: Block[]) => Math.round(blocks.reduce((total, block) => total + block.reps * SECONDS[block.kind], 0) / 60)
 
-export type SpotTarget = { caseId: string; goal?: CaseGoal } | { skill: SkillId; from?: string } | { lever: Lever } | { look: true }
+export type SpotTarget = { caseId: string; goal?: CaseGoal } | { skill: SkillId; from?: string } | { lever: Lever } | { look: true } | { inside: true }
 
 const spot = (block: Block, focus: SkillId): SessionPlan => ({ size: 'spot', focus, headline: block.title, blocks: [block], minutes: Math.max(1, minutesOf([block])) })
 
@@ -179,9 +180,18 @@ function stepFor({ skill, from }: { skill: SkillId; from?: string }, attempts: T
 export function composeSpot(data: Pick<CoachData, 'attempts'> & Partial<CoachData>, target: SpotTarget): SessionPlan {
   const flow = skillProgress('flow', data.attempts)
   if ('lever' in target) return leverSpot({ solves: [], stages: [], ...data }, target.lever)
+  if ('inside' in target) return spot(caseBlock(...repeated(data, (leak) => leak.set === 'F2L' && leak.kind === 'stops', 'whole')), flow.skill)
   if ('look' in target) return spot(lookBlock(leakQueue(data.solves ?? [], data.stages ?? []), data.attempts, LOOK_REPS, Date.now()), flow.skill)
   if ('skill' in target) return spot({ ...skillBlock(stepFor(target, data.attempts), SPOT_REPS, NOTHING), why: 'Straight from your last solves.' }, target.skill)
   return spot(caseBlock([{ caseId: target.caseId, back: false }], SPOT_REPS, { [target.caseId]: target.goal ?? 'whole' }, 'It broke in your last solves.'), flow.skill)
+}
+
+/** Asked for again on the same day, a drill repeats the two cases that rested longest instead of turning into another drill. */
+function repeated(data: Pick<CoachData, 'attempts'> & Partial<CoachData>, wanted: (leak: Leak) => boolean, goal: CaseGoal): Parameters<typeof caseBlock> {
+  const progress = caseProgress(data.attempts)
+  const rested = (leak: Leak) => progress.get(leak.caseId)?.lastAt ?? 0
+  const picked = leakQueue(data.solves ?? [], data.stages ?? []).filter(wanted).sort((left, right) => rested(left) - rested(right)).slice(0, 2).map((leak) => ({ caseId: leak.caseId, leak, back: false }))
+  return [picked, 3, Object.fromEntries(picked.map((entry) => [entry.caseId, goal]))]
 }
 
 function leverSpot(data: CoachData, lever: Lever): SessionPlan {
@@ -193,8 +203,9 @@ function leverSpot(data: CoachData, lever: Lever): SessionPlan {
   const wanted = leaks.filter((leak) => leak.kind === kind)
   const progress = new Map([...caseProgress(data.attempts)].filter(([caseId]) => wanted.some((leak) => leak.caseId === caseId)))
   const picked = pickCases(wanted, progress, 2, Date.now())
-  if (!picked.length) return spot(skillBlock(cross, SPOT_REPS, data), cross.skill)
   const goal: CaseGoal = lever === 'turns' ? 'short' : 'pace'
+  if (!picked.length && lever === 'turns') return spot(caseBlock(...repeated(data, (leak) => leak.kind === kind, goal)), flow.skill)
+  if (!picked.length) return spot(skillBlock(cross, SPOT_REPS, data), cross.skill)
   return spot(caseBlock(picked, picked.length > 1 ? 3 : SPOT_REPS, Object.fromEntries(picked.map((entry) => [entry.caseId, goal]))), flow.skill)
 }
 

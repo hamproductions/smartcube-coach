@@ -53,21 +53,29 @@ export async function lastCube(): Promise<BluetoothDevice | undefined> {
   }
 }
 
-/** The library always asks for a device. A known one is answered here, so no picker opens. */
-function answerPicker(known: BluetoothDevice | undefined, onPicked: (device: BluetoothDevice) => void) {
+/** Someone who disconnects on purpose may want the cube elsewhere, so it is not looked for again. */
+export function forgetLastCube() {
+  try { localStorage.removeItem(LAST_CUBE) } catch { return }
+}
+
+/**
+ * The library always asks for a device, in the same breath as it is called. A known one is answered
+ * here, so no picker opens, and the browser's own picker is back before anything else can run.
+ */
+function withDevice<Result>(known: BluetoothDevice | undefined, onPicked: (device: BluetoothDevice) => void, call: () => Result): Result {
   const { bluetooth } = navigator
   const own = Object.getOwnPropertyDescriptor(bluetooth, 'requestDevice')
   const ask = bluetooth.requestDevice
-  Object.defineProperty(bluetooth, 'requestDevice', {
-    configurable: true,
-    value: async (options: RequestDeviceOptions) => {
-      const device = known ?? await ask.call(bluetooth, options)
-      onPicked(device)
-      return device
-    }
-  })
-  return () => {
-    if (own) Object.defineProperty(bluetooth, 'requestDevice', { ...own, configurable: true })
+  const answer = async (options: RequestDeviceOptions) => {
+    const device = known ?? await ask.call(bluetooth, options)
+    onPicked(device)
+    return device
+  }
+  Object.defineProperty(bluetooth, 'requestDevice', { configurable: true, writable: true, value: answer })
+  try {
+    return call()
+  } finally {
+    if (own) Object.defineProperty(bluetooth, 'requestDevice', own)
     else delete (bluetooth as { requestDevice?: unknown }).requestDevice
   }
 }
@@ -94,9 +102,8 @@ export async function connectWebCube(
   let usedRemembered = false
   let connection: SmartCubeConnection
   let device: BluetoothDevice | undefined
-  const restorePicker = answerPicker(options.device, (picked) => { device = picked })
   try {
-    connection = await connectSmartCube({
+    connection = await withDevice(options.device, (picked) => { device = picked }, () => connectSmartCube({
       onStatus,
       deviceSelection: options.anyDevice ? 'any' : 'filtered',
       enableAddressSearch: !manualMac,
@@ -114,12 +121,10 @@ export async function connectWebCube(
         if (isFallbackCall) return options.device ? null : askForMac(selectedDeviceName)
         return probeGanMacFromName(device, onStatus)
       }
-    })
+    }))
   } catch (error) {
     if (usedRemembered && !options.device) forgetMac(selectedDeviceName)
     throw describeConnectionFailure(error, selectedDeviceName)
-  } finally {
-    restorePicker()
   }
   try { if (device?.name) localStorage.setItem(LAST_CUBE, device.name) } catch { /* the cube is asked for again next time */ }
   rememberMac(connection.deviceName || selectedDeviceName, connection.deviceMAC)
