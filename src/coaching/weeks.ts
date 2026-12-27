@@ -25,12 +25,12 @@ const RULED_OUT = 1.6
 const HALVES_APART = 0.05
 
 export type Habit = Exclude<LossKind, 'case' | 'long'>
-const HABITS: Record<Habit, { name: string; other: { trainer: string; name: string } }> = {
-  cross: { name: 'stopping in the cross', other: { trainer: 'cross-plan', name: 'Plan the cross' } },
-  first: { name: 'the stop after the cross', other: { trainer: 'cross-goal', name: 'Cross to pairs' } },
-  pairs: { name: 'the wait between pairs', other: { trainer: 'pacer', name: 'Turn pacer' } },
-  inside: { name: 'stopping inside a pair', other: { trainer: 'f2l-cube', name: 'F2L on the cube' } },
-  look: { name: 'the wait before the last layer', other: { trainer: 'cases', name: 'Algorithm cases' } }
+const HABITS: Record<Habit, { does: string; other: { trainer: string; name: string } }> = {
+  cross: { does: 'stop in the cross', other: { trainer: 'cross-plan', name: 'Plan the cross' } },
+  first: { does: 'stop after the cross', other: { trainer: 'cross-goal', name: 'Cross to pairs' } },
+  pairs: { does: 'wait between pairs', other: { trainer: 'pacer', name: 'Turn pacer' } },
+  inside: { does: 'stop inside a pair', other: { trainer: 'f2l-cube', name: 'F2L on the cube' } },
+  look: { does: 'wait before the last layer', other: { trainer: 'cases', name: 'Algorithm cases' } }
 }
 
 /** For each habit: when the other exercise was opened, one entry each time, and what came of it. */
@@ -83,6 +83,12 @@ const wayOf = (solve: SolveRecord) => (solve.analysisVersion !== IMPORTED_ANALYS
 const mostOften = (ways: string[]) => [...new Set(ways)].sort((left, right) => ways.filter((way) => way === right).length - ways.filter((way) => way === left).length)[0]
 
 const ofTen = (share: number) => (share > 0 && share < 0.05 ? 'hardly any' : share > 0.95 && share < 1 ? 'nearly all' : `${Math.round(share * 10)} of 10`)
+/** How often it happens in the solves, so that nobody has to guess what is counted or whether less is better. */
+const sayCount = (does: string, present: number, before: number) => {
+  const [now, once] = [ofTen(present), ofTen(before)]
+  if (now === once) return `you ${does} in ${now} solves, as before.`
+  return `you ${present === 0 ? `never ${does} now` : `${does} in ${now} solves now`}. It was ${once}.`
+}
 
 /**
  * What the drills of the last weeks did to the solves, the latest drill first. Silent while it cannot be told.
@@ -143,24 +149,25 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
     const rest = others[others.length >> 1] ?? 0
     const own = before - present
 
-    const { name, other } = HABITS[habit]
-    const count = `${ofTen(present)} solves now, ${ofTen(before)} before`
+    const { does, other } = HABITS[habit]
+    const practice = isOther ? other.name : 'Your drills'
+    const count = sayCount(does, present, before)
     const isSure = own >= SURE * doubt
     const halves = (list: SolveCosts[]) => [list.slice(0, list.length >> 1), list.slice(list.length >> 1)].map((half) => share(half, habit))
     const isSteady = Math.min(...halves(was)) - Math.max(...halves(is)) >= HALVES_APART
-    if (isSure && isSteady && own - rest >= Math.min(MORE_THAN_THE_REST, before * 0.6)) return { kind: habit, outcome: 'helped', text: `${isOther ? `${other.name} works for ${name}` : `Your drills for ${name} work`}: ${count}.` }
-    if (isSure && rest >= REST_FELL && rest * 3 >= own && others[0] >= 0 && LOSS_KINDS.every((kind) => fall(kind) > -REST_FELL)) return { kind: habit, outcome: 'better', text: `Your solves got cleaner all over, ${name} too: ${count}.` }
+    if (isSure && isSteady && own - rest >= Math.min(MORE_THAN_THE_REST, before * 0.6)) return { kind: habit, outcome: 'helped', text: `${practice} ${isOther ? 'works' : 'work'}: ${count}` }
+    if (isSure && rest >= REST_FELL && rest * 3 >= own && others[0] >= 0 && LOSS_KINDS.every((kind) => fall(kind) > -REST_FELL)) return { kind: habit, outcome: 'better', text: `Your solves got cleaner all over: ${count}` }
     if (isSure || days < DRILL_DAYS_FOR_NO || own + RULED_OUT * doubt >= before * USEFUL) return undefined
-    return { kind: habit, outcome: 'same', text: `${isOther ? `${other.name} has` : `Your drills for ${name} have`} not reached your solves yet: ${count}${isOther ? ` for ${name}` : ''}.` }
+    return { kind: habit, outcome: 'same', text: `${practice} ${isOther ? 'has' : 'have'} not changed this yet: ${count}` }
   }
 
   const found = drilled.flatMap((entry): Weeks[] => {
-    const { name, other } = HABITS[entry.habit]
+    const { does, other } = HABITS[entry.habit]
     const verdict = judge(entry)
     if (!entry.isOther) return verdict ? [verdict.outcome === 'same' ? { ...verdict, other } : verdict] : []
     if (verdict?.outcome === 'better') return [{ ...verdict, other }]
     if (verdict) return [{ ...verdict, other: verdict.outcome === 'same' ? undefined : other, verdict: { outcome: verdict.outcome as OtherVerdict['outcome'], at: now, text: verdict.text } }]
-    return [{ kind: entry.habit, outcome: 'trying', other, text: `You are trying ${other.name} for ${name}. The coach tells you when it shows in your solves.` }]
+    return [{ kind: entry.habit, outcome: 'trying', other, text: `You are trying ${other.name}, because you ${does}. The coach tells you when it shows in your solves.` }]
   })
   const givenUp = (Object.keys(others) as Habit[]).flatMap((habit): Weeks[] => {
     const verdict = others[habit]?.verdict

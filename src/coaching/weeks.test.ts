@@ -29,7 +29,7 @@ const HALF = 30
 
 it('says that a drill worked when its own stop got rarer and the rest did not', () => {
   const solves = history(60, (day, index) => ({ first: inTen(day, index, day < HALF ? 7 : 0) ? 1500 : 200, inside: inTen(day, index, 7) ? 900 : 100 }))
-  expect(read(solves, drills('coach:flow-1', 30, 40, 50))).toEqual([{ kind: 'first', outcome: 'helped', text: 'Your drills for the stop after the cross work: 0 of 10 solves now, 7 of 10 before.' }])
+  expect(read(solves, drills('coach:flow-1', 30, 40, 50))).toEqual([{ kind: 'first', outcome: 'helped', text: 'Your drills work: you never stop after the cross now. It was 7 of 10.' }])
 })
 
 it('does not give the drill the credit when everything got better', () => {
@@ -89,11 +89,11 @@ it('offers another exercise when nothing changed, only after five days, and judg
   expect(read(solves, drills('coach:flow-1', 30, 35, 40, 45, 50))).toMatchObject([{ outcome: 'same', other: { trainer: 'cross-goal', name: 'Cross to pairs' } }])
   const later = history(90, (day, index) => ({ first: inTen(day, index, day < 60 ? 7 : 0) ? 1500 : 200 }))
   const opened = { opened: [60, 65, 80].map((day) => START + day * DAY - 1000) }
-  expect(read(later, drills('coach:flow-1', 30, 35, 40, 45, 50), { first: opened })).toMatchObject([{ kind: 'first', outcome: 'helped', other: { trainer: 'cross-goal', name: 'Cross to pairs' }, text: 'Cross to pairs works for the stop after the cross: 0 of 10 solves now, 7 of 10 before.' }])
+  expect(read(later, drills('coach:flow-1', 30, 35, 40, 45, 50), { first: opened })).toMatchObject([{ kind: 'first', outcome: 'helped', other: { trainer: 'cross-goal', name: 'Cross to pairs' }, text: 'Cross to pairs works: you never stop after the cross now. It was 7 of 10.' }])
   const once = { opened: [START + 56 * DAY] }
   expect(read(solves, drills('coach:flow-1', 30, 35, 40, 45, 50, 57), { first: once })).toMatchObject([{ outcome: 'trying', other: { trainer: 'cross-goal' } }])
   const noUse = read(history(90, (day, index) => ({ first: inTen(day, index, 7) ? 1500 : 200 })), drills('coach:flow-1', 30, 35, 40, 45, 50), { first: { opened: [60, 65, 70, 75, 85].map((day) => START + day * DAY - 1000) } })
-  expect(noUse).toMatchObject([{ outcome: 'same', text: expect.stringContaining('Cross to pairs has not reached') }])
+  expect(noUse).toMatchObject([{ outcome: 'same', text: expect.stringContaining('Cross to pairs has not changed this yet: you stop after the cross in 7 of 10 solves, as before.') }])
   expect(noUse[0].other).toBeUndefined()
 })
 

@@ -11,7 +11,7 @@ import { bandPrimary } from '../ui/Page'
 
 const otherFor = (view: RoundView) => view.weeks?.find((entry) => entry.kind === view.loss?.kind && entry.other)
 const WHY_OTHER = {
-  same: 'The drill for this has not reached your solves yet, so here is another exercise.',
+  same: 'Your drill has not helped with this yet. Here is another exercise.',
   trying: 'You are trying another exercise for this. On with it.',
   helped: 'The other exercise works for this. On with it.',
   better: 'On with the other exercise for this.'
