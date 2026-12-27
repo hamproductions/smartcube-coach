@@ -1,6 +1,6 @@
 import { css } from 'styled-system/css'
-import { useEffect, useState } from 'react'
-import { activateUpdate, registerSmartCubeCoachPwa } from '../pwa/register'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { activateUpdate, pwaState, subscribePwa } from '../pwa/register'
 import { mono, primaryButton, secondaryButton } from './ui/Page'
 
 export function PwaStatus() {
@@ -8,8 +8,7 @@ export function PwaStatus() {
   const [persisted, setPersisted] = useState<boolean>()
   const [refused, setRefused] = useState(false)
   const [usage, setUsage] = useState('')
-  const [update, setUpdate] = useState(false)
-  const [shellError, setShellError] = useState('')
+  const { update, error: shellError } = useSyncExternalStore(subscribePwa, pwaState)
 
   const refreshStorage = async () => {
     if (!navigator.storage) return
@@ -27,7 +26,6 @@ export function PwaStatus() {
     const handleOnline = () => setOnline(navigator.onLine)
     window.addEventListener('online', handleOnline)
     window.addEventListener('offline', handleOnline)
-    void registerSmartCubeCoachPwa(setUpdate, setShellError)
     void refreshStorage()
     return () => {
       window.removeEventListener('online', handleOnline)

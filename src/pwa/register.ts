@@ -2,16 +2,28 @@ const CACHE_PREFIX = 'smart-cube-coach-shell'
 
 let criticalActivity = 0
 let registration: ServiceWorkerRegistration | undefined
-let updateAvailable = false
-let notifyUpdate: ((available: boolean) => void) | undefined
+let state = { update: false, error: '' }
+const listeners = new Set<() => void>()
+
+const change = (next: Partial<typeof state>) => {
+  state = { ...state, ...next }
+  for (const listener of listeners) listener()
+}
+
+export const pwaState = () => state
+
+export function subscribePwa(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
 
 export function setCriticalActivity(active: boolean) {
   criticalActivity = Math.max(0, criticalActivity + (active ? 1 : -1))
 }
 
-export async function registerSmartCubeCoachPwa(onUpdate: (available: boolean) => void, onError?: (message: string) => void) {
-  notifyUpdate = onUpdate
-  if (!('serviceWorker' in navigator)) return onError?.('Offline shell unavailable: this browser has no service worker support')
+/** Runs once when the app starts, so any page makes the app installable and ready for offline use. */
+export async function startPwa() {
+  if (!('serviceWorker' in navigator)) return change({ error: 'Offline shell unavailable: this browser has no service worker support' })
 
   // Never run the offline shell against the dev server. The fetch handler in
   // public/sw.js is cache-first for same-origin GETs, and Vite's dev modules are
@@ -37,12 +49,10 @@ export async function registerSmartCubeCoachPwa(onUpdate: (available: boolean) =
   try {
     registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
   } catch (error) {
-    return onError?.(`Offline shell unavailable: ${error instanceof Error ? error.message : 'registration failed'}`)
+    return change({ error: `Offline shell unavailable: ${error instanceof Error ? error.message : 'registration failed'}` })
   }
   const inspect = () => {
-    if (!registration?.waiting) return
-    updateAvailable = true
-    notifyUpdate?.(true)
+    if (registration?.waiting) change({ update: true })
   }
   inspect()
   registration.addEventListener('updatefound', () => {
@@ -54,7 +64,7 @@ export async function registerSmartCubeCoachPwa(onUpdate: (available: boolean) =
 }
 
 export async function activateUpdate() {
-  if (!updateAvailable || !registration?.waiting || criticalActivity > 0) return false
+  if (!state.update || !registration?.waiting || criticalActivity > 0) return false
   const reloading = new Promise<void>((resolve) => {
     navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true })
   })

@@ -12,6 +12,7 @@ import { readPreferences, writePreference, type Preferences } from '../../storag
 import { parseAppSettings, type SettingsStore } from '../../domain/ao1k/settings'
 import { Ao1kSettingsPanel } from '../ao1k/Ao1kSettingsPanel'
 import { DiagnosticsPanel } from './DiagnosticsPanel'
+import { InstallSection } from './InstallSection'
 import { PwaStatus } from '../PwaStatus'
 import { DASH, PageHeader, Section, card, mono, pageFrame, primaryButton, secondaryButton, textInput } from '../ui/Page'
 
@@ -95,6 +96,8 @@ export function SettingsHub() {
           {notice && <p role="status" className={css({ fontSize: 'sm', color: 'good' })}>{notice}</p>}
         </div>
       </Section>
+
+      <InstallSection />
 
       <HistoryImport />
 

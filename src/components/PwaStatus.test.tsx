@@ -6,8 +6,6 @@ import { PwaStatus } from './PwaStatus'
 const persisted = vi.fn()
 const persist = vi.fn()
 
-vi.mock('../pwa/register', () => ({ activateUpdate: vi.fn(), registerSmartCubeCoachPwa: vi.fn() }))
-
 describe('PwaStatus', () => {
   beforeEach(() => {
     persisted.mockReset()

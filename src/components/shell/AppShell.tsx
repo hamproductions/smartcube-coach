@@ -1,7 +1,8 @@
-import { useLayoutEffect, type ReactNode } from 'react'
+import { useLayoutEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
 import { FACES, paintFace, useLook } from '../../app/look'
 import { routeHref, type Section } from '../../app/route'
+import { installApp, installWay, subscribeInstall } from '../../pwa/install'
 import { Glyph } from '../ui/Face'
 import { Icon, IC } from '../ui/Icon'
 import { CubeNotice, CubeStatus } from './CubeStatus'
@@ -55,12 +56,15 @@ function Key({ page, active, within, size, small, tall }: { page: Page; active: 
 
 const iconKey = css({ w: '11', h: '11', display: 'grid', placeItems: 'center', borderRadius: 'control', color: 'onBodyDim', cursor: 'pointer', _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' }, '&[aria-current=page]': { bg: 'key', color: 'onBody' } })
 
+const railButton = css({ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1.5', minH: '44px', borderRadius: 'control', color: 'onBodyDim', fontSize: '13px', cursor: 'pointer', _hover: { color: 'onBody', bg: 'key' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })
+
 /**
  * `focused` is a running session: on a phone the page bar gives its room to the cube, and Stop
  * leads out. `deep` is a page with its own row of links, so the row of coaching pages steps aside.
  */
 export function AppShell({ active, focused, deep, children }: { active: Section; focused?: boolean; deep?: boolean; children: ReactNode }) {
   const [look, setLook] = useLook()
+  const canInstall = useSyncExternalStore(subscribeInstall, installWay) === 'button'
   useLayoutEffect(() => { paintFace(active) }, [active])
   const other = look === 'dark' ? 'light' : 'dark'
   const part = partOf(active)
@@ -71,6 +75,7 @@ export function AppShell({ active, focused, deep, children }: { active: Section;
         <div className={css({ display: 'flex' })}>
           <a href={routeHref({ section: 'settings' })} aria-label="Settings" aria-current={active === 'settings' ? 'page' : undefined} className={iconKey}><Icon d={IC.train} size={20} /></a>
           <button type="button" onClick={() => setLook(other)} aria-label={`Use ${other} colours`} className={iconKey}><Icon d={look === 'dark' ? IC.sun : IC.moon} size={20} /></button>
+          {canInstall && <button type="button" onClick={() => void installApp()} aria-label="Install Cube Coach" className={iconKey}><Icon d={IC.install} size={20} /></button>}
         </div>
         <CubeStatus />
       </header>
@@ -92,7 +97,8 @@ export function AppShell({ active, focused, deep, children }: { active: Section;
           <Key page={SETTINGS} active={active === 'settings'} small />
         </nav>
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '1.5' })}>
-          <button type="button" onClick={() => setLook(other)} className={css({ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '1.5', minH: '44px', borderRadius: 'control', color: 'onBodyDim', fontSize: '13px', cursor: 'pointer', _hover: { color: 'onBody', bg: 'key' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })}>
+          {canInstall && <button type="button" onClick={() => void installApp()} className={railButton}><Icon d={IC.install} size={16} />Install</button>}
+          <button type="button" onClick={() => setLook(other)} className={railButton}>
             <Icon d={look === 'dark' ? IC.sun : IC.moon} size={16} />
             {look === 'dark' ? 'Light' : 'Dark'}
           </button>

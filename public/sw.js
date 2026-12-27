@@ -1,13 +1,15 @@
 const CACHE_PREFIX = 'smart-cube-coach-shell'
-const CACHE = `${CACHE_PREFIX}-v6`
+const BUILD = 'dev'
+const BUILD_ASSETS = []
+const CACHE = `${CACHE_PREFIX}-${BUILD}`
 const BASE = new URL('./', self.location.href).pathname
 const path = (value) => new URL(value, self.registration.scope).pathname
 const INDEX = path('index.html')
-const SHELL = ['', 'index.html', 'manifest.webmanifest', 'icon.svg', 'maskable.svg', 'offline.svg'].map(path)
+const SHELL = ['', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'maskable.svg', 'offline.svg', ...BUILD_ASSETS].map(path)
 
 async function precache() {
   const cache = await caches.open(CACHE)
-  const response = await fetch(INDEX)
+  const response = await fetch(INDEX, { cache: 'no-cache' })
   const html = await response.clone().text()
   await cache.put(INDEX, response)
   const assets = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
