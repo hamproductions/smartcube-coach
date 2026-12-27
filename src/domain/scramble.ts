@@ -2,6 +2,7 @@ import { Alg } from 'cubing/alg'
 import type { KPattern } from 'cubing/kpuzzle'
 import { faceletsOf, solvedCube, turnAll } from './cubeMath'
 import { puzzles } from 'cubing/puzzles'
+import { randomStateScramble } from './cubedex/scramble'
 import { reorientToSolvedCenters } from './lastLayer'
 
 const axes = [
@@ -17,10 +18,20 @@ function randomIndex(length: number) {
   return values[0] % length
 }
 
+const PATIENCE_MS = 6000
+
+/** cubing.js never recovers when its worker could not be loaded once, so the solver of this app takes over. */
 export async function generateScramble(): Promise<string> {
-  const { randomScrambleForEvent } = await import('cubing/scramble')
-  const scramble = await randomScrambleForEvent('333')
-  return scramble.toString()
+  let waiting: ReturnType<typeof setTimeout> | undefined
+  try {
+    const { randomScrambleForEvent } = await import('cubing/scramble')
+    const tooLong = new Promise<never>((_, reject) => { waiting = setTimeout(() => reject(new Error('The scramble worker does not answer')), PATIENCE_MS) })
+    return (await Promise.race([randomScrambleForEvent('333'), tooLong])).toString()
+  } catch {
+    return randomStateScramble()
+  } finally {
+    clearTimeout(waiting)
+  }
 }
 
 export async function evaluateScramble(target: string, actual: string): Promise<boolean> {

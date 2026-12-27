@@ -55,6 +55,12 @@ export function fixOrientation(pattern: KPattern) {
   return pattern
 }
 
+/** A random position of the whole cube, and the turns that lead to it. */
+export function randomStateScramble() {
+  const solver = readySolver()
+  return Alg.fromString(expandNotation(solver.solve(solver.randomCube())).replace(/[()]/g, '')).invert().toString().replaceAll("2'", '2')
+}
+
 export function patternToPlayerAlg(pattern: KPattern): string {
   const oriented = fixOrientation(pattern)
   const solvedStr = readySolver().solve(patternToFacelets(oriented)).trim()

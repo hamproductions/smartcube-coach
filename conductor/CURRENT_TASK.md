@@ -1,9 +1,14 @@
 # Current task: everything the owner still opens acubemy for
 
-Live since 2026-12-27: `06b8759` (sync in the phone app, faster start), website 20:50, both phone apps 21:31 as version 1.0.3. Way back: `e407c1d`. Branch `coach-weeks` sits on top of it and is not live. Publishing waits for the owner's word.
+Live since 2026-12-27: `06b8759` (sync in the phone app, faster start), website 20:50, both phone apps 21:31 as version 1.0.3. Way back: `e407c1d`. Two versions wait on top of it, neither is live:
+
+| Branch | Commit | What | State |
+|---|---|---|---|
+| `coach-weeks` | `b000f98` | The coach says over weeks whether a drill helped, import of acubemy exports without raw data, Android released without waiting for a Mac | Reviewed, waits for the owner's word |
+| `coach-weeks-2` | the last one | Small faults of the weekly judgement, a scramble without the scramble worker, title and picture for shared links | Tested, review next |
 
 ## First next action
-The list is `docs/replace-acubemy.md`. Gaps 1 to 5 are live. On the branch: the coach says over weeks whether a drill helped (`src/coaching/weeks.ts`), and the acubemy import works without raw data. Next: the independent review of the branch, then the owner's word, then sessions (gap 6). Newer acubemy solves need a file only the owner can get: free by writing to acubemy, or with their Premium plan.
+The review of `coach-weeks-2`, then the owner's word, then sessions (gap 6 in `docs/replace-acubemy.md`). Newer acubemy solves need a file only the owner can get: free by writing to acubemy, or with their Premium plan.
 
 Phone app: `phone/`, built by GitHub on every push to `main` and then started in an emulator there (`.github/workflows/check-android.yml`). Restore from a backup is open: agree with the sync work before starting it.
 
