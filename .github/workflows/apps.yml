@@ -81,7 +81,7 @@ jobs:
   # GitHub is sometimes out of Macs. The Android file does not wait for one.
   release:
     needs: [android, ios]
-    if: always() && needs.android.result == 'success'
+    if: ${{ !cancelled() && needs.android.result == 'success' }}
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -93,4 +93,4 @@ jobs:
       - run: |
           gh release view app >/dev/null 2>&1 || gh release create app --title "Cube Coach for Android and iPhone" --notes "Always the newest build of the app. Install it from https://hamproductions.github.io/smartcube-coach/#/settings"
           gh release upload app cube-coach.* --clobber
-          gh release edit app --title "Cube Coach 1.0.$BUILD_NUMBER for Android and iPhone"
+          gh release edit app --title "Cube Coach 1.0.$BUILD_NUMBER for ${{ needs.ios.result == 'success' && 'Android and iPhone' || 'Android, the iPhone file is from an earlier build' }}"

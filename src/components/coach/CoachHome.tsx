@@ -169,7 +169,7 @@ export function CoachHome() {
             {weeks.map((entry) => (
               <li key={entry.kind} className={cx(tile, css({ p: '4', fontSize: 'md', lineHeight: '1.4', fontWeight: 'medium', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '3' }))}>
                 {entry.text}
-                {entry.other && <button type="button" className={secondaryButton} onClick={() => void openOtherExercise(entry.kind, entry.other!.trainer)}>Try {entry.other.name} instead</button>}
+                {entry.other && <button type="button" className={secondaryButton} onClick={() => void openOtherExercise(entry.kind, entry.other!.trainer)}>{entry.outcome === 'same' ? `Try ${entry.other.name} instead` : `Open ${entry.other.name}`}</button>}
               </li>
             ))}
           </ul>
