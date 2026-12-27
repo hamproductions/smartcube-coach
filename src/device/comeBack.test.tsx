@@ -26,6 +26,8 @@ class FakeCube {
   /** Set to make the next connection wait, like a sleeping cube the phone keeps calling. */
   hold?: Promise<void>
   stopped = 0
+  /** Turned right after the first report, before the app is ready for them. */
+  greet = ''
   readonly id = `cube-${Math.random()}`
   starts = 0
   private emit?: (event: CubeEvent) => void | Promise<void>
@@ -38,7 +40,7 @@ class FakeCube {
       this.emit = onEvent
       const handle: CubeInputHandle = {
         name: 'GANi4_0001', protocol: 'fake', mac: '', capabilities: { facelets: true }, provenance: 'cube', deviceId: this.id, resume: this.source,
-        requestState: async () => { await this.report() },
+        requestState: async () => { await this.report(); const { greet } = this; this.greet = ''; await this.turn(greet) },
         stop: async () => { this.stopped += 1; if (this.emit === onEvent) this.emit = undefined }
       }
       return handle
@@ -135,6 +137,17 @@ describe('a cube that comes back', () => {
     await waitFor(() => expect(link.status).toBe(SOLVE_LOST), { timeout: 8000 })
     expect(app.ensureSharedCapture().snapshot).toMatchObject({ status: 'scrambling', solveMoves: [] })
     expect(where()).toBe(patternToFacelets(cube.state))
+  })
+
+  it('starts the solve when its first turns arrive while the cube is still connecting', async () => {
+    const cube = await connected()
+    const turns = app.currentTargetScramble().split(' ')
+    await act(async () => { await cube.turn(turns.slice(0, -1).join(' ')); await cube.report() })
+    await settle()
+    await act(async () => { await cube.drop() })
+    cube.greet = `${turns.at(-1)} ${turns.at(-1)![0] === 'R' ? 'U' : 'R'}`
+    await back(cube)
+    await waitFor(() => expect(app.ensureSharedCapture().snapshot).toMatchObject({ status: 'solving', solveMoves: [turns.at(-1)![0] === 'R' ? 'U' : 'R'] }))
   })
 
   it('says so when it cannot know where the cube is', async () => {

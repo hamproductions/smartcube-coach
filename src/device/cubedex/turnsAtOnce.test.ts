@@ -39,4 +39,15 @@ describe('turns reach the app at once', () => {
     await capture.setScramble('F D')
     expect(capture.snapshot.scrambleMoves).toEqual(['F'])
   })
+
+  it('starts the solve when the last scramble turn and the first solve turns come in one packet', async () => {
+    const saved: CompletedCapture[] = []
+    const capture = new CaptureSession((done) => { saved.push(done) })
+    await capture.setScramble('R U')
+    await capture.handleMove('R', 0, 0)
+    await Promise.all(['U', 'F', "F'", "U'"].map((move, index) => capture.handleMove(move, index, 100 + index)))
+    expect(capture.snapshot).toMatchObject({ status: 'solving', scrambleMoves: ['R', 'U'], solveMoves: ['F', "F'", "U'"], startedAt: 101 })
+    await capture.handleMove("R'", 900, 900)
+    expect(saved[0]).toMatchObject({ moves: ['F', "F'", "U'", "R'"], startedAt: 101, endedAt: 900 })
+  })
 })

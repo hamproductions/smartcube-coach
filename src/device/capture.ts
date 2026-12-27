@@ -119,6 +119,7 @@ export class CaptureSession {
 
   private solveEvents: Array<{ move: string; timestamp: number }> = []
   private generation = 0
+  private judging?: Promise<void>
   /**
    * The cube states the scramble passes through, built once when the scramble is set. Every
    * turn is then judged with plain comparisons and no await, which is what keeps a scramble
@@ -175,7 +176,7 @@ export class CaptureSession {
     this.pendingMoves = []
     for (const entry of pending) {
       if (generation !== this.generation) return
-      await this.handleMove(entry.move, entry.cubeTimestamp, entry.hostTimestamp)
+      await this.take(entry.move, entry.cubeTimestamp, entry.hostTimestamp)
     }
   }
 
@@ -276,7 +277,20 @@ export class CaptureSession {
     }
   }
 
-  async handleMove(move: string, cubeTimestamp: number | null, hostTimestamp: number) {
+  /**
+   * Whether a turn belongs to the scramble or already to the solve is known only once the turn before
+   * it is judged. Several turns can come in one packet, so while scrambling they are taken in line.
+   */
+  handleMove(move: string, cubeTimestamp: number | null, hostTimestamp: number): Promise<void> {
+    const before = this.judging
+    const turn = before ? before.then(() => this.take(move, cubeTimestamp, hostTimestamp)) : this.take(move, cubeTimestamp, hostTimestamp)
+    if (!before && this.state.status !== 'scrambling') return turn
+    const judged: Promise<void> = turn.catch(() => undefined).finally(() => { if (this.judging === judged) this.judging = undefined })
+    this.judging = judged
+    return turn
+  }
+
+  private async take(move: string, cubeTimestamp: number | null, hostTimestamp: number) {
     const generation = this.generation
 
     if (this.state.status === 'scrambling') {

@@ -113,6 +113,7 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
 
   const connect = useCallback(async (source: CubeInputSource) => {
     setConnecting(true)
+    if (link.current?.handle) comingBack.contactLost = true
     try {
       sharedCoachSession()?.setProvenance(provenanceOfSource(source.id))
       return await link.current?.connect(source, setStatus)
