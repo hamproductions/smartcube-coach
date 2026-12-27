@@ -37,7 +37,7 @@ export function faceTurnsOnly(alg: string, startRotation = ''): FaceTurnFold {
   const rotations: string[] = []
 
   for (const token of alg.split(/\s+/).filter(Boolean)) {
-    const { rotation: implied, faceMoves } = decomposeAlgorithmMove(token)
+    const { rotation: implied, faceMoves } = decomposeAlgorithmMove(token.replace(/^([xyzMES])2'$/, '$12'))
     for (const faceMove of faceMoves) {
       moves.push(applyRotationToMove(faceMove, frame))
     }

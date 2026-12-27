@@ -7,7 +7,8 @@ const IMPORT_KEY = 'coach.history'
 const IMPORTED_KEY = 'coach.history.ids'
 const LOCAL_HISTORY_URL = '/api/history/acubemy'
 
-export type HistoryReceipt = { solves: number; skipped: number; importedAt: number }
+/** `added` are the ones that were not here before. */
+export type HistoryReceipt = { solves: number; skipped: number; importedAt: number; added?: number }
 
 export async function readHistoryReceipt() {
   return (await repositories.settings.get(IMPORT_KEY))?.value as HistoryReceipt | undefined
@@ -26,13 +27,15 @@ export async function importHistoryText(text: string): Promise<HistoryReceipt> {
     ...before.filter((id) => !kept.has(id)),
     ...[...kept.values()].filter((solve) => solve.source === 'acubemy' && solve.analysisVersion !== IMPORTED_ANALYSIS).map((solve) => solve.id)
   ])
+  // Turns worked out from the plain solution never replace the raw ones of an earlier file.
+  for (const id of history.rebuilt) if (kept.has(id)) settled.add(id)
   const merged = history.solves.filter((solve) => !settled.has(solve.id)).map((solve) => {
     const own = kept.get(solve.id)
     return own ? { ...solve, penalty: own.penalty, sessionId: own.sessionId, comment: own.comment } : solve
   })
   await putHistory(merged, history.stages.filter((stage) => !settled.has(stage.solveId)))
   await repositories.settings.put({ key: IMPORTED_KEY, value: [...new Set([...before, ...history.solves.map((solve) => solve.id)])] })
-  const receipt = { solves: history.solves.length, skipped: history.skipped, importedAt: Date.now() }
+  const receipt = { solves: history.solves.length, skipped: history.skipped, importedAt: Date.now(), added: merged.filter((solve) => !kept.has(solve.id)).length }
   await repositories.settings.put({ key: IMPORT_KEY, value: receipt })
   return receipt
 }

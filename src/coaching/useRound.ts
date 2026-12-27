@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { SolveRecord, StageRecord } from '../domain/models'
+import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { bestAverageOf } from '../domain/statistics'
 import { repositories } from '../storage/database'
 import { solveTrace, type Trace, type Verdict } from './feedback'
 import { ROUND_DRILL } from './run/savedRun'
 import { ROUND, baselineCosts, goodLevel, isOwn, judgeSolve, losses, readSitting, sayChange, sayLoss, shows, solveCosts, stagesBySolve, type Focus, type Loss, type SolveCosts } from './round'
+import { readWeeks, type Weeks } from './weeks'
 
 const LATELY = 15
 const MONTH_MS = 30 * 86_400_000
@@ -20,6 +21,8 @@ export type RoundView = {
   rule?: string
   /** Said once, on the fifth solve after a drill. */
   change?: { good: boolean; text: string }
+  /** What the drills for the last thing drilled did over the weeks, and whether this one needs another exercise. */
+  weeks?: Weeks[]
 } & (
   | { step: 'before' }
   | { step: 'solve'; clean: boolean; trace?: Trace }
@@ -76,6 +79,12 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
 
 export function useRound(solves: SolveRecord[], stages: StageRecord[]) {
   const [drill, setDrill] = useState<Focus>()
+  const [attempts, setAttempts] = useState<TrainerAttempt[]>([])
+  useEffect(() => { void repositories.attempts.all().then(setAttempts).catch(() => undefined) }, [])
   useEffect(() => { void repositories.settings.get(ROUND_DRILL).then((stored) => setDrill(stored?.value as Focus | undefined)).catch(() => undefined) }, [])
-  return useMemo(() => (solves.length ? readRound(solves, stages, drill, Date.now()) : undefined), [solves, stages, drill])
+  const weeks = useMemo(() => readWeeks(solves, stages, attempts), [solves, stages, attempts])
+  return useMemo(() => {
+    const view = solves.length ? readRound(solves, stages, drill, Date.now()) : undefined
+    return view && { ...view, weeks }
+  }, [solves, stages, drill, weeks])
 }

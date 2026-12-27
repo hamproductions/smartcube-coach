@@ -1,6 +1,6 @@
 import type { SolveRecord, StageRecord } from '../domain/models'
 import { caseLabel, sentence } from './caseNames'
-import { crossAlignment, readSolve, stopsIn } from './reading'
+import { crossAlignment, order, readSolve, stopsIn } from './reading'
 import type { Rung, SkillId } from './skills'
 
 export type Verdict = { clean: boolean; stops: number; headline: string; cue: string }
@@ -81,10 +81,11 @@ export type Trace = { at: number[]; joins: Milestone[] }
 export function solveTrace(solve: Pick<SolveRecord, 'moveOffsetsMs' | 'moves'>, stages: StageRecord[]): Trace | undefined {
   if (!solve.moveOffsetsMs?.length) return undefined
   const aligned = crossAlignment(solve, stages.find((stage) => stage.name === 'F2L 1'))
-  const f2l = stages.filter((stage) => stage.moveCount > 0 && (stage.name === 'Cross' || stage.name.startsWith('F2L')))
-  const joins = f2l.map((stage): Milestone => ({ name: stage.name === 'Cross' ? 'cross' : 'pair', index: stage.endEvent + 1 + (stage.name === 'Cross' ? aligned : 0) })).sort((left, right) => left.index - right.index)
-  let pair = 0
-  return { at: solve.moveOffsetsMs, joins: joins.map((join) => (join.name === 'pair' ? { ...join, pair: pair += 1 } : join)) }
+  const cross = stages.find((stage) => stage.name === 'Cross' && stage.moveCount > 0)
+  // A pair that came free with the one before it has no turns and no mark, but it still counts.
+  const pairs = stages.filter((stage) => stage.name.startsWith('F2L')).sort(order).map((stage, index) => ({ stage, pair: index + 1 })).filter(({ stage }) => stage.moveCount > 0)
+  const joins: Milestone[] = [...(cross ? [{ name: 'cross' as const, index: cross.endEvent + 1 + aligned }] : []), ...pairs.map(({ stage, pair }) => ({ name: 'pair' as const, index: stage.endEvent + 1, pair }))]
+  return { at: solve.moveOffsetsMs, joins: joins.sort((left, right) => left.index - right.index) }
 }
 
 const pairCue = (pair: number | undefined) => {

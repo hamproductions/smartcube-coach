@@ -23,6 +23,15 @@ describe('faceTurnsOnly', () => {
     }
   })
 
+  it('reads a half turn written backwards, and holds the cube right afterwards', () => {
+    for (const token of ["x2'", "y2'", "z2'", "M2'"]) {
+      const alg = `y ${token} R U F'`
+      const { moves, rotations } = faceTurnsOnly(alg)
+      expect(moves.every(isFaceTurn)).toBe(true)
+      expect(solved.applyAlg([...moves, ...rotations].join(' ')).isIdentical(solved.applyAlg(alg))).toBe(true)
+    }
+  })
+
   it('folds rotations away so the remaining moves plus those rotations reproduce the original', () => {
     const alg = "F' L' U' L U F R U R' U' R U R' y' L2 D' R F' D2"
     const { moves, rotations } = faceTurnsOnly(alg)

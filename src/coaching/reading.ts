@@ -17,7 +17,7 @@ export type SolveReading = {
   pll?: StageReading
 }
 
-const order = (left: StageRecord, right: StageRecord) => left.startEvent - right.startEvent || left.name.localeCompare(right.name)
+export const order = (left: StageRecord, right: StageRecord) => left.startEvent - right.startEvent || left.name.localeCompare(right.name)
 
 /**
  * Turning the finished cross into line comes before the pause, so those turns belong to the cross and

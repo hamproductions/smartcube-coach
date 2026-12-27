@@ -49,6 +49,17 @@ describe('what the coach keeps', () => {
     expect((await repositories.solves.get('acubemy-1'))?.penalty).toBe('dnf')
   })
 
+  it('reads an export without raw data, and never puts it over raw turns', async () => {
+    const plain = (id: number) => ({ ...row(id), raw_solution: undefined, raw_timestamps: undefined, solution: "x2 U2 y r M2'", move_times: [0, 400, 500, 900, 1400], total_time: 1400 })
+    expect(await importHistoryText(file)).toMatchObject({ solves: 2, added: 2 })
+    expect(await importHistoryText(JSON.stringify([row(1), plain(2), plain(3)]))).toMatchObject({ solves: 3, added: 1 })
+    expect((await repositories.solves.get('acubemy-2'))?.moves).toEqual(["U'", "R'"])
+    const rebuilt = (await repositories.solves.get('acubemy-3'))!
+    expect(rebuilt.moves).toHaveLength(7)
+    expect(rebuilt.moves.slice(0, 2)).toEqual(['D', 'D'])
+    expect(rebuilt.moveOffsetsMs).toEqual([265, 400, 900, 1265, 1265, 1400, 1400])
+  })
+
   it('does not bring back an imported solve that was deleted', async () => {
     await importHistoryText(file)
     await repositories.solves.remove('acubemy-1')

@@ -1,4 +1,5 @@
 import { css, cx } from 'styled-system/css'
+import { navigate } from '../../app/route'
 import { composeSpot, type CoachData } from '../../coaching/compose'
 import { drillFor, ROUND } from '../../coaching/round'
 import { startRun } from '../../coaching/run/savedRun'
@@ -10,6 +11,8 @@ import { bandPrimary } from '../ui/Page'
 
 async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
   if (!view.loss) return
+  const other = view.weeks?.find((entry) => entry.kind === view.loss?.kind)?.other
+  if (other) return navigate({ section: 'train', detail: other })
   const attempts = await repositories.attempts.all()
   const reason = { kind: view.loss.kind, shown: view.loss.shown, of: view.marks.length }
   await startRun({ ...composeSpot({ ...data, attempts }, drillFor(view.loss)), reason })
@@ -29,6 +32,7 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
         </span>
         {view.step !== 'before' && <Marks marks={view.marks} />}
       </div>
+      {view.step === 'before' && view.weeks?.[0] && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{view.weeks[0].text}</p>}
       {view.change && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{view.change.text}</p>}
       <div aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
         <h2 className={css({ fontSize: { base: '22px', md: '30px' }, lineHeight: '1.05', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })}>{view.headline}</h2>

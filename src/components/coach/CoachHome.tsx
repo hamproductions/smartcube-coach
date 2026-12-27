@@ -10,6 +10,7 @@ import { skillProgress } from '../../coaching/skills'
 import { caseBoard, casesWaiting, openingLine, practiceWeek } from '../../coaching/today'
 import { caseLabel, sentence } from '../../coaching/caseNames'
 import { useCoachData } from '../../coaching/useCoachData'
+import { readWeeks } from '../../coaching/weeks'
 import { caseHref, navigate, routeHref } from '../../app/route'
 import { subscribeResolvedMoves } from '../../device/CubeConnection'
 import type { AlgorithmRecord } from '../../domain/models'
@@ -60,6 +61,7 @@ export function CoachHome() {
   const full = useMemo(() => data && composeSession(data, 'full'), [data])
   const board = useMemo(() => (data ? caseBoard(data) : []), [data])
   const waiting = useMemo(() => (data ? casesWaiting(data).slice(0, WAITING_SHOWN) : []), [data])
+  const weeks = useMemo(() => (data ? readWeeks(data.solves, data.stages, data.attempts) : []), [data])
   const road = useMemo(() => data && readRoad(data.solves), [data])
   const demo = useMemo(() => data && short && pickDemo(data, short.focus), [data, short])
   const records = useMemo(() => caseRecords([
@@ -157,6 +159,14 @@ export function CoachHome() {
           <Ladder title="Cross in one go" progress={skillProgress('cross', data.attempts)} />
         </div>
       </Section>
+
+      {weeks.length > 0 && (
+        <Section id="coach-weeks" title="What your drills did" description="Your solves since you drill it, next to the ones before.">
+          <ul className={cx(tray, css({ gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } }))}>
+            {weeks.map((entry) => <li key={entry.kind} className={cx(tile, css({ p: '4', fontSize: 'md', lineHeight: '1.4', fontWeight: 'medium' }))}>{entry.text}</li>)}
+          </ul>
+        </Section>
+      )}
 
       {board.length > 0 && (
         <Section id="coach-cases" title="Cases you are fixing" description="A case closes after it holds together on three different days.">

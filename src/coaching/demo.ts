@@ -38,8 +38,9 @@ function flowDemo(solve: SolveRecord, stages: StageRecord[]): Demo | undefined {
   const reading = readSolve(solve, stages)
   const whole = solveTrace(solve, stages)
   const pair = reading?.pairStops[0]
-  const join = pair === undefined ? undefined : whole?.joins[pair - 1]
-  const next = pair === undefined ? undefined : whole?.joins[pair]
+  const at = whole?.joins.findIndex((entry) => entry.pair === pair) ?? -1
+  const next = pair === undefined ? undefined : whole?.joins[at]
+  const join = whole?.joins[at - 1]
   if (!whole || !join || !next || pair === undefined) return undefined
   const from = Math.max(0, join.index - LEAD_IN - 1)
   const to = Math.min(next.index - 1, whole.at.length - 1)

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { composeSpot } from './compose'
+import { pickDemo } from './demo'
 import { drillFor, goodLevel, judgeSolve, losses, readSitting, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
 import { readRound } from './useRound'
 
@@ -80,6 +81,20 @@ describe('what cost most in five solves', () => {
       for (const [index, caseId] of block.caseIds.entries()) attempts.push({ id: `${round}-${index}`, sessionId: 'coach-x', caseId, clean: true, stops: 0, outcome: 'success', recordedAt: Date.now() - 100_000 + round * 1000 + index } as unknown as TrainerAttempt)
     }
     expect(new Set(drilled).size).toBeGreaterThan(1)
+  })
+})
+
+describe('the example from the own solves', () => {
+  it('stops before the right pair when an earlier one came free', () => {
+    const own = solve(0, { 2: 1400 })
+    stages = stages.map((stage) => (stage.name === 'F2L 1' ? { ...stage, moveCount: 0, endEvent: stage.startEvent } : stage.name === 'Cross' ? { ...stage, endEvent: 11 } : stage))
+    const demo = pickDemo({ solves, stages }, 'flow')!
+    expect(demo.caption).toBe('You stop here, before the second pair.')
+    expect(own.moveOffsetsMs![demo.from + demo.stopAfter] - own.moveOffsetsMs![demo.from + demo.stopAfter - 1]).toBe(1400)
+    solves = []; stages = []
+    solve(1, { 3: 1400 })
+    const third = pickDemo({ solves, stages }, 'flow')!
+    expect(third.trace.joins.map((join) => join.pair)).toEqual([2])
   })
 })
 
