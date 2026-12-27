@@ -3,7 +3,8 @@ import { repositories } from './database'
 
 const ATTEMPTS_KEY = 'practice.crossF2l.attempts'
 const GOAL_KEY = 'practice.crossF2l.goal'
-const KEEP = 300
+/** What one device drops here disappears on every device, so the limit lies far above what is ever shown. */
+const KEEP = 3_000
 
 export type StoredGoal = { pairs: number; face: Face | 'any' }
 
