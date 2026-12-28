@@ -26,7 +26,7 @@ const HALVES_APART = 0.05
 
 export type Habit = Exclude<LossKind, 'case' | 'long'>
 const HABITS: Record<Habit, { does: string; other: { trainer: string; name: string } }> = {
-  cross: { does: 'stop in the cross', other: { trainer: 'cross-plan', name: 'Plan the cross' } },
+  cross: { does: 'stop in the cross', other: { trainer: 'cross-plan', name: 'Cross in one go' } },
   first: { does: 'stop after the cross', other: { trainer: 'cross-goal', name: 'Cross to pairs' } },
   pairs: { does: 'wait between pairs', other: { trainer: 'pacer', name: 'Turn pacer' } },
   inside: { does: 'stop inside a pair', other: { trainer: 'f2l-cube', name: 'F2L cases' } },

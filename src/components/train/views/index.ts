@@ -14,7 +14,7 @@ import { TimeAttackTrainer } from './TimeAttack'
 
 export const TRAINER_VIEWS: Record<string, ComponentType> = {
   'cross-goal': CrossGoalTrainer,
-  'cross-plan': CrossPlanTrainer,
+  'cross-write': CrossPlanTrainer,
   'free-pair': FreePairTrainer,
   'case-list': CaseListTrainer,
   'time-attack': TimeAttackTrainer,

@@ -127,7 +127,8 @@ The address `#/train/more` holds the other trainers.
 |---|---|---|
 | Your plan | `plan` | With the cube |
 | Cross to pairs | `cross-goal` | With the cube |
-| Plan the cross | `cross-plan` | With the cube |
+| Cross in one go | `cross-plan` | Train itself, behind the line |
+| Write down a cross | `cross-write` | Looking and memory |
 | Free pair | `free-pair` | With the cube |
 | Target times | `time-attack` | With the cube |
 | Turn pacer | `pacer` | With the cube |
@@ -174,9 +175,18 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 - Verdict: time, turns, and the shortest cross from that scramble for comparison.
 - Next: the next scramble appears immediately.
 
-### Plan the cross (`cross-plan`)
-- With a smart cube: the scrambled cube is on the screen. Inspection is yours: look, plan, then turn the whole cross on the cube without stopping. The clock starts on the first turn and stops when the cross is solved. Verdict: your cross turns against the shortest, the pause count while turning (a planned cross has none), inspection time used, and the shortest cross played on the cube.
-- Without a cube: the scrambled cube on screen; type the plan or tap it on the move pad. Verdict: solved or not, your move count against the optimal, the optimal cross played.
+### Cross in one go (`cross-plan`, on Train under "Cross")
+- Prompt: a mixed cube on the screen whose cross takes a known number of turns. With a gyroscope it follows the hands, without one it is dragged to see its back.
+- Answer: plan the whole cross, then turn it. The first turn starts the clock and covers the cube, only the centres stay. How the cube is held does not matter.
+- Done: the next cross is there at once. The time stays, green when there was no stop of half a second, with one line under it.
+- The plan ran out: after 2.5 s without a turn the cube shows its bottom edges and the line says how many are in. It can be finished without counting. A single turn is taken back instead.
+- Any side four times: next. Four times back: the same cross again. A tap on the cube starts it over with the shortest way beside it, and then nothing counts.
+- How long: starts at four turns, one more after three in one go in a row, one less after two that ran out of plan. Or a number picked behind the line.
+- Behind the line: Cases or Cross, turns, results with the filters of the other lists, how it is used with the cube. Train opens with whichever was practised last.
+- The coach's own repetitions of a cross without a stop are covered in the same way.
+
+### Write down a cross (`cross-write`)
+- The scrambled cube on screen; type the plan or tap it on the move pad. Verdict: solved or not, your move count against the optimal, the optimal cross played.
 
 ### Free pair (`free-pair`)
 - Setup: normal or 2gen.

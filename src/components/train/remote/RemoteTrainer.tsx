@@ -3,34 +3,32 @@ import { css, cx } from 'styled-system/css'
 import { useStepAside } from '../../../app/stepAside'
 import { caseRecords } from '../../../coaching/run/caseRecords'
 import { clearPlanHandoff, readPlanHandoff } from '../../../coaching/handoff'
-import { suspendSolveCapture } from '../../../device/CubeConnection'
 import { useTurning } from '../../../device/cubeRemote'
 import { useCubeInUse } from '../../../device/restingCube'
 import { artStyleFor } from '../../../domain/caseArt'
 import { reportedSides } from '../../../domain/cubeHold'
 import { heldSetup } from '../../../domain/heldSetup'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
-import { setCriticalActivity } from '../../../pwa/register'
 import { CubeAway, useConnectAction } from '../../shell/CubeStatus'
 import { Cube3D, type Lean } from '../../solve/Cube3D'
 import { CasePicture } from '../../ui/CaseTag'
 import { BluetoothIcon, Icon, IC } from '../../ui/Icon'
-import { Moves } from '../../ui/Moves'
 import { useYours } from './useYours'
 import { useSwipe } from '../../ui/useSwipe'
-import { seconds, useCaseLibrary, useHoldRotation, useKeys, useNow, usePuzzle, useRemembered } from '../cases/hooks'
+import { seconds, useCaseLibrary, useHoldRotation, useKeys, usePuzzle, useRemembered } from '../cases/hooks'
 import type { CaseSet } from '../cases/catalogue'
 import { RecognizeSession } from '../cases/RecognizeSession'
 import { CaseSheet } from './CaseSheet'
 import { CHOICE_KEY, FIRST_CHOICE, WAYS, chosenCases, wayOf, type Choice, type Way } from './choice'
 import { connect as connectKey, main } from './look'
-import { savedResults, savedRuns, withFresh, type RemoteResult } from './savedResults'
+import { Algorithm, Clock, Line, page, small, step, usePractising } from './parts'
+import { savedResults, savedRuns, withFresh } from './savedResults'
 import { TrainShelf } from './TrainShelf'
 import { useLean } from './useLean'
+import { usePractised } from './usePractised'
 import { useRemoteCases, type RunInHand } from './useRemoteCases'
 
 const NONE: AlgorithmRecord[] = []
-const page = css({ flex: '1', minH: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', bg: 'body', color: 'onBody' })
 
 /** A case on the screen, and the cube in the hands to turn it with. Nothing asks what state that cube is in. */
 export function RemoteTrainer({ wanted, isForYours = false }: { wanted?: CaseSet; isForYours?: boolean } = {}) {
@@ -48,14 +46,8 @@ export function RemoteTrainer({ wanted, isForYours = false }: { wanted?: CaseSet
   const [hasChosen, setHasChosen] = useState(false)
   const [onlyYours, setOnlyYours] = useState<string[]>([])
 
-  useEffect(() => {
-    void suspendSolveCapture(true)
-    setCriticalActivity(true)
-    return () => {
-      void suspendSolveCapture(false)
-      setCriticalActivity(false)
-    }
-  }, [])
+  usePractised('cases')
+  usePractising()
 
   useEffect(() => {
     if (ready && wanted) remember((current) => current.set === wanted ? {} : { set: wanted, subset: 'All', learning: 'All' })
@@ -200,18 +192,13 @@ export function RemoteTrainer({ wanted, isForYours = false }: { wanted?: CaseSet
             </div>
           </>
         )}
-        <button ref={opener} type="button" aria-haspopup="dialog" disabled={!library.loaded} onClick={() => setIsOpen(true)} className={css({ flexShrink: '0', mt: '3', minH: '44px', px: '4', display: 'inline-flex', alignItems: 'center', gap: '2', borderRadius: 'control', color: 'onBodyDim', fontSize: 'sm', fontWeight: 'medium', whiteSpace: 'pre', fontVariantNumeric: 'tabular-nums', cursor: 'pointer', _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })}>
-          {isSettled ? line : 'Loading'}<Icon d="M6 15l6-6 6 6" size={16} strokeWidth={2.4} />
-        </button>
+        <Line ref={opener} disabled={!library.loaded} onClick={() => setIsOpen(true)}>{isSettled ? line : 'Loading'}</Line>
       </div>
       {isOpen && <TrainShelf set={isYours ? pool[0]?.set as CaseSet ?? choice.set : choice.set} isYours={isYours} canBeNamed={canBeNamed} way={way} count={count} results={everything} runs={runs} onWay={(next) => { setGivenWay(undefined); remember({ way: next }); setIsOpen(false) }} onCases={() => { setIsOpen(false); setPicking(true) }} onPractise={practise} onRemove={remove} onClose={() => setIsOpen(false)} />}
       {picking && <CaseSheet choice={shownChoice} yours={isYours ? yours : undefined} canBeYours={Boolean(yours?.records.length)} onPick={(ids) => isYours ? setOnlyYours(ids) : change({ picked: { ...choice.picked, [choice.set]: ids } })} chosen={chosen} building={library.building === choice.set} onChange={change} onClose={() => setPicking(false)} opener={opener} />}
     </div>
   )
 }
-
-const small = css({ fontSize: 'sm', lineHeight: '1.4', color: 'onBodyDim', fontVariantNumeric: 'tabular-nums' })
-const step = css({ w: '12', h: '12', display: 'grid', placeItems: 'center', borderRadius: 'control', color: 'onBodyDim', cursor: 'pointer', _hover: { color: 'onBody' }, _disabled: { opacity: '0.35', cursor: 'not-allowed' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })
 
 /** Practising changes what is learned, and with it what a filter finds. The cases in hand stay until something else is chosen. */
 function useSteadyPool(found: AlgorithmRecord[], algorithms: AlgorithmRecord[], choice: string) {
@@ -239,17 +226,6 @@ function CaseCube({ record, turned, rotation, lean }: { record: AlgorithmRecord;
   return <Cube3D setupAlg={setupAlg} lean={lean} mask={{ style, top: reportedSides(rotation).U }} from={record.orientations[0]?.endsWith('L') && record.set === 'F2L' ? 'left' : 'right'} />
 }
 
-function Clock({ startedAt, endedAt, last, byHand, canStart, onPress }: { startedAt?: number; endedAt?: number; last?: RemoteResult; byHand: boolean; canStart: boolean; onPress: () => void }) {
-  const running = startedAt !== undefined && endedAt === undefined
-  const now = useNow(running)
-  const rested = endedAt !== undefined && startedAt !== undefined ? seconds(endedAt - startedAt) : last ? (last.success ? seconds(last.turnMs) : 'Missed') : '0.00'
-  const text = running ? seconds(Math.max(0, now - startedAt)) : rested
-  const isGood = !running && (endedAt !== undefined || last?.success)
-  const look = cx(css({ fontSize: { base: '72px', md: '104px' }, lineHeight: '0.95', fontWeight: 'heavy', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' }), isGood ? css({ color: 'go' }) : !running && last ? css({ color: 'stop' }) : '')
-  if (byHand) return <button type="button" disabled={!canStart} aria-label={running ? 'Stop the clock' : 'Start the clock'} onClick={onPress} className={cx(look, css({ cursor: 'pointer', px: '6', borderRadius: 'control', _focusVisible: { outline: '3px solid', outlineColor: 'onBody' } }))}>{text}</button>
-  return <p aria-label="Timer" className={look}>{text}</p>
-}
-
 /** What a run was made of, the longest first. */
 function RunOver({ run }: { run: RunInHand }) {
   const slowest = [...run.results].sort((a, b) => Number(a.success) - Number(b.success) || b.turnMs + (b.lookMs ?? 0) - a.turnMs - (a.lookMs ?? 0))
@@ -263,13 +239,4 @@ function RunOver({ run }: { run: RunInHand }) {
       ))}
     </ol>
   )
-}
-
-/** Further away than this, starting the case again is quicker than going back. */
-const LONGEST_WAY_BACK = 5
-
-function Algorithm({ steps, done, back }: { steps: string[]; done: number; back: string[] }) {
-  if (back.length > LONGEST_WAY_BACK) return <p role="status" className={css({ fontSize: 'md', fontWeight: 'semibold' })}>Off the algorithm. Start again.</p>
-  if (back.length > 0) return <p role="status" className={css({ fontSize: '22px', fontWeight: 'bold', wordSpacing: '0.15em' })}><span className={css({ fontSize: 'sm', fontWeight: 'medium', color: 'onBodyDim', mr: '2', wordSpacing: 'normal' })}>Back with</span>{back.join(' ')}</p>
-  return <Moves label="Algorithm" moves={steps} done={done} size={{ base: '20px', md: '30px' }} />
 }

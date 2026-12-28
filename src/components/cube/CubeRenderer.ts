@@ -17,8 +17,8 @@ export const DEFAULT_CUBE_COLOURS: CubeColours = {
 type Axis = 'x' | 'y' | 'z'
 type Turn = { axis: Axis; layers: number[]; quarter: number }
 type QueuedTurn = Turn & { batch: number }
-/** Leaves only the stickers a case is told apart by: the others turn grey. `top` is the side of the finished cube that is on top. */
-export type StickerMask = { style: ArtStyle; top: keyof CubeColours }
+/** Leaves only the stickers a case is told apart by: the others turn grey. `covered` leaves the centres, `cross` the edges at the bottom as well. `top` is the side of the finished cube that is on top. */
+export type StickerMask = { style: ArtStyle | 'covered' | 'cross'; top: keyof CubeColours }
 type Cubie = { mesh: THREE.Group; home: THREE.Vector3; stickers: Array<{ mesh: THREE.Mesh; face: keyof CubeColours }> }
 type Animation = { turn: QueuedTurn; pivot: THREE.Group; cubies: Cubie[]; start: number; duration: number }
 
@@ -96,6 +96,7 @@ const GREY = 0x4b505a
 function isGrey(home: THREE.Vector3, face: keyof CubeColours, { style, top }: StickerMask) {
   const [axis, side] = PIECE_AXES[top]
   const sides = Math.abs(home.x) + Math.abs(home.y) + Math.abs(home.z)
+  if (style === 'covered' || style === 'cross') return sides !== 1 && (style === 'covered' || sides === 3 || home[axis] !== -side)
   if (home[axis] !== side || sides === 1 || style === 'full' || style.startsWith('last-six')) return false
   const isCorner = sides === 3
   if (style === 'pair') return true

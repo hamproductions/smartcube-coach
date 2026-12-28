@@ -6,6 +6,7 @@ import { WAYS, type Way } from './choice'
 import { pill, plain } from './look'
 import { Results } from './Results'
 import type { CaseRun, RemoteResult } from './savedResults'
+import { WhatToPractise } from './WhatToPractise'
 
 /** Everything about practising that is not the case in hand. It waits behind the line under the clock. */
 export function TrainShelf({ set, isYours, canBeNamed, way, count, results, runs, onWay, onCases, onPractise, onRemove, onClose }: {
@@ -25,6 +26,7 @@ export function TrainShelf({ set, isYours, canBeNamed, way, count, results, runs
   return (
     <Sheet label="Practice" isBlack onClose={onClose}>
       <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
+        <div className={css({ mb: '2' })}><WhatToPractise now="cases" onStay={onClose} /></div>
         <div role="group" aria-label="Way to practise" className={css({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2' })}>
           {WAYS.filter((entry) => entry.way !== 'name' || canBeNamed).map((entry) => <button key={entry.way} type="button" aria-pressed={way === entry.way} className={pill} onClick={() => onWay(entry.way)}>{entry.label}</button>)}
         </div>

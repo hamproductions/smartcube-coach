@@ -3,6 +3,8 @@
 Live since 2026-12-28, 13:22: `4cca394`, version 1.0.9 (quiet Solve and Train, four turns of D, inspection, filters, the cube that rests by itself). Website, Android, iPhone and the owner's iPad have the same version. Way back: `d92bb7e`. The version is the run number of `apps.yml`; builds made by hand for the iPad count too, so check the number before a release.
 
 ## First next action
+The cross round, on `coach-next-2`: `docs/research/cross-2026-12-28.md` has the numbers, `#/train/cross-plan` the drill. After it come the pairs (stops inside a pair and turns too many), one part at a time, each its own commit, one independent reader, onto the iPad as build 11. The next public build has to be higher than the last one on the iPad.
+
 Branch `coach-next-2` holds the next round: one look for every page, pairs of a white cross read the right way up (analysis 8), and Train that opens with the solver's own dearest cases. What went where and what was measured: `docs/research/quiet-pages-2026-12-28.md`. It is on the owner's iPad as 1.0.10, build 10, since 28 December, 14:08, not opened there yet; public only after the owner's word, as 1.0.11 or higher (dispatch `apps.yml` and cancel it at once to skip a number).
 
 After a day of use read the connection log from the iPad (`smartcube-coach:connection-log`, or Settings, Diagnostics): `dropped` entries are faults, and `rested` entries followed at once by `connected` ones mean that the cube does not go to sleep. By 13:39 on 28 December the owner had not solved with 1.0.9 yet.

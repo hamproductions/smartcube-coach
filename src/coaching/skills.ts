@@ -10,7 +10,7 @@ export const RUNG_OF = 10
 export const RUNGS: Record<SkillId, Rung[]> = {
   cross: [
     { id: 'coach:cross-1', skill: 'cross', pairs: 0, maxStops: 1, title: 'Cross with one stop at most', rule: 'Plan the cross until you can say every turn. Then go.', how: ['Find the four white edges before anything else.', 'Put two of them in with one move if you can.', 'Say the turns in order. If you get stuck at turn three, keep looking instead of starting.'] },
-    { id: 'coach:cross-2', skill: 'cross', pairs: 0, maxStops: 0, title: 'Cross in one go', rule: 'Say the whole cross in your head, look away, turn it without a stop.', how: ['Plan it to the last edge.', 'Close your eyes or look away, then turn it.', 'If you had to open them, the plan was not finished.'] },
+    { id: 'coach:cross-2', skill: 'cross', pairs: 0, maxStops: 0, title: 'Cross in one go', rule: 'Say the whole cross in your head, then turn it without a stop. Your first turn covers the cube.', how: ['Plan it to the last edge.', 'The cube is covered from your first turn on.', 'When it shows itself again, the plan was not finished.'] },
     { id: 'coach:cross-3', skill: 'cross', pairs: 0, maxStops: 0, maxExtraTurns: 1, title: 'Short cross in one go', rule: 'No stop, and at most one turn more than the shortest cross.', how: ['Look for two edges that move together.', 'Try solving them out of place first and fixing the bottom layer last.', 'When yours was longer, watch the short one play.'] }
   ],
   flow: [

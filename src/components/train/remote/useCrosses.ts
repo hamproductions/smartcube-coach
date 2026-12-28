@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import type { KPuzzle } from 'cubing/kpuzzle'
+import { CROSS_TURNS, crossAttempt, crossOf, nextNeed, type CrossResult, type CrossStart } from '../../../coaching/crossDrill'
+import { subscribeResolvedMoves } from '../../../device/CubeConnection'
+import { createId } from '../../../domain/ids'
+import type { TrainerAttempt } from '../../../domain/models'
+import { solverMove } from '../cases/caseState'
+import { CrossRun, OUT_OF_PLAN_MS, type CrossEnd } from './crossRun'
+import type { Pose } from './pose'
+
+type Options = {
+  puzzle: KPuzzle | undefined
+  rotation: string
+  pose: RefObject<Pose>
+  /** Every cross done so far, oldest first. `undefined` until it is read. */
+  history: CrossResult[] | undefined
+  /** How many turns a cross takes. Without it that follows from how the last ones went. */
+  turns?: number
+  /** False while a sheet is open over the cross. */
+  active: boolean
+  onShown: () => void
+  onRecord: (attempt: TrainerAttempt) => Promise<void>
+}
+
+/** One cross after another on the screen's cube, moved by the turns of the real one. */
+export function useCrosses(options: Options) {
+  const latest = useRef(options)
+  latest.current = options
+  const run = useRef<CrossRun>(undefined)
+  const ready = useRef(new Map<number, Promise<CrossStart>>())
+  const request = useRef(0)
+  const still = useRef<number>(undefined)
+  const [fresh, setFresh] = useState<CrossResult[]>([])
+  const done = useRef<CrossResult[]>([])
+  const [error, setError] = useState('')
+  const [, setVersion] = useState(0)
+  const refresh = useCallback(() => setVersion((version) => version + 1), [])
+
+  const needed = useCallback(() => latest.current.turns ?? nextNeed([...latest.current.history ?? [], ...done.current.filter((entry) => !latest.current.history?.some(({ id }) => id === entry.id))]), [])
+
+  const prepared = useCallback((need: number) => {
+    const known = ready.current.get(need) ?? crossOf(need)
+    ready.current.set(need, known)
+    known.catch(() => ready.current.delete(need))
+    return known
+  }, [])
+
+  const show = useCallback((start: CrossStart) => {
+    run.current?.show(start, performance.now())
+    latest.current.onShown()
+    refresh()
+  }, [refresh])
+
+  const takeNext = useCallback(async () => {
+    const mine = ++request.current
+    const need = needed()
+    try {
+      const start = await prepared(need)
+      if (mine !== request.current) return
+      ready.current.delete(need)
+      show(start)
+      for (const near of [need, need + 1, need - 1]) if (CROSS_TURNS.some((turns) => turns === near)) await prepared(near)
+    } catch {
+      if (mine === request.current) setError('No cross could be made. Reload the page.')
+    }
+  }, [needed, prepared, show])
+
+  const record = useCallback((end: CrossEnd | undefined) => {
+    if (!end) return
+    const id = createId()
+    const result = { ...end.result, id, at: Date.now() }
+    done.current = [...done.current, result]
+    setFresh(done.current)
+    latest.current.onRecord(crossAttempt(id, end.start, end.result, end.moves, end.shownAt)).catch(() => setError('This cross could not be saved. Local storage is unavailable.'))
+  }, [])
+
+  const leave = useCallback((to: 'next' | 'again') => {
+    const start = run.current?.start
+    if (to === 'again' && start) show(start)
+    else void takeNext()
+  }, [show, takeNext])
+
+  useEffect(() => {
+    const stop = subscribeResolvedMoves((resolved) => {
+      const { current } = run
+      if (!current || !latest.current.active) return
+      const at = performance.now()
+      for (const { move } of resolved.rawMoves) {
+        const { to, end } = current.turn(solverMove(move, latest.current.rotation), at)
+        record(end)
+        if (to) leave(to)
+      }
+      window.clearTimeout(still.current)
+      still.current = window.setTimeout(() => {
+        record(current.stoodStill(performance.now()))
+        refresh()
+      }, OUT_OF_PLAN_MS)
+      refresh()
+    })
+    return () => { stop(); window.clearTimeout(still.current) }
+  }, [leave, record, refresh])
+
+  const { puzzle, history, turns, active } = options
+  const isReady = Boolean(puzzle && history)
+  useEffect(() => {
+    if (!isReady || !puzzle) return
+    run.current ??= new CrossRun(puzzle, () => latest.current.pose.current)
+    if (run.current.start?.need !== needed()) void takeNext()
+  }, [isReady, puzzle, turns, needed, takeNext])
+
+  /** What was turned before a sheet was opened over the cross is forgotten. */
+  useEffect(() => {
+    window.clearTimeout(still.current)
+    const start = run.current?.start
+    if (active && start) show(start)
+  }, [active, show])
+
+  const answer = useCallback(() => {
+    run.current?.answer(performance.now())
+    latest.current.onShown()
+    refresh()
+  }, [refresh])
+
+  const go = useCallback((to: 'next' | 'again') => {
+    record(run.current?.giveUp())
+    leave(to)
+  }, [leave, record])
+
+  const forget = useCallback((id: string) => {
+    done.current = done.current.filter((entry) => entry.id !== id)
+    setFresh(done.current)
+  }, [])
+
+  const { current } = run
+  return { remote: current?.remote, start: current?.start, phase: current?.phase ?? 'look', isAnswered: current?.isAnswered ?? false, startedAt: current?.startedAt, need: isReady ? needed() : undefined, fresh, error, answer, go, forget }
+}

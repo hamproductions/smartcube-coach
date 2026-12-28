@@ -12,7 +12,7 @@ const WHOLE_CROSS = Object.fromEntries((['F', 'R', 'B', 'L'] as const).flatMap((
 export function CrossSheet() {
   const scheme = useColourScheme()
   return (
-    <SheetFrame sheet={sheetInfo('cross')} actions={<DrillButton trainer="cross-plan">Open plan the cross</DrillButton>}>
+    <SheetFrame sheet={sheetInfo('cross')} actions={<DrillButton trainer="cross-plan">Open the cross drill</DrillButton>}>
       <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6' })}>
         <div className={css({ w: '200px', flexShrink: '0' })}><EdgeMap stickers={WHOLE_CROSS} scheme={scheme} label={`The finished cross: ${scheme.F} in front, ${scheme.R} on the right, ${scheme.B} behind, ${scheme.L} on the left`} /></div>
         <div className={css({ display: 'grid', gap: '3', flex: '1 1 280px', maxW: '62ch' })}>

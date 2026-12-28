@@ -62,6 +62,9 @@ export class RemoteCase {
   /** How many steps of the algorithm are done. */
   get done() { return Math.floor(this.at.step) }
 
+  /** Where the cube on the screen is, for the hold the case is followed in. */
+  get position() { return settled(this.states[GRIPS.indexOf(this.grip)]) }
+
   /** The turns that lead back to the algorithm, as the hands make them. */
   get wayBack() { return undone([...this.loose, ...this.waiting]) }
 

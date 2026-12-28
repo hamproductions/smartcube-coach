@@ -13,6 +13,9 @@ import { TRAINER_VIEWS } from './components/train/views'
 import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { AppShell } from './components/shell/AppShell'
 import { MorePage } from './components/train/MorePage'
+import { useRemembered } from './components/train/cases/hooks'
+import { CrossDrill } from './components/train/remote/CrossDrill'
+import { FIRST_PRACTISED, PRACTISED_KEY } from './components/train/remote/usePractised'
 import { RemoteTrainer } from './components/train/remote/RemoteTrainer'
 import { TrainerPage } from './components/train/TrainerPage'
 import { CASE_SETS } from './components/train/cases/catalogue'
@@ -30,10 +33,18 @@ function Trainer({ id }: { id: string }) {
   return View ? <View /> : null
 }
 
+function LastPractised() {
+  const [{ what }, , ready] = useRemembered(PRACTISED_KEY, FIRST_PRACTISED)
+  if (!ready) return null
+  return what === 'cross' ? <CrossDrill /> : <RemoteTrainer />
+}
+
 function Train({ detail, item }: { detail?: string; item?: string }) {
   const trainer = trainerById(detail)
   if (detail === 'plan') return <PlanPage />
   if (detail === 'more') return <MorePage />
+  if (detail === 'cross-plan') return <CrossDrill />
+  if (!detail) return <LastPractised />
   if (!trainer || trainer.kind === 'cases-now') return <RemoteTrainer key={`${detail}/${item}`} wanted={detail === 'f2l-cube' ? 'F2L' : CASE_SETS.find((set) => set === item)} isForYours={detail === 'yours'} />
   return <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage>
 }

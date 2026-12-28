@@ -4,6 +4,7 @@
 //   await __play.again()               four turns back: the case starts again
 //   await __play.cases(10, { gap: 90, look: 450, grip: 'URFDLB', wrong: 0.1 })
 //   await __play.tumble(20, { lean: 30 })   the same with a gyroscope, turned round in the hands between two cases
+//   await __play.crosses(5, { only: 3 })   the shortest way of each cross under "Cross", or only its first turns
 //   await __play.undo()                solves the cube on the screen, whichever page shows it
 //   await __play.real(30, recorded, { speed: 3 })   turns recorded from a real cube
 // `grip` names the sides as they lie in the hands, `wrong` is the share of cases with two wrong turns that are taken back.
@@ -49,6 +50,19 @@
       const next = await until(() => P.shown() !== before && P.clock() !== 'Missed' && !(P.shown() ?? '').startsWith(before), 700)
       if (next === undefined) { P.missed.push([i, written.join(' '), P.shown(), P.clock()]); return P.report() }
       frame = fold.rotation
+      P.solved++
+    }
+    return P.report()
+  }
+  P.crosses = async (count, { gap = 90, look = 450, grip = 'URFDLB', only = 99 } = {}) => {
+    const { mixedCube, shortestCross } = await load('/src/coaching/crossDrill.ts')
+    for (let i = 0; i < count; i++) {
+      await wait(look)
+      const before = P.shown()
+      const moves = await shortestCross(await mixedCube(before.replace(/^([xyz][2']? ?)+/, '')))
+      for (const move of quarters(moves).slice(0, only)) await __cube.turn(held[grip['URFDLB'.indexOf(move[0])]] + move.slice(1), gap)
+      if (only < 99) return P.clock()
+      if (await until(() => !P.shown().startsWith(before), 2000) === undefined) { P.missed.push([i, moves.join(' '), P.shown(), P.clock()]); return P.report() }
       P.solved++
     }
     return P.report()

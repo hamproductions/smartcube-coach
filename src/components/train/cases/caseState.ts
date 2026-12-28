@@ -1,5 +1,6 @@
 import { Alg } from 'cubing/alg'
 import type { KPattern, KPuzzle } from 'cubing/kpuzzle'
+import { isCrossDone } from '../../../coaching/crossDrill'
 import type { AlgorithmRecord } from '../../../domain/models'
 import { holdPermutation } from '../../../domain/cubeHold'
 import { remapMoveForPlayer } from '../../../domain/cubedex/smartcubeParity'
@@ -8,7 +9,7 @@ import { heldSetup } from '../../../domain/heldSetup'
 import { reorientToSolvedCenters } from '../../../domain/lastLayer'
 import { isEollCase } from '../../../domain/training'
 
-export type CaseGoal = 'f2l' | 'oriented' | 'edges-oriented' | 'corners' | 'cmll' | 'l6eo' | 'solved'
+export type CaseGoal = 'cross' | 'f2l' | 'oriented' | 'edges-oriented' | 'corners' | 'cmll' | 'l6eo' | 'solved'
 
 const AUF = ['', 'U', 'U2', "U'"]
 const LL_CORNERS = [0, 1, 2, 3]
@@ -25,6 +26,7 @@ const oriented = (orbit: Orbit, indices: number[]) => indices.every((index) => o
 const SET_GOAL: Partial<Record<string, CaseGoal>> = { COLL: 'corners', OLLCP: 'corners', WVLS: 'oriented', VHLS: 'edges-oriented', ZBLS: 'edges-oriented', CMLL: 'cmll', 'L6E-EO': 'l6eo' }
 
 export function goalFor(record: AlgorithmRecord): CaseGoal {
+  if (record.set === 'Cross') return 'cross'
   if (record.set === 'F2L') return 'f2l'
   if (isEollCase(record)) return 'edges-oriented'
   if (record.set === 'OLL' && !record.id.startsWith('cubedex-')) return 'oriented'
@@ -89,6 +91,7 @@ export function patternMeetsGoal(puzzle: KPuzzle, pattern: KPattern, goal: CaseG
   const state = normalised(pattern)
   if (goal === 'solved') return AUF.some((auf) => apply(state, auf ? [auf] : []).isIdentical(puzzle.defaultPattern()))
   if (goal === 'cmll' || goal === 'l6eo') return rouxGoalReached(pattern, goal)
+  if (goal === 'cross') return isCrossDone(state)
   if (!f2lSolved(state)) return false
   if (goal === 'f2l') return true
   const { CORNERS, EDGES } = state.patternData
