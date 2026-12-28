@@ -2,14 +2,16 @@ import { css, cx } from 'styled-system/css'
 import { routeHref } from '../../../app/route'
 import type { CaseSet } from '../cases/catalogue'
 import { Sheet } from '../../ui/Sheet'
-import { WAYS, canName, type Way } from './choice'
+import { WAYS, type Way } from './choice'
 import { pill, plain } from './look'
 import { Results } from './Results'
 import type { CaseRun, RemoteResult } from './savedResults'
 
 /** Everything about practising that is not the case in hand. It waits behind the line under the clock. */
-export function TrainShelf({ set, way, count, results, runs, onWay, onCases, onPractise, onRemove, onClose }: {
+export function TrainShelf({ set, isYours, canBeNamed, way, count, results, runs, onWay, onCases, onPractise, onRemove, onClose }: {
   set: CaseSet
+  isYours: boolean
+  canBeNamed: boolean
   way: Way
   count: string
   results: RemoteResult[]
@@ -24,10 +26,10 @@ export function TrainShelf({ set, way, count, results, runs, onWay, onCases, onP
     <Sheet label="Practice" isBlack onClose={onClose}>
       <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
         <div role="group" aria-label="Way to practise" className={css({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2' })}>
-          {WAYS.filter((entry) => entry.way !== 'name' || canName(set)).map((entry) => <button key={entry.way} type="button" aria-pressed={way === entry.way} className={pill} onClick={() => onWay(entry.way)}>{entry.label}</button>)}
+          {WAYS.filter((entry) => entry.way !== 'name' || canBeNamed).map((entry) => <button key={entry.way} type="button" aria-pressed={way === entry.way} className={pill} onClick={() => onWay(entry.way)}>{entry.label}</button>)}
         </div>
         <button type="button" aria-haspopup="dialog" className={cx(plain, css({ justifyContent: 'space-between', minH: '52px' }))} onClick={onCases}>
-          <span>{set}{' '}<span className={css({ color: 'onBodyDim', fontWeight: 'medium' })}>{count}</span></span>
+          <span>{isYours ? 'Costs you most' : set}{' '}<span className={css({ color: 'onBodyDim', fontWeight: 'medium' })}>{count}</span></span>
           <span className={css({ color: 'onBodyDim', fontWeight: 'medium' })}>Choose cases</span>
         </button>
       </div>

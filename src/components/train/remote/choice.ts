@@ -15,6 +15,8 @@ export type Choice = {
   algorithm?: boolean
   way?: Way
   gyro?: boolean
+  /** The cases that cost most in the solver's own solves, whatever set they are from. This is what Train opens with. */
+  yours?: boolean
 }
 
 export type Way = 'learn' | 'drill' | 'name' | 'run'

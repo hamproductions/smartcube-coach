@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { repairSolveTimestamps } from './storage/repairTimestamps'
 import { reanalyseStoredSolves } from './storage/reanalyseSolves'
 import { announceSolveUpdated } from './device/recordCapture'
+import type { SolveRecord } from './domain/models'
 import { HistoryRoute } from './components/history/HistoryRoute'
 import { SettingsHub } from './components/settings/SettingsHub'
 import { BrowsePage } from './components/browse/BrowsePage'
@@ -33,7 +34,7 @@ function Train({ detail, item }: { detail?: string; item?: string }) {
   const trainer = trainerById(detail)
   if (detail === 'plan') return <PlanPage />
   if (detail === 'more') return <MorePage />
-  if (!trainer || trainer.kind === 'cases-now') return <RemoteTrainer key={`${detail}/${item}`} wanted={detail === 'f2l-cube' ? 'F2L' : CASE_SETS.find((set) => set === item)} />
+  if (!trainer || trainer.kind === 'cases-now') return <RemoteTrainer key={`${detail}/${item}`} wanted={detail === 'f2l-cube' ? 'F2L' : CASE_SETS.find((set) => set === item)} isForYours={detail === 'yours'} />
   return <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage>
 }
 
@@ -42,12 +43,12 @@ function Shell() {
 
   useEffect(() => { void repairSolveTimestamps().catch(() => undefined) }, [])
   useEffect(() => {
-    void reanalyseStoredSolves()
-      .then((updated) => { for (const solve of updated) announceSolveUpdated(solve) })
+    const tell = (done: SolveRecord[]) => { if (done.length) announceSolveUpdated(done[done.length - 1]) }
+    void reanalyseStoredSolves(undefined, tell).then(tell)
       .catch(() => undefined)
   }, [])
 
-  const asksForCube = route.section === 'solve' || (route.section === 'train' && (!route.detail || trainerById(route.detail)?.kind === 'cases-now'))
+  const asksForCube = route.section === 'solve' || (route.section === 'train' && (!route.detail || route.detail === 'yours' || trainerById(route.detail)?.kind === 'cases-now'))
   const place = [route.section, route.detail, route.item].filter(Boolean).join('/')
 
   return (
@@ -61,7 +62,7 @@ function Shell() {
         {route.section === 'train' && <Train detail={route.detail} item={route.item} />}
         {route.section === 'sheets' && <SheetsPage id={route.detail} />}
         {route.section === 'browse' && <BrowsePage tab={route.detail} item={route.item} />}
-        {route.section === 'settings' && <SettingsHub />}
+        {route.section === 'settings' && <SettingsHub shown={route.detail} />}
       </ErrorBoundary>
     </AppShell>
   )

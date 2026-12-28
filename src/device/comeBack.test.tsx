@@ -158,7 +158,7 @@ describe('a cube that comes back', () => {
     const [solve] = await repositories.solves.all()
     expect(solve).toMatchObject({ stateVerified: true, penalty: 'none' })
     expect(solve.verificationDetail).toMatch(/missed while contact was lost/)
-    expect(link.status).toMatch(/^Contact was lost for a moment\. This time may be up to \d+ seconds? too long\.$/)
+    await waitFor(() => expect(link.status).toMatch(/^Contact was lost for a moment\. This time may be up to \d+ seconds? too long\.$/))
     expect(where()).toBe(patternToFacelets(cube.state))
   })
 

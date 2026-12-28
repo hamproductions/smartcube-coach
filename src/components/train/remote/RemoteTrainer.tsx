@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import { useStepAside } from '../../../app/stepAside'
+import { caseRecords } from '../../../coaching/run/caseRecords'
 import { clearPlanHandoff, readPlanHandoff } from '../../../coaching/handoff'
 import { suspendSolveCapture } from '../../../device/CubeConnection'
 import { useTurning } from '../../../device/cubeRemote'
@@ -15,22 +16,24 @@ import { Cube3D, type Lean } from '../../solve/Cube3D'
 import { CasePicture } from '../../ui/CaseTag'
 import { BluetoothIcon, Icon, IC } from '../../ui/Icon'
 import { Moves } from '../../ui/Moves'
+import { useYours } from './useYours'
 import { useSwipe } from '../../ui/useSwipe'
 import { seconds, useCaseLibrary, useHoldRotation, useKeys, useNow, usePuzzle, useRemembered } from '../cases/hooks'
 import type { CaseSet } from '../cases/catalogue'
 import { RecognizeSession } from '../cases/RecognizeSession'
 import { CaseSheet } from './CaseSheet'
-import { CHOICE_KEY, FIRST_CHOICE, WAYS, chosenCases, wayOf, type Choice } from './choice'
+import { CHOICE_KEY, FIRST_CHOICE, WAYS, chosenCases, wayOf, type Choice, type Way } from './choice'
 import { connect as connectKey, main } from './look'
 import { savedResults, savedRuns, withFresh, type RemoteResult } from './savedResults'
 import { TrainShelf } from './TrainShelf'
 import { useLean } from './useLean'
 import { useRemoteCases, type RunInHand } from './useRemoteCases'
 
+const NONE: AlgorithmRecord[] = []
 const page = css({ flex: '1', minH: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', bg: 'body', color: 'onBody' })
 
 /** A case on the screen, and the cube in the hands to turn it with. Nothing asks what state that cube is in. */
-export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
+export function RemoteTrainer({ wanted, isForYours = false }: { wanted?: CaseSet; isForYours?: boolean } = {}) {
   const [choice, remember, ready] = useRemembered<Choice>(CHOICE_KEY, FIRST_CHOICE)
   const library = useCaseLibrary(ready ? choice.set : undefined)
   const puzzle = usePuzzle()
@@ -40,6 +43,10 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
   const [isOpen, setIsOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const [given, setGiven] = useState<string[]>()
+  const [givenWay, setGivenWay] = useState<Way>()
+  /** A choice made here counts for more than what the visit began with. */
+  const [hasChosen, setHasChosen] = useState(false)
+  const [onlyYours, setOnlyYours] = useState<string[]>([])
 
   useEffect(() => {
     void suspendSolveCapture(true)
@@ -54,24 +61,43 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
     if (ready && wanted) remember((current) => current.set === wanted ? {} : { set: wanted, subset: 'All', learning: 'All' })
   }, [ready, wanted, remember])
 
+  useEffect(() => { if (ready && isForYours) remember({ yours: true }) }, [ready, isForYours, remember])
+
+  const [isHandedOver] = useState(() => Boolean(readPlanHandoff('cases')?.caseIds?.length))
   useEffect(() => {
     if (!library.loaded || !ready) return
     const handoff = readPlanHandoff('cases')
-    if (!handoff?.caseIds?.some((id) => library.algorithms.some((record) => record.id === id))) return
+    if (!handoff?.caseIds?.length || !caseRecords(handoff.caseIds, library.algorithms).size) return
     clearPlanHandoff()
     setGiven(handoff.caseIds)
+    setGivenWay(handoff.way)
   }, [library.loaded, library.algorithms, ready])
 
+  const isTouched = useRef(false)
+  const yours = useYours(library.algorithms, () => !isTouched.current)
+  /** Whoever comes for a set or for certain cases gets those. Everyone else meets their own dearest ones. */
+  const cameForOthers = !hasChosen && (Boolean(wanted) || isHandedOver)
+  const isYours = !cameForOthers && !given && choice.yours !== false && Boolean(yours?.records.length)
+  const isSettled = ready && library.loaded && (yours !== undefined || cameForOthers || choice.yours === false)
   const shownChoice = useMemo(() => given ? { ...choice, picked: { ...choice.picked, [choice.set]: given } } : choice, [choice, given])
-  const chosen = useMemo(() => chosenCases(shownChoice, library.algorithms), [shownChoice, library.algorithms])
-  const pool = useSteadyPool(chosen.pool, library.algorithms, `${JSON.stringify([shownChoice.set, shownChoice.subset, shownChoice.learning, shownChoice.picked[shownChoice.set]])} ${chosen.inSet.length}`)
+  const chosen = useMemo(() => {
+    const records = isYours ? yours!.records : given ? [...caseRecords(given, library.algorithms).values()] : undefined
+    if (!records) return chosenCases(shownChoice, library.algorithms)
+    const { inSet, ...rest } = chosenCases(shownChoice, library.algorithms)
+    const all = isYours ? records : [...inSet, ...records.filter((record) => !inSet.some((entry) => entry.id === record.id))]
+    const marked = isYours ? records.filter((record) => onlyYours.includes(record.id)) : records
+    return { ...rest, inSet: all, cases: isYours ? records : rest.cases, byHand: marked, pool: marked.length ? marked : records }
+  }, [shownChoice, library.algorithms, isYours, yours, given, onlyYours])
+  const pool = useSteadyPool(isSettled ? chosen.pool : NONE, chosen.inSet, `${isSettled} ${isYours ? yours!.records.map((record) => record.id).join() : ''} ${onlyYours.join()} ${JSON.stringify([shownChoice.set, shownChoice.subset, shownChoice.learning, shownChoice.picked[shownChoice.set]])} ${chosen.inSet.length}`)
 
   const record = useCallback(async (attempt: TrainerAttempt, updated: AlgorithmRecord) => {
     await library.saveAttempt(attempt)
     await library.saveAlgorithms([updated])
   }, [library.saveAttempt, library.saveAlgorithms])
 
-  const way = wayOf(choice)
+  const canBeNamed = !pool.some((record) => record.set === 'F2L')
+  const askedWay = givenWay ?? wayOf(choice)
+  const way = askedWay === 'name' && !canBeNamed ? 'drill' : askedWay
   const saved = useMemo(() => savedResults(library.attempts, chosen.inSet), [library.attempts, chosen.inSet])
   const runs = useMemo(() => savedRuns(library.attempts, new Set(chosen.inSet.map((entry) => entry.id))), [library.attempts, chosen.inSet])
   const [removed, setRemoved] = useState<Set<string>>(new Set())
@@ -82,6 +108,7 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
   const run = useRemoteCases({ puzzle, rotation, pose, pool, attempts: library.attempts, history: saved, order: choice.order, failedFirst: choice.failedFirst, isRun: way === 'run', algorithmShown: isShown, active: !picking && !isOpen && !isAsking, onShown: atOnce, onRecord: record })
   const results = useMemo(() => withFresh(saved, run.results.filter((result) => chosen.inSet.some((entry) => entry.id === result.record.id)), removed), [saved, run.results, chosen.inSet, removed])
   const everything = useMemo(() => isOpen ? withFresh(savedResults(library.attempts, library.algorithms), run.results, removed) : [], [isOpen, library.attempts, library.algorithms, run.results, removed])
+  isTouched.current ||= run.startedAt !== undefined || run.results.length > 0 || run.run?.startedAt !== undefined || picking || isOpen
   const cube = Boolean(link.handle)
   const { remote } = run
   const peek = () => setPeeked((current) => current === remote?.record.id ? undefined : remote?.record.id)
@@ -110,17 +137,23 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
   if (library.error && !library.loaded) return <div className={page}><p role="alert" className={css({ p: '8' })}>Local storage could not be opened: {library.error}. Close other tabs of this app and reload.</p></div>
 
   const change = (patch: Partial<Choice>) => {
-    setGiven(undefined)
-    remember(patch)
+    const isAnotherChoice = ['set', 'subset', 'learning', 'picked', 'yours'].some((key) => key in patch)
+    if (isAnotherChoice) {
+      setGiven(undefined)
+      setGivenWay(undefined)
+      setOnlyYours([])
+      setHasChosen(true)
+    }
+    remember({ ...(isAnotherChoice ? { yours: false } : {}), ...patch })
   }
   const practise = (caseIds: string[], set: CaseSet) => {
     setIsOpen(false)
     change({ set, ...(set === choice.set ? {} : { subset: 'All', learning: 'All' }), picked: { ...choice.picked, [set]: caseIds }, ...(way === 'name' ? { way: 'drill' } : {}) })
   }
-  const isEmpty = library.loaded && library.building !== choice.set && !pool.length
+  const isEmpty = isSettled && library.building !== choice.set && !pool.length
   const count = chosen.byHand.length ? `${pool.length} picked` : `all ${pool.length}`
   const isOver = run.run?.endedAt !== undefined
-  const line = [`${choice.set}${chosen.byHand.length ? `, ${pool.length} picked` : ''}`, WAYS.find((entry) => entry.way === way)!.label, run.run?.startedAt !== undefined && !isOver ? `${Math.min(run.run.results.length + 1, run.run.cases)} of ${run.run.cases}` : ''].filter(Boolean).join('  ·  ')
+  const line = [`${isYours ? 'Costs you most' : choice.set}${chosen.byHand.length ? `, ${pool.length} picked` : ''}`, WAYS.find((entry) => entry.way === way)!.label, run.run?.startedAt !== undefined && !isOver ? `${Math.min(run.run.results.length + 1, run.run.cases)} of ${run.run.cases}` : ''].filter(Boolean).join('  ·  ')
   const isAlgorithmShown = Boolean(remote && isShown(remote.record.id))
   const lookCloser = () => {
     if (isLive) upright()
@@ -131,9 +164,7 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
       <h1 className={css({ srOnly: true })}>Train</h1>
       <div className={css({ w: 'full', maxW: '960px', flex: '1', minH: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', px: { base: '3', md: '8' }, pt: { base: '4', md: '7' }, pb: '1' })}>
         {isAsking && library.loaded && pool.length > 0 ? (
-          <div className={css({ flex: '1', w: 'full', overflowY: 'auto', borderRadius: 'card', bg: 'surface', color: 'ink', p: { base: '3', md: '5' } })}>
-            <RecognizeSession key={choice.set} pool={pool} available={chosen.inSet} attempts={library.attempts} rotation={rotation} onRecord={record} onEnd={() => remember({ way: 'drill' })} />
-          </div>
+          <RecognizeSession key={choice.set} pool={pool} available={chosen.inSet} attempts={library.attempts} rotation={rotation} onRecord={record} />
         ) : (
           <>
             <div className={css({ minH: { base: '72px', md: '88px' }, w: 'full', display: 'grid', placeItems: 'center', textAlign: 'center' })}>
@@ -170,11 +201,11 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
           </>
         )}
         <button ref={opener} type="button" aria-haspopup="dialog" disabled={!library.loaded} onClick={() => setIsOpen(true)} className={css({ flexShrink: '0', mt: '3', minH: '44px', px: '4', display: 'inline-flex', alignItems: 'center', gap: '2', borderRadius: 'control', color: 'onBodyDim', fontSize: 'sm', fontWeight: 'medium', whiteSpace: 'pre', fontVariantNumeric: 'tabular-nums', cursor: 'pointer', _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })}>
-          {library.loaded ? line : 'Loading'}<Icon d="M6 15l6-6 6 6" size={16} strokeWidth={2.4} />
+          {isSettled ? line : 'Loading'}<Icon d="M6 15l6-6 6 6" size={16} strokeWidth={2.4} />
         </button>
       </div>
-      {isOpen && <TrainShelf set={choice.set} way={way} count={count} results={everything} runs={runs} onWay={(next) => { remember({ way: next }); setIsOpen(false) }} onCases={() => { setIsOpen(false); setPicking(true) }} onPractise={practise} onRemove={remove} onClose={() => setIsOpen(false)} />}
-      {picking && <CaseSheet choice={shownChoice} chosen={chosen} building={library.building === choice.set} onChange={change} onClose={() => setPicking(false)} opener={opener} />}
+      {isOpen && <TrainShelf set={isYours ? pool[0]?.set as CaseSet ?? choice.set : choice.set} isYours={isYours} canBeNamed={canBeNamed} way={way} count={count} results={everything} runs={runs} onWay={(next) => { setGivenWay(undefined); remember({ way: next }); setIsOpen(false) }} onCases={() => { setIsOpen(false); setPicking(true) }} onPractise={practise} onRemove={remove} onClose={() => setIsOpen(false)} />}
+      {picking && <CaseSheet choice={shownChoice} yours={isYours ? yours : undefined} canBeYours={Boolean(yours?.records.length)} onPick={(ids) => isYours ? setOnlyYours(ids) : change({ picked: { ...choice.picked, [choice.set]: ids } })} chosen={chosen} building={library.building === choice.set} onChange={change} onClose={() => setPicking(false)} opener={opener} />}
     </div>
   )
 }

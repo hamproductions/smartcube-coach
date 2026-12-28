@@ -1,4 +1,7 @@
+import { useMemo } from 'react'
 import { css, cx } from 'styled-system/css'
+import { dearestIn, sayDearest, type DearStage } from '../../coaching/costs'
+import { caseRecords } from '../../coaching/run/caseRecords'
 import { composeSpot, type CoachData } from '../../coaching/compose'
 import { drillFor, ROUND } from '../../coaching/round'
 import { openOtherExercise } from '../../coaching/otherExercise'
@@ -8,7 +11,9 @@ import { useFullTurn } from '../../device/cubeRemote'
 import { repositories } from '../../storage/database'
 import { reportedSides } from '../../domain/cubeHold'
 import { useHoldRotation } from '../train/cases/hooks'
-import { primaryButton } from '../ui/Page'
+import { launchDrill } from '../train/launch'
+import { CasePicture } from '../ui/CaseTag'
+import { primaryButton, secondaryButton } from '../ui/Page'
 
 const otherFor = (view: RoundView) => view.weeks?.find((entry) => entry.kind === view.loss?.kind && entry.other)
 const WHY_OTHER = {
@@ -32,6 +37,7 @@ async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
 
 /** The coach on the page where the solving happens. In sight without scrolling, because both hands are on the cube. */
 export function RoundCoach({ view, data, listening }: { view: RoundView; data: Omit<CoachData, 'attempts'>; listening: boolean }) {
+  const dear = useMemo(() => view.step === 'solve' && view.clean && data.solves[0] ? dearestIn(data.solves[0], data.solves, data.stages) : undefined, [view, data.solves, data.stages])
   const start = () => { void drill(view, data).catch(() => undefined) }
   const right = reportedSides(useHoldRotation()).R
   useFullTurn(listening && view.step === 'round' && view.loss !== undefined, start, '', undefined, right)
@@ -48,8 +54,10 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
       {view.change && <p className={small}>{view.change.text}</p>}
       <div aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
         <h2 className={css({ fontSize: { base: '24px', md: '30px' }, lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })}>{view.headline}</h2>
-        <p className={small}>{view.cue}</p>
+        {!dear && <p className={small}>{view.cue}</p>}
       </div>
+      {dear && <DearCase dear={dear} />}
+      {view.step === 'solve' && !view.clean && view.loss && <button type="button" className={cx(secondaryButton, css({ mt: '1' }))} onClick={start}>Train that</button>}
       {view.step === 'round' && switched && <p className={small}>{WHY_OTHER[switched.outcome]}</p>}
       {view.step === 'round' && isBack && <p className={small}>The other exercise has not helped either. Back to the drill.</p>}
       {view.step === 'round' && view.loss && (
@@ -59,6 +67,18 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
         </>
       )}
     </section>
+  )
+}
+
+/** The case that cost most in the solve just done. One tap, and it is the next thing in the hands. */
+function DearCase({ dear }: { dear: DearStage }) {
+  const record = caseRecords([dear.caseId], []).get(dear.caseId)
+  if (!record) return null
+  return (
+    <button type="button" onClick={() => void launchDrill('cases', { kind: 'cases', set: dear.set, mode: 'Learn', ids: [dear.caseId] })} className={css({ mt: '1', display: 'flex', alignItems: 'center', gap: '3', minH: '64px', pl: '2', pr: '4', borderRadius: 'card', bg: 'container', fontSize: 'md', fontWeight: 'semibold', textAlign: 'left', cursor: 'pointer', _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } })}>
+      <CasePicture record={record} size={52} />
+      <span>{sayDearest(dear)}<span className={css({ display: 'block', fontSize: 'sm', fontWeight: 'medium', color: 'inkVariant' })}>Cost you most. Train it</span></span>
+    </button>
   )
 }
 

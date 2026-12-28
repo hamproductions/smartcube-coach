@@ -15,12 +15,21 @@ const tileClass = css({
   _pressed: { borderColor: 'face' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' }
 })
 
+const caption = css({ maxW: 'full', fontSize: '11px', lineHeight: '1.3', color: 'onBodyDim' })
+
 const SETS: CaseSet[] = [...new Set<CaseSet>(['F2L', 'OLL', 'PLL', ...CASE_SETS])]
+
+const YOURS = 'yours'
 
 const STATE = { unlearned: 'new', learning: 'learning', finished: 'learned' } as const
 
-export function CaseSheet({ choice, chosen, building, onChange, onClose, opener }: {
+export function CaseSheet({ choice, chosen, building, yours, canBeYours, onChange, onPick, onClose, opener }: {
   choice: Choice
+  /** Set while the cases shown are the solver's dearest ones, with what each costs in looking and in turning. */
+  yours?: { notes: Map<string, string> }
+  canBeYours: boolean
+  /** The cases marked by hand. None means all of them. */
+  onPick: (caseIds: string[]) => void
   chosen: ReturnType<typeof chosenCases>
   building: boolean
   onChange: (patch: Partial<Choice>) => void
@@ -35,8 +44,7 @@ export function CaseSheet({ choice, chosen, building, onChange, onClose, opener 
   close.current = onClose
   const picked = new Set(chosen.byHand.map((record) => record.id))
   const subsets = subsetsForSet(choice.set, chosen.inSet)
-  const pick = (ids: string[]) => onChange({ picked: { ...choice.picked, [choice.set]: ids } })
-  const toggle = (id: string) => pick(picked.has(id) ? [...picked].filter((entry) => entry !== id) : [...picked, id])
+  const toggle = (id: string) => onPick(picked.has(id) ? [...picked].filter((entry) => entry !== id) : [...picked, id])
 
   useEffect(() => {
     dialog.current?.focus()
@@ -67,7 +75,8 @@ export function CaseSheet({ choice, chosen, building, onChange, onClose, opener 
         <div className={css({ display: 'flex', gap: '2', flexShrink: '0' })}>
           <label className={css({ position: 'relative', flex: '1', minW: '0' })}>
             <span className={css({ srOnly: true })}>Set</span>
-            <select value={choice.set} onChange={(event) => onChange({ set: event.target.value as CaseSet, subset: 'All', learning: 'All' })} className={cx(pill, css({ w: 'full', minH: '52px', fontSize: 'lg', fontWeight: 'bold', appearance: 'none', pr: '10' }))}>
+            <select value={yours ? YOURS : choice.set} onChange={(event) => event.target.value === YOURS ? onChange({ yours: true }) : onChange({ set: event.target.value as CaseSet, subset: 'All', learning: 'All' })} className={cx(pill, css({ w: 'full', minH: '52px', fontSize: 'lg', fontWeight: 'bold', appearance: 'none', pr: '10' }))}>
+              {canBeYours && <option value={YOURS}>Costs you most</option>}
               {SETS.map((set) => <option key={set} value={set}>{set}</option>)}
             </select>
             <span aria-hidden className={css({ position: 'absolute', right: '4', top: '50%', transform: 'translateY(-50%)', w: '0', h: '0', borderLeft: '6px solid transparent', borderRight: '6px solid transparent', borderTop: '7px solid', borderTopColor: 'face', pointerEvents: 'none' })} />
@@ -76,14 +85,14 @@ export function CaseSheet({ choice, chosen, building, onChange, onClose, opener 
         </div>
         {isFiltering && (
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '3', flexShrink: '0', py: '2' })}>
-            {subsets.length > 1 && (
+            {!yours && subsets.length > 1 && (
               <Group label="Group">
                 {['All', ...subsets].map((subset) => <SubsetPill key={subset} subset={subset} pressed={choice.subset === subset && !picked.size} records={subset === 'All' ? [] : filterSetSubset(choice.set, chosen.inSet, subset)} onClick={() => onChange({ subset, picked: { ...choice.picked, [choice.set]: [] } })} />)}
               </Group>
             )}
-            <Group label="Learned">
+            {!yours && <Group label="Learned">
               {LEARNING_FILTERS.map((learning) => <button key={learning} type="button" aria-pressed={choice.learning === learning} className={pill} onClick={() => onChange({ learning, picked: { ...choice.picked, [choice.set]: [] } })}>{learning === 'All' ? 'Any' : learning === 'Unlearned' ? 'New' : learning}</button>)}
-            </Group>
+            </Group>}
             <Group label="Order">
               {F2L_ORDERS.map((order) => <button key={order} type="button" aria-pressed={choice.order === order} className={pill} onClick={() => onChange({ order })}>{ORDER_LABEL[order]}</button>)}
               <button type="button" aria-pressed={choice.failedFirst} className={pill} onClick={() => onChange({ failedFirst: !choice.failedFirst })}>Missed again soon</button>
@@ -95,12 +104,12 @@ export function CaseSheet({ choice, chosen, building, onChange, onClose, opener 
         )}
         {building && <p role="status" className={css({ py: '6', color: 'onBodyDim' })}>Building the {choice.set} cases. This takes a few seconds the first time.</p>}
         {!building && !chosen.cases.length && <p role="status" className={css({ py: '6', color: 'onBodyDim' })}>No cases here. Choose Any or another group.</p>}
-        <div className={css({ display: 'grid', gap: '1.5', pt: '1', gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))' })}>
-          {chosen.cases.map((record) => <Tile key={record.id} record={record} picked={picked.has(record.id)} onToggle={() => toggle(record.id)} />)}
+        <div className={css({ display: 'grid', gap: '1.5', pt: '1', gridTemplateColumns: 'repeat(auto-fill, minmax(108px, 1fr))' })}>
+          {chosen.cases.map((record) => <Tile key={record.id} record={record} note={yours?.notes.get(record.id)} picked={picked.has(record.id)} onToggle={() => toggle(record.id)} />)}
         </div>
       </div>
       <div className={css({ flexShrink: '0', display: 'flex', gap: '2', w: 'full', maxW: '960px', mx: 'auto', px: '4', pt: '2', pb: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' })}>
-        {picked.size > 0 && <button type="button" className={pill} onClick={() => pick([])}>Clear</button>}
+        {picked.size > 0 && <button type="button" className={pill} onClick={() => onPick([])}>Clear</button>}
         <button type="button" disabled={!chosen.pool.length} onClick={onClose} className={css({ flex: '1', minH: '56px', borderRadius: 'sticker', bg: 'face', color: 'onFace', fontSize: 'lg', fontWeight: 'bold', cursor: 'pointer', _disabled: { opacity: '0.45', cursor: 'not-allowed' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '2px' } })}>
           {chosen.pool.length === 1 ? 'Go, 1 case' : `Go, ${picked.size ? '' : 'all '}${chosen.pool.length} cases`}
         </button>
@@ -127,12 +136,12 @@ function SubsetPill({ subset, pressed, records, onClick }: { subset: string; pre
   )
 }
 
-function Tile({ record, picked, onToggle }: { record: AlgorithmRecord; picked: boolean; onToggle: () => void }) {
+function Tile({ record, note, picked, onToggle }: { record: AlgorithmRecord; note?: string; picked: boolean; onToggle: () => void }) {
   const state = learningState(record)
   return (
-    <button type="button" aria-pressed={picked} aria-label={`${caseInWords(record)}, ${STATE[state]}`} onClick={onToggle} className={tileClass}>
+    <button type="button" aria-pressed={picked} aria-label={`${caseInWords(record)}, ${note ?? STATE[state]}`} onClick={onToggle} className={tileClass}>
       <CasePicture record={record} size={72} silent />
-      <span className={css({ maxW: 'full', truncate: true, fontSize: '11px', lineHeight: '1.3', color: 'onBodyDim' })}>{caseTitle(record.name)}</span>
+      <span className={cx(caption, note ? css({ whiteSpace: 'pre-line', textAlign: 'center' }) : css({ truncate: true }))}>{note ?? caseTitle(record.name)}</span>
       {state !== 'unlearned' && <span aria-hidden className={css({ position: 'absolute', top: '1.5', right: '1.5', w: '2.5', h: '2.5', borderRadius: '3px', bg: state === 'finished' ? 'go' : 'cube.d' })} />}
     </button>
   )

@@ -11,11 +11,15 @@ import { defaultPreferences, readPreferences } from '../../../storage/preference
 import { heirOf } from '../remote/savedResults'
 import { cubedexIdPrefix, cubedexRecords, isCubedexExtraSet, type CaseSet } from './catalogue'
 
-async function seedMissing(prefix: string, build: () => AlgorithmRecord[] | Promise<AlgorithmRecord[]>) {
+const HALF_OF_F2L = 20
+
+/** `enough`: single cases are stored as they are practised, so a few of a set are not yet the set. */
+async function seedMissing(prefix: string, build: () => AlgorithmRecord[] | Promise<AlgorithmRecord[]>, enough = 1) {
   const existing = await repositories.algorithms.all()
-  if (existing.some((record) => record.id.startsWith(prefix))) return false
+  if (existing.filter((record) => record.id.startsWith(prefix)).length >= enough) return false
+  const known = new Set(existing.map((record) => record.id))
   const generated = await build()
-  await Promise.all(generated.map((record) => repositories.algorithms.put(record)))
+  await Promise.all(generated.filter((record) => !known.has(record.id)).map((record) => repositories.algorithms.put(record)))
   return true
 }
 
@@ -63,7 +67,7 @@ export function useCaseLibrary(set: CaseSet | undefined) {
     let cancelled = false
     setBuilding(set)
     void (async () => {
-      const added = await seedMissing(job.prefix, job.build)
+      const added = await seedMissing(job.prefix, job.build, set === 'F2L' ? HALF_OF_F2L : 1)
       if (added && !cancelled) setAlgorithms(orderByCatalogue(await repositories.algorithms.all()))
     })()
       .catch(() => { if (!cancelled) setError(`The ${set} cases could not be built`) })

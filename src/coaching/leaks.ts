@@ -1,4 +1,5 @@
 import type { SolveRecord, StageRecord } from '../domain/models'
+import { caseCosts } from './costs'
 import { median } from './form'
 import { readSolve } from './reading'
 
@@ -60,7 +61,12 @@ export function findLeaks(solves: SolveRecord[], stages: StageRecord[]): Leak[] 
       leaks.push({ caseId, set, name: names.get(caseId) ?? caseId, kind, seen: list.length, costMs: over * list.length, seeCostMs: Math.max(0, see - usualSee) * list.length, measured: true })
     }
   }
-  return leaks.sort((left, right) => right.costMs - left.costMs)
+  const pairs = caseCosts(solves, stages).filter((cost) => cost.set === 'F2L').map((cost): Leak => {
+    const look = Math.max(0, cost.lookMs)
+    const turn = Math.max(0, cost.turnMs)
+    return { caseId: cost.caseId, set: 'F2L', name: '', kind: turn >= look ? 'long' : 'see', seen: cost.seen, costMs: (look + turn) * cost.seen, seeCostMs: 0, measured: true }
+  })
+  return [...leaks, ...pairs].sort((left, right) => right.costMs - left.costMs)
 }
 
 export function leakQueue(solves: SolveRecord[], stages: StageRecord[]): Leak[] {

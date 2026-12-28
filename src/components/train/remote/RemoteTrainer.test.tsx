@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setPlanHandoff } from '../../../coaching/handoff'
+import { announceSolveUpdated } from '../../../device/recordCapture'
 import { clearDatabase, repositories } from '../../../storage/database'
 import { cubeMovesFor, fakeCube, renderWithCube, seededAttempt } from '../cases/testing'
 import { faceTurns } from '../cases/caseState'
@@ -21,6 +22,12 @@ const openShelf = async (user: ReturnType<typeof userEvent.setup>) => {
 const closeShelf = (user: ReturnType<typeof userEvent.setup>) => user.click(within(screen.getByRole('dialog', { name: 'Practice' })).getByRole('button', { name: 'Close' }))
 const pickWay = async (user: ReturnType<typeof userEvent.setup>, way: string) => user.click(within(await openShelf(user)).getByRole('button', { name: way }))
 const openCases = async (user: ReturnType<typeof userEvent.setup>) => user.click(within(await openShelf(user)).getByRole('button', { name: /Choose cases/ }))
+
+const casesOpen = () => screen.getByRole('dialog', { name: 'Cases to practise' })
+const openMine = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: /^(Costs you most|PLL).*·/ }))
+  await user.click(within(screen.getByRole('dialog', { name: 'Practice' })).getByRole('button', { name: /Choose cases/ }))
+}
 
 describe('Train', () => {
   beforeEach(async () => clearDatabase())
@@ -281,6 +288,72 @@ describe('Train', () => {
     await wait(300)
     await press('Stop the clock')
     expect(await screen.findByText('Your best')).toBeInTheDocument()
+  }, 60_000)
+
+  it('opens with the cases that cost most in the solves, says what each costs, and gives way to another choice', async () => {
+    const solves = Array.from({ length: 10 }, (_, index) => index)
+    for (const index of solves) {
+      await repositories.solves.put({ id: `s${index}`, sessionId: 'default', endedAt: 1e12 + index, startedAt: 1e12, penalty: 'none', moves: ['R'] } as never)
+      const stages: Array<[string, string, number, number, number]> = [['F2L 1', 'f2l-fr-4', 800, 4, 4], ['F2L 2', 'f2l-fr-3', 900, 4, 3], ['F2L 3', 'f2l-bl-24', 3000, 15, 9], ['PLL', index % 3 ? 'pll-t' : 'pll-y', index % 3 ? 1500 : 3000, 14, 14]]
+      for (const [name, caseId, executionMs, turns, neededTurns] of stages) await repositories.stages.put({ id: `s${index}:${name}`, solveId: `s${index}`, name, caseId, recognitionMs: 300, executionMs, moveCount: turns, turns, neededTurns } as never)
+    }
+    const user = userEvent.setup()
+    const { unmount } = renderWithCube(<RemoteTrainer />)
+    await user.click(await screen.findByRole('button', { name: /^Costs you most/ }, { timeout: 20_000 }))
+    await user.click(within(screen.getByRole('dialog', { name: 'Practice' })).getByRole('button', { name: /Choose cases/ }))
+    const cases = screen.getByRole('dialog', { name: 'Cases to practise' })
+    expect(within(cases).getByRole('combobox', { name: 'Set' })).toHaveDisplayValue('Costs you most')
+    expect(within(cases).getAllByRole('button', { name: /turn \+\d\.\d s$/ }).length).toBeGreaterThan(1)
+    await user.click(within(cases).getAllByRole('button', { name: /turn \+\d\.\d s$/ })[0])
+    await user.click(within(cases).getByRole('button', { name: 'Go, 1 case' }))
+    expect(screen.getByRole('button', { name: /^Costs you most, 1 picked/ })).toBeInTheDocument()
+    await openMine(user)
+    await user.click(within(casesOpen()).getByRole('button', { name: 'Clear' }))
+    await user.selectOptions(within(casesOpen()).getByRole('combobox', { name: 'Set' }), 'PLL')
+    await user.click(within(casesOpen()).getByRole('button', { name: 'Go, all 21 cases' }))
+    expect(screen.getByRole('button', { name: /^PLL\s+·/ })).toBeInTheDocument()
+    unmount()
+    const again = renderWithCube(<RemoteTrainer />)
+    expect(await screen.findByRole('button', { name: /^PLL\s+·/ }, { timeout: 20_000 })).toBeInTheDocument()
+    again.unmount()
+    const mine = renderWithCube(<RemoteTrainer isForYours />)
+    expect(await screen.findByRole('button', { name: /^Costs you most/ }, { timeout: 20_000 })).toBeInTheDocument()
+    mine.unmount()
+
+    setPlanHandoff({ trainer: 'cases', caseIds: ['pll-e', 'pll-v'], way: 'name' })
+    renderWithCube(<RemoteTrainer wanted="PLL" />)
+    expect(await screen.findByRole('button', { name: /^PLL, 2 picked\s+·\s+Name it/ }, { timeout: 20_000 })).toBeInTheDocument()
+    await openMine(user)
+    await user.click(within(casesOpen()).getByRole('button', { name: 'Filter' }))
+    await user.click(within(casesOpen()).getByRole('button', { name: 'Missed again soon' }))
+    expect(within(casesOpen()).getByRole('button', { name: 'Go, 2 cases' })).toBeInTheDocument()
+    await user.selectOptions(within(casesOpen()).getByRole('combobox', { name: 'Set' }), 'Costs you most')
+    await user.click(within(casesOpen()).getByRole('button', { name: /^Go, all/ }))
+    expect(screen.getByRole('button', { name: /^Costs you most\s+·\s+Drill/ })).toBeInTheDocument()
+  }, 60_000)
+
+  it('follows the solves while they are read again, until something was turned', async () => {
+    const put = (index: number, isRead: boolean) => Promise.all([
+      repositories.solves.put({ id: `s${index}`, sessionId: 'default', endedAt: 1e12 + index, startedAt: 1e12, penalty: 'none', moves: ['R'] } as never),
+      ...([['F2L 1', 'f2l-fr-4', 800, 4, 4], ['F2L 3', 'f2l-bl-24', 3000, 15, 9], ['OLL', index % 3 ? 'oll-27' : 'oll-21', index % 3 ? 1000 : 2000, 7, 7], ['PLL', index % 3 ? 'pll-t' : 'pll-y', index % 3 ? 1500 : 3000, 14, 14], ['PLL', index % 3 ? 'pll-t' : 'pll-e', index % 3 ? 1500 : 3000, 14, 14]] as Array<[string, string, number, number, number]>)
+        .map(([name, caseId, executionMs, turns, neededTurns], at) => repositories.stages.put({ id: `s${index}:${at}`, solveId: `s${index}`, name, caseId, recognitionMs: 300, executionMs, moveCount: turns, ...(isRead ? { turns, neededTurns } : {}) } as never))
+    ])
+    for (let index = 0; index < 10; index += 1) await put(index, false)
+    const user = userEvent.setup()
+    renderWithCube(<RemoteTrainer />)
+    await screen.findByRole('button', { name: /^Costs you most/ }, { timeout: 20_000 })
+    const shown = () => document.querySelector('[data-testid=cube-3d]')?.getAttribute('data-setup-alg')
+    await waitFor(() => expect(shown()).toBeTruthy())
+    for (let index = 0; index < 10; index += 1) await put(index, true)
+    await act(async () => { announceSolveUpdated({ id: 's9' } as never); await new Promise((resolve) => { setTimeout(resolve, 300) }) })
+    expect(shown()).toBeTruthy()
+    await openMine(user)
+    expect(within(casesOpen()).getAllByRole('button', { name: /^Back left/ })).toHaveLength(1)
+    await user.keyboard('{Escape}')
+    for (let index = 0; index < 10; index += 1) await repositories.stages.remove(`s${index}:1`)
+    await act(async () => { announceSolveUpdated({ id: 's9' } as never); await new Promise((resolve) => { setTimeout(resolve, 300) }) })
+    await openMine(user)
+    expect(within(casesOpen()).getAllByRole('button', { name: /^Back left/ })).toHaveLength(1)
   }, 60_000)
 
   it('opens the results in a browser that knows no dialogs', async () => {
