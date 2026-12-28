@@ -79,7 +79,7 @@ export const isCrossDone = (pattern: KPattern) => at(pattern, CROSS_EDGES) === C
 export const edgesIn = (pattern: KPattern) => Math.max(...ROUND_THE_BOTTOM.map((turn) => at(turn ? pattern.applyMove(turn) : pattern, CROSS_EDGES)))
 
 export type CrossTry = { need: number; turns: number; stops: number; /** Of the four, when it ended. */ edges: number; isDone: boolean; lookMs: number; ms: number }
-export type CrossResult = CrossTry & { id: string; at?: number }
+export type CrossResult = CrossTry & { id: string; at?: number; /** The solver chose how many turns it takes. */ isPicked?: boolean }
 
 export function readTry(moves: Array<{ move: string; at: number }>, { need, shownAt, edges, isDone }: { need: number; shownAt: number; edges: number; isDone: boolean }): CrossTry {
   const first = moves[0]?.at ?? shownAt
@@ -94,11 +94,12 @@ export function readTry(moves: Array<{ move: string; at: number }>, { need, show
 export const isInOneGo = ({ isDone, stops }: Pick<CrossTry, 'isDone' | 'stops'>) => isDone && stops === 0
 
 /** Three planned to the end in a row, and the next one takes a turn more. Two that ran out of plan in a row, and it takes one less. */
-export function nextNeed(results: CrossTry[]) {
+export function nextNeed(results: Array<CrossTry & { isPicked?: boolean }>) {
   let need = FIRST_TURNS
   let run = 0
   for (const result of results) {
-    if (result.need !== need) continue
+    if (result.isPicked) continue
+    if (result.need !== need) [need, run] = [result.need, 0]
     if (isInOneGo(result)) run = Math.max(0, run) + 1
     else run = result.isDone ? Math.min(0, run) : Math.min(0, run) - 1
     const step = run >= UP_AFTER ? 1 : run <= -DOWN_AFTER ? -1 : 0
@@ -109,14 +110,14 @@ export function nextNeed(results: CrossTry[]) {
   return need
 }
 
-const FROM = 'cross-drill'
+export const CROSS_DRILL = 'cross-drill'
 
-export function crossAttempt(id: string, start: CrossStart, result: CrossTry, moves: string[], shownAt: number): TrainerAttempt {
+export function crossAttempt(id: string, start: CrossStart, result: CrossTry & { isPicked?: boolean }, moves: string[], shownAt: number): TrainerAttempt {
   const caseId = crossRecord(start).id
   return {
     id, sessionId: `trainer-${new Date().toISOString().slice(0, 10)}`, caseId, caseVersion: 1,
     family: 'inspection', protocol: 'inspection-execution', curriculumMode: 'drill',
-    setup: { seed: start.setup, generatorId: FROM, generatorVersion: '1', caseId, scramble: start.setup, constraintHash: [result.need, result.turns, result.stops, result.edges].join(':') },
+    setup: { seed: start.setup, generatorId: CROSS_DRILL, generatorVersion: '1', caseId, scramble: start.setup, constraintHash: [result.need, result.turns, result.stops, result.edges, Number(result.isPicked ?? false)].join(':') },
     input: 'smart-cube', startedAt: shownAt, endedAt: shownAt + result.lookMs + result.ms,
     phaseEvents: [{ phase: 'prompt', at: shownAt, source: 'system' }, { phase: 'execution', at: shownAt + result.lookMs, source: 'cube' }],
     inspectionMs: result.lookMs, executionMs: result.ms, totalMs: result.lookMs + result.ms,
@@ -128,9 +129,9 @@ export function crossAttempt(id: string, start: CrossStart, result: CrossTry, mo
 }
 
 export function savedCrosses(attempts: TrainerAttempt[]): CrossResult[] {
-  return oldestFirst(attempts.filter((attempt) => attempt.setup.generatorId === FROM)).map((attempt) => {
-    const [need, turns, stops, edges] = attempt.setup.constraintHash.split(':').map(Number)
-    return { id: attempt.id, at: attempt.recordedAt, need, turns, stops, edges, isDone: attempt.outcome === 'success', lookMs: attempt.inspectionMs ?? 0, ms: attempt.executionMs ?? attempt.totalMs }
+  return oldestFirst(attempts.filter((attempt) => attempt.setup.generatorId === CROSS_DRILL)).map((attempt) => {
+    const [need, turns, stops, edges, picked] = attempt.setup.constraintHash.split(':').map(Number)
+    return { id: attempt.id, at: attempt.recordedAt, need, turns, stops, edges, isPicked: picked === 1, isDone: attempt.outcome === 'success', lookMs: attempt.inspectionMs ?? 0, ms: attempt.executionMs ?? attempt.totalMs }
   })
 }
 

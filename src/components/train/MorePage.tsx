@@ -18,7 +18,7 @@ const rowClass = css({
 export function MorePage() {
   return (
     <div className={css({ w: 'full', maxW: '720px', mx: 'auto', px: '4', py: { base: '3', md: '6' }, display: 'flex', flexDirection: 'column', gap: '6' })}>
-      <PageHeader title="Other trainers" back={{ href: routeHref({ section: 'train' }), label: 'Back to cases' }} />
+      <PageHeader title="Other trainers" back={{ href: routeHref({ section: 'train' }), label: 'Back to Train' }} />
       {GROUPS.map((group) => (
         <section key={group.kind} aria-labelledby={`more-${group.kind}`} className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
           <h2 id={`more-${group.kind}`} className={sectionTitle}>{group.title}</h2>

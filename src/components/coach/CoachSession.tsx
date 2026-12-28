@@ -10,13 +10,12 @@ import { useCoachRun } from '../../coaching/run/useCoachRun'
 import { loadCoachData } from '../../coaching/useCoachData'
 import { setCurrentKind } from '../../device/currentKind'
 import { canSpeak, say, useVoice } from '../../coaching/voice'
-import { useTurning } from '../../device/cubeRemote'
 import { reportedSides } from '../../domain/cubeHold'
 import type { AlgorithmRecord } from '../../domain/models'
 import { repositories } from '../../storage/database'
 import { Cube3D } from '../solve/Cube3D'
 import { useHoldRotation, usePuzzle } from '../train/cases/hooks'
-import { OUT_OF_PLAN_MS } from '../train/remote/crossRun'
+import { useCover } from '../train/remote/useCover'
 import { useLean } from '../train/remote/useLean'
 import { CaseWork } from './CaseWork'
 import { CubeCheck } from './CubeCheck'
@@ -78,7 +77,7 @@ function Running({ run, data, records }: Loaded) {
   useCubeInUse(state.phase === 'turning')
   /** A cross that has to go in one go is covered like the one on Train, until the plan runs out. */
   const isBlind = block?.kind === 'skill' && block.rung.skill === 'cross' && block.rung.maxStops === 0
-  const isTurning = useTurning(isBlind, OUT_OF_PLAN_MS)
+  const isCovered = useCover(isBlind && state.phase === 'turning')
 
   if (state.phase === 'finished' && engine) return <SessionEnd plan={run.plan} results={state.results} before={data.attempts} />
 
@@ -93,7 +92,7 @@ function Running({ run, data, records }: Loaded) {
         <section aria-label="Your turn" className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: { base: '4', lg: '6' }, px: { base: '4', lg: '10' }, py: { base: '5', lg: '6' }, minW: '0', overflowY: { lg: 'auto' }, transition: 'background 160ms' }, mine ? { bg: 'cube.d', color: 'body' } : {})}>
           <CubeCheck isReal={block?.kind === 'solves'} />
           <Work block={block} state={state} data={data} ready={Boolean(engine)} />
-          {block?.kind !== 'solves' && <div className={css({ w: { base: 'min(76vw, 40dvh)', lg: 'min(50dvh, 480px)' }, aspectRatio: '1', flexShrink: '0' })}><Cube3D setupAlg={[rotation, state.cube].filter(Boolean).join(' ')} lean={gyro.lean} mask={isBlind && isTurning && state.phase === 'turning' ? { style: 'covered', top: reportedSides(rotation).U } : undefined} /></div>}
+          {block?.kind !== 'solves' && <div className={css({ w: { base: 'min(76vw, 40dvh)', lg: 'min(50dvh, 480px)' }, aspectRatio: '1', flexShrink: '0' })}><Cube3D setupAlg={[rotation, state.cube].filter(Boolean).join(' ')} lean={gyro.lean} mask={isCovered ? { style: 'covered', top: reportedSides(rotation).U } : undefined} /></div>}
         </section>
       </div>
     </div>

@@ -46,10 +46,13 @@ export const anyTop = (): Top => TOPS[Math.floor(Math.random() * TOPS.length)]
 /** The same case with the top turned, as a solve would show it. Its algorithm starts by turning it back. */
 export function withTopTurned(record: AlgorithmRecord, top: Top): AlgorithmRecord {
   if (!top) return record
-  const [first, ...rest] = tokens(record.algorithm.replace(/2'/g, '2'))
+  const steps = tokens(record.algorithm.replace(/2'/g, '2'))
+  /** Turning the cube round the top changes nothing about the top. */
+  const round = steps.slice(0, Math.max(0, steps.findIndex((token) => !token.startsWith('y'))))
+  const [first, ...rest] = steps.slice(round.length)
   const own = Math.max(0, TOPS.indexOf(first as Top))
   const turn = TOPS[(own - TOPS.indexOf(top) + 4) % 4]
-  return { ...record, setup: `${record.setup} ${top}`, algorithm: [turn, ...(own ? [] : [first]), ...rest].filter(Boolean).join(' ') }
+  return { ...record, setup: `${record.setup} ${top}`, algorithm: (own ? [...round, turn, ...rest] : [turn, ...steps]).filter(Boolean).join(' ') }
 }
 
 export function caseDisplay(puzzle: KPuzzle | undefined, record: AlgorithmRecord) {

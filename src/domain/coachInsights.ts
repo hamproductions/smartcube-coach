@@ -66,7 +66,7 @@ const FAMILY_ADVICE: Record<Family, { look: string; lookTrainer: string; turns: 
   Cross: {
     look: 'Plan the whole cross in inspection so the first turn starts the solve instead of a search.',
     lookTrainer: 'cross-plan',
-    turns: 'Plan the cross in inspection and compare your plan with the shortest one the trainer shows.',
+    turns: 'Plan the cross to its end on Train. A tap shows the shortest way to compare yours with.',
     turnsTrainer: 'cross-plan'
   },
   F2L: {

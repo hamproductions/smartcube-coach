@@ -183,12 +183,12 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 - Address: `#/train/f2l-cube/covered`. The coach offers it as the other exercise for waits between pairs and stops inside one.
 
 ### Cross in one go (`cross-plan`, on Train under "Cross")
-- Prompt: a mixed cube on the screen whose cross takes a known number of turns. With a gyroscope it follows the hands, without one it is dragged to see its back.
+- Prompt: a mixed cube on the screen whose cross takes a known number of turns. With a gyroscope it follows the hands, without one it is dragged, or turned with the keys, to see its back.
 - Answer: plan the whole cross, then turn it. The first turn starts the clock and covers the cube, only the centres stay. How the cube is held does not matter.
 - Done: the next cross is there at once. The time stays, green when there was no stop of half a second, with one line under it.
 - The plan ran out: after 2.5 s without a turn the cube shows its bottom edges and the line says how many are in. It can be finished without counting. A single turn is taken back instead.
-- Any side four times: next. Four times back: the same cross again. A tap on the cube starts it over with the shortest way beside it, and then nothing counts.
-- How long: starts at four turns, one more after three in one go in a row, one less after two that ran out of plan. Or a number picked behind the line.
+- Any side four times: next. Four times back: the same cross again, or the one before while this one is untouched, so its shortest way can still be looked up. A tap on the cube starts it over with the shortest way beside it. A cross whose answer was seen, or that was solved before, does not count any more.
+- How long: starts at four turns, one more after three in one go in a row, one less after two that ran out of plan. Or a number picked behind the line; those crosses change nothing about the length that comes by itself.
 - Behind the line: Cases or Cross, turns, results with the filters of the other lists, how it is used with the cube. Train opens with whichever was practised last.
 - The coach's own repetitions of a cross without a stop are covered in the same way.
 

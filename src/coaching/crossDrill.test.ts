@@ -36,8 +36,15 @@ describe('crosses to plan', () => {
     expect(nextNeed([went(4, 'clean'), went(4, 'clean'), went(4, 'stopped'), went(4, 'clean')])).toBe(4)
     expect(nextNeed([went(4, 'missed'), went(4, 'missed')])).toBe(3)
     expect(nextNeed([went(4, 'missed'), went(4, 'clean'), went(4, 'missed')])).toBe(4)
-    expect(nextNeed(Array.from({ length: 9 }, () => went(3, 'missed')))).toBe(4)
+    expect(nextNeed(Array.from({ length: 9 }, () => went(3, 'missed')))).toBe(3)
     expect(nextNeed([...CROSS_TURNS.slice(1), 7].flatMap((need) => [1, 2, 3].map(() => went(need, 'clean'))))).toBe(7)
+  })
+
+  it('keeps its length when an old cross is deleted, and learns nothing from crosses whose length was picked', () => {
+    const climbed = [4, 4, 4, 5, 5, 5, 6].map((need) => went(need, 'clean'))
+    expect(nextNeed(climbed)).toBe(6)
+    expect(nextNeed(climbed.slice(1))).toBe(6)
+    expect(nextNeed([went(4, 'clean'), ...[7, 7, 7].map((need) => ({ ...went(need, 'clean'), isPicked: true }))])).toBe(4)
   })
 
   it('says one thing about a cross', () => {

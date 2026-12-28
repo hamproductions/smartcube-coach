@@ -10,7 +10,7 @@ import { buildPass, requeueFailed, type F2lOrder } from '../f2l/queue'
 import { OUT_OF_PLAN_MS, TRIED } from './crossRun'
 import type { Pose } from './pose'
 import { RemoteRun } from './remoteRun'
-import { asPartOfRun, bestTurn, type RemoteResult } from './savedResults'
+import { asCovered, asPartOfRun, bestTurn, type RemoteResult } from './savedResults'
 
 /** After a run is over, turning goes on for a moment. A turn after this long starts the next run. */
 const REST_MS = 1000
@@ -136,13 +136,13 @@ export function useRemoteCases(options: Options) {
     })
     const turnMs = at - startedAt
     const best = bestTurn([...history, ...m.results], record.id)
-    const result: RemoteResult = { id: attempt.id, record, success, lookMs: m.isLookUnknown ? undefined : startedAt - m.shownAt, turnMs, at: Date.now(), isBest: success && best !== undefined && turnMs < best }
+    const result: RemoteResult = { id: attempt.id, record, success, lookMs: m.isLookUnknown ? undefined : startedAt - m.shownAt, turnMs, at: Date.now(), isCovered: latest.current.isCovered && !isShown, isBest: success && best !== undefined && turnMs < best }
     m.results = [...m.results, result]
     if (m.run) m.run = { ...m.run, results: [...m.run.results, result] }
     const updated = updateMastery(record, success, turnMs)
     m.updated.set(record.id, updated)
     const finish = m.run && !m.queue.length ? { totalMs: at - (m.run.startedAt ?? at), solved: m.run.results.filter((entry) => entry.success).length } : undefined
-    onRecord(m.run ? asPartOfRun(attempt, m.run.id, m.run.cases, finish) : attempt, updated).catch(() => setError('This attempt could not be saved. Local storage is unavailable.'))
+    onRecord(m.run ? asPartOfRun(attempt, m.run.id, m.run.cases, finish) : result.isCovered ? asCovered(attempt) : attempt, updated).catch(() => setError('This attempt could not be saved. Local storage is unavailable.'))
     if (!success && failedFirst && !m.run) m.queue = requeueFailed([record, ...m.queue], 0, record).slice(1)
   }, [])
 
@@ -161,7 +161,7 @@ export function useRemoteCases(options: Options) {
       save(false, at)
       return takeNext(at)
     }
-    const isTried = m.hands?.isTried
+    const isTried = (m.hands?.tried ?? 0) >= (latest.current.isCovered ? TRIED : 1)
     if (isTried) save(false, at)
     if (to === 'next') takeNext()
     else if (isTried || !m.before) show(record)
@@ -257,7 +257,7 @@ export function useRemoteCases(options: Options) {
     else if (!m.hands?.remote) return
     else if (m.run ? m.run.startedAt === undefined : m.startedAt === undefined) start(at)
     else {
-      m.isLookUnknown = m.startedAt === undefined
+      m.isLookUnknown ||= m.startedAt === undefined
       m.startedAt ??= m.shownAt
       solved(at)
     }

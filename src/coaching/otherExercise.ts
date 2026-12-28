@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { navigate } from '../app/route'
 import { repositories } from '../storage/database'
-import { OTHER_EXERCISE, isHabit, type Habit, type OtherExercise, type Weeks } from './weeks'
+import { OTHER_EXERCISE, isHabit, otherSince, type Habit, type OtherExercise, type Weeks } from './weeks'
 
 /** Only what can be understood: a damaged backup or another version of the app must not keep a page from opening. */
 export async function readOtherExercise(): Promise<OtherExercise> {
@@ -10,8 +10,9 @@ export async function readOtherExercise(): Promise<OtherExercise> {
   return Object.fromEntries(Object.entries(stored as OtherExercise).flatMap(([habit, entry]) => {
     if (!isHabit(habit) || !entry || typeof entry !== 'object') return []
     const { opened, verdict } = entry
-    const isWhole = verdict && typeof verdict.text === 'string' && typeof verdict.at === 'number'
-    return [[habit, { opened: Array.isArray(opened) ? opened.filter((at) => typeof at === 'number') : [], ...(isWhole ? { verdict } : {}) }]]
+    const since = otherSince(habit)
+    const isWhole = verdict && verdict.at > since && typeof verdict.text === 'string' && typeof verdict.at === 'number'
+    return [[habit, { opened: Array.isArray(opened) ? opened.filter((at) => typeof at === 'number' && at > since) : [], ...(isWhole ? { verdict } : {}) }]]
   }))
 }
 

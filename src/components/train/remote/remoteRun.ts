@@ -50,7 +50,8 @@ export class RemoteRun {
   }
 
   /** Whether more was turned than the four turns that ask for the next case. */
-  get isTried() { return (this.remote?.turns ?? 0) > this.spun }
+  get tried() { return (this.remote?.turns ?? 0) - this.spun }
+  get isTried() { return this.tried > 0 }
   private get spun() { return this.spin.length === SPIN && this.spin.every((move) => move === this.spin[0]) ? SPIN : 0 }
 
   turn(move: string, at: number): TurnOutcome {

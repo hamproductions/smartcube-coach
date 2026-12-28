@@ -6,6 +6,8 @@ const STRAIGHT: Quaternion = { x: 0, y: 0, z: 0, w: 1 }
 const TAP_PX = 8
 /** Half a turn of the cube for a drag of this many pixels. */
 const HALF_TURN_PX = 260
+/** A quarter turn for a key. */
+const STEP_PX = HALF_TURN_PX / 2
 /** To the right on the screen, for a cube seen over its front right corner. */
 const RIGHT = { x: Math.cos(32 * Math.PI / 180), z: -Math.sin(32 * Math.PI / 180) }
 
@@ -35,6 +37,12 @@ export function useLookAround(lean: Lean, isOn: boolean) {
     if (wanted.current) show.current?.(STRAIGHT, true)
   }, [])
 
+  const tip = useCallback((across: number, down: number) => {
+    if (!wanted.current) return
+    view.current = multiplyQuaternions(multiplyQuaternions(about(0, 1, 0, across * STEP_PX), about(RIGHT.x, 0, RIGHT.z, down * STEP_PX)), view.current)
+    show.current?.(view.current)
+  }, [])
+
   const handlers = useMemo(() => ({
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       from.current = { x: event.clientX, y: event.clientY }
@@ -61,5 +69,5 @@ export function useLookAround(lean: Lean, isOn: boolean) {
     }
   }), [])
 
-  return { lean: both, straighten, handlers }
+  return { lean: both, straighten, tip, handlers }
 }

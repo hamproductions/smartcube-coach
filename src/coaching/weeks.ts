@@ -51,6 +51,11 @@ export type Weeks = {
   isOld?: boolean
 }
 
+/** From this moment on these three habits have another exercise than before. What was opened earlier says nothing about it. */
+const CHANGED_AT = Date.UTC(2026, 11, 28, 7)
+const CHANGED: Habit[] = ['cross', 'pairs', 'inside']
+export const otherSince = (habit: Habit) => (CHANGED.includes(habit) ? CHANGED_AT : 0)
+
 export const isHabit = (name: string): name is Habit => name in HABITS
 
 function habitOf(attempt: TrainerAttempt): Habit | undefined {

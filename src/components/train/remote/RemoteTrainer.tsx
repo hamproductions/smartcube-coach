@@ -22,7 +22,7 @@ import { CaseSheet } from './CaseSheet'
 import { CHOICE_KEY, FIRST_CHOICE, WAYS, chosenCases, wayOf, type Choice, type Way } from './choice'
 import { connect as connectKey, main } from './look'
 import { Algorithm, Clock, Line, page, small, step, usePractising } from './parts'
-import { savedResults, savedRuns, withFresh } from './savedResults'
+import { savedResults, savedRuns, withFresh, type RemoteResult } from './savedResults'
 import { TrainShelf } from './TrainShelf'
 import { useLean } from './useLean'
 import { usePractised } from './usePractised'
@@ -136,7 +136,7 @@ export function RemoteTrainer({ wanted, isForYours = false, isCovered = false }:
       setOnlyYours([])
       setHasChosen(true)
     }
-    remember({ ...(isAnotherChoice ? { yours: false } : {}), ...patch })
+    remember({ ...(isAnotherChoice ? { yours: false, ...(givenWay === 'covered' ? { way: givenWay } : {}) } : {}), ...patch })
   }
   const practise = (caseIds: string[], set: CaseSet) => {
     setIsOpen(false)
@@ -174,14 +174,14 @@ export function RemoteTrainer({ wanted, isForYours = false, isCovered = false }:
 
             <div className={css({ flexShrink: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3', textAlign: 'center' })}>
               <div {...closing} className={css({ position: 'relative', px: '12', touchAction: 'pan-y' })}>
-                <Clock startedAt={run.run ? run.run.startedAt : run.startedAt} endedAt={run.run?.endedAt} last={run.run || !last || last.id === closed ? undefined : way === 'covered' ? { ...last, turnMs: last.turnMs + (last.lookMs ?? 0) } : last} byHand={!cube} canStart={Boolean(remote) || isOver} onPress={run.press} />
+                <Clock startedAt={run.run ? run.run.startedAt : run.startedAt} endedAt={run.run?.endedAt} last={run.run || !last || last.id === closed ? undefined : { ...last, turnMs: onClock(last) }} byHand={!cube} canStart={Boolean(remote) || isOver} onPress={run.press} />
                 {last?.isBest && last.id !== closed && !run.run && run.startedAt === undefined && <strong className={css({ position: 'absolute', top: 'full', left: '0', right: '0', fontSize: 'sm', lineHeight: '1.2', color: 'go' })}>Your best</strong>}
                 {last && last.id !== closed && !run.run && run.startedAt === undefined && <button type="button" aria-label="Close the time" onClick={() => setClosed(last.id)} className={cx(step, css({ position: 'absolute', top: '0', right: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={16} strokeWidth={2.4} /></button>}
               </div>
               {run.error && <p role="alert" className={css({ fontSize: 'sm', color: 'stop' })}>{run.error}</p>}
               {isOver && run.run && <p className={small}>{run.run.results.filter((result) => result.success).length} of {run.run.cases} solved. {cube ? 'Any turn starts the next one.' : 'Tap the time for the next one.'}</p>}
               {cube && !isOver && !results.length && way !== 'covered' && <p className={small}>Turn the algorithm. Any side four times: next.</p>}
-              {way === 'covered' && <p role="status" className={cx(small, css({ minH: '1.4em' }))}>{run.isHidden ? '' : run.isOut ? 'The plan ran out. Finish it, or any side four times back: again.' : !run.results.length ? 'See it, know it, turn it. Your first turn covers it.' : last?.success && last.lookMs !== undefined && last.id !== closed ? `Look ${seconds(last.lookMs)}, turn ${seconds(last.turnMs)}` : ''}</p>}
+              {way === 'covered' && <p role="status" className={cx(small, css({ minH: '1.4em' }))}>{run.isHidden ? '' : run.isOut ? 'The plan ran out. Finish it, or any side four times back: again.' : !run.results.length ? 'See it, know it, turn it. Your first turn covers it.' : last?.success && last.isCovered && last.lookMs !== undefined && last.id !== closed ? `Look ${seconds(last.lookMs)}, turn ${seconds(last.turnMs)}` : ''}</p>}
               {!cube && (
                 <div className={css({ display: 'flex', alignItems: 'center', gap: '2' })}>
                   <button type="button" aria-label="Again" disabled={isOver} className={step} onClick={() => run.go('again')}><Icon d={IC.back} size={22} strokeWidth={2.4} /></button>
@@ -220,6 +220,9 @@ function NothingLeft({ choice, onAll }: { choice: Choice; onAll: () => void }) {
     </div>
   )
 }
+
+/** What the clock showed: under the cover the look is part of it. */
+const onClock = ({ turnMs, lookMs = 0, isCovered }: RemoteResult) => turnMs + (isCovered ? lookMs : 0)
 
 function CaseCube({ record, turned, rotation, lean, isCovered }: { record: AlgorithmRecord; turned: string[]; rotation: string; lean: Lean; isCovered: boolean }) {
   const style = isCovered ? 'covered' : artStyleFor(record.set) ?? 'full'

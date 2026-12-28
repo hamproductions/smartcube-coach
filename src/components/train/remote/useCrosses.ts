@@ -5,7 +5,7 @@ import { subscribeResolvedMoves } from '../../../device/CubeConnection'
 import { createId } from '../../../domain/ids'
 import type { TrainerAttempt } from '../../../domain/models'
 import { solverMove } from '../cases/caseState'
-import { CrossRun, OUT_OF_PLAN_MS, type CrossEnd } from './crossRun'
+import { CrossRun, OUT_OF_PLAN_MS, type CrossEnd, type CrossStep } from './crossRun'
 import type { Pose } from './pose'
 
 type Options = {
@@ -28,6 +28,7 @@ export function useCrosses(options: Options) {
   latest.current = options
   const run = useRef<CrossRun>(undefined)
   const ready = useRef(new Map<number, Promise<CrossStart>>())
+  const before = useRef<CrossStart>(undefined)
   const request = useRef(0)
   const still = useRef<number>(undefined)
   const [fresh, setFresh] = useState<CrossResult[]>([])
@@ -58,6 +59,7 @@ export function useCrosses(options: Options) {
       const start = await prepared(need)
       if (mine !== request.current) return
       ready.current.delete(need)
+      before.current = run.current?.start
       show(start)
       for (const near of [need, need + 1, need - 1]) if (CROSS_TURNS.some((turns) => turns === near)) await prepared(near)
     } catch {
@@ -68,17 +70,22 @@ export function useCrosses(options: Options) {
   const record = useCallback((end: CrossEnd | undefined) => {
     if (!end) return
     const id = createId()
-    const result = { ...end.result, id, at: Date.now() }
+    const result = { ...end.result, isPicked: latest.current.turns !== undefined, id, at: Date.now() }
     done.current = [...done.current, result]
     setFresh(done.current)
-    latest.current.onRecord(crossAttempt(id, end.start, end.result, end.moves, end.shownAt)).catch(() => setError('This cross could not be saved. Local storage is unavailable.'))
+    latest.current.onRecord(crossAttempt(id, end.start, result, end.moves, end.shownAt)).catch(() => setError('This cross could not be saved. Local storage is unavailable.'))
   }, [])
 
-  const leave = useCallback((to: 'next' | 'again') => {
+  const leave = useCallback((to: CrossStep) => {
     const start = run.current?.start
-    if (to === 'again' && start) show(start)
-    else void takeNext()
-  }, [show, takeNext])
+    if (to === 'next' || !start) return void takeNext()
+    if (to === 'again' || !before.current) return show(start)
+    ready.current.set(start.need, Promise.resolve(start))
+    run.current?.showSolved(before.current, performance.now())
+    before.current = undefined
+    latest.current.onShown()
+    refresh()
+  }, [show, takeNext, refresh])
 
   useEffect(() => {
     const stop = subscribeResolvedMoves((resolved) => {
@@ -122,8 +129,10 @@ export function useCrosses(options: Options) {
   }, [refresh])
 
   const go = useCallback((to: 'next' | 'again') => {
-    record(run.current?.giveUp())
-    leave(to)
+    const { current } = run
+    const step = to === 'again' && current ? current.back : to
+    record(current?.giveUp())
+    leave(step)
   }, [leave, record])
 
   const forget = useCallback((id: string) => {

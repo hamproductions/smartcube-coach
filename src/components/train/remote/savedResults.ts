@@ -1,12 +1,15 @@
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import { averageOfTimes, oldestFirst } from '../../../domain/statistics'
 
-export type RemoteResult = { id: string; record: AlgorithmRecord; success: boolean; lookMs?: number; turnMs: number; at?: number; isBest?: boolean }
+export type RemoteResult = { id: string; record: AlgorithmRecord; success: boolean; lookMs?: number; turnMs: number; at?: number; isBest?: boolean; isCovered?: boolean }
 
 /** All cases of a choice once, against one clock. */
 export type CaseRun = { id: string; at: number; cases: number; solved: number; totalMs: number }
 
 const RUN = 'case-run'
+const COVERED = 'case-covered'
+
+export const asCovered = (attempt: TrainerAttempt): TrainerAttempt => ({ ...attempt, setup: { ...attempt.setup, generatorId: COVERED } })
 
 function groupBy<T>(items: T[], key: (item: T) => string) {
   const groups = new Map<string, T[]>()
@@ -42,7 +45,7 @@ export function savedResults(attempts: TrainerAttempt[], records: AlgorithmRecor
   return oldestFirst(turnedCases(attempts)).flatMap((attempt) => {
     const record = byId.get(attempt.caseId)
     if (!record) return []
-    return [{ id: attempt.id, record, success: attempt.outcome === 'success', lookMs: attempt.recognitionMs, turnMs: attempt.executionMs ?? attempt.totalMs, at: attempt.recordedAt }]
+    return [{ id: attempt.id, record, success: attempt.outcome === 'success', lookMs: attempt.recognitionMs, turnMs: attempt.executionMs ?? attempt.totalMs, at: attempt.recordedAt, isCovered: attempt.setup.generatorId === COVERED }]
   })
 }
 

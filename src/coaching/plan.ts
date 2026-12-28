@@ -1,4 +1,5 @@
 import type { AlgorithmRecord, TrainerAttempt, TrainerFamily } from '../domain/models'
+import { CROSS_DRILL } from './crossDrill'
 
 export type PlanPreset =
   | { kind: 'cases'; set: AlgorithmRecord['set']; mode: 'Learn' | 'Drill' | 'Recognize'; ids: string[] }
@@ -17,6 +18,8 @@ export type PlanDrill = {
   /** Cases to picture with a line each, when the drill covers more slots than are worth drawing. */
   shows?: Array<{ id: string; note: string }>
   family?: TrainerFamily
+  /** Only what this one made counts, when other trainers save the same family. */
+  madeBy?: string
 }
 
 export type PlanGroup = { id: string; title: string; problem: string; drills: PlanDrill[] }
@@ -57,7 +60,7 @@ export const PLAN: PlanGroup[] = [
     problem: 'You start turning before the cross is fully planned, then hesitate in the middle.',
     drills: [
       {
-        id: 'blind-cross', title: 'Blind cross', trainer: 'cross-plan', family: 'inspection',
+        id: 'blind-cross', title: 'Blind cross', trainer: 'cross-plan', family: 'inspection', madeBy: CROSS_DRILL,
         problem: 'Hesitation inside the cross.',
         steps: ['Plan every turn. Do not start until you can say the whole cross.', 'Your first turn covers the cube. Turn it in one go.', 'When the plan ran out, take the same cross again. A tap shows the shortest way.'],
         counts: 'A cross counts when it was solved while it was covered.'
@@ -147,7 +150,7 @@ export function startOfToday(now = new Date()) {
 export function drillProgress(drill: PlanDrill, attempts: TrainerAttempt[], since: number) {
   const ids = presetCaseIds(drill)
   if (!drill.family) return undefined
-  const today = attempts.filter((attempt) => (attempt.recordedAt ?? 0) >= since && attempt.family === drill.family && !attempt.caseId.startsWith('coach:') && (!ids.length || ids.includes(attempt.caseId)))
+  const today = attempts.filter((attempt) => (attempt.recordedAt ?? 0) >= since && attempt.family === drill.family && (!drill.madeBy || attempt.setup?.generatorId === drill.madeBy) && !attempt.caseId.startsWith('coach:') && (!ids.length || ids.includes(attempt.caseId)))
   const clean = today.filter((attempt) => attempt.clean ?? attempt.outcome === 'success')
   return { reps: today.length, clean: clean.length, cleanCases: new Set(clean.map((attempt) => attempt.caseId)) }
 }

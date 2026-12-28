@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { Alg } from 'cubing/alg'
 import { puzzles } from 'cubing/puzzles'
 import { cmllCases, collCases, eollCases, toAlgorithmRecord } from '../../../domain/algorithmCatalogue'
-import { defaultAlgorithms } from '../../../domain/training'
-import { caseDisplay, faceTurns, goalFor, patternMeetsGoal, reachesGoal, solverMove, toHoldFrame } from './caseState'
+import { buildF2lCases } from '../../../domain/f2lCases'
+import { defaultAlgorithms, f2lCatalogueRecords } from '../../../domain/training'
+import { caseDisplay, faceTurns, goalFor, patternMeetsGoal, reachesGoal, solverMove, toHoldFrame, tokens, withTopTurned } from './caseState'
 import { cubedexRecords } from './catalogue'
 
 const catalogue = [
@@ -15,6 +16,16 @@ const catalogue = [
 ]
 
 describe('case state', () => {
+  it('solves every case with its top turned, by one turn of the top at the start at most', async () => {
+    const puzzle = await puzzles['3x3x3'].kpuzzle()
+    const pairs = f2lCatalogueRecords(await buildF2lCases(['FR', 'FL', 'BL', 'BR']))
+    const wrong = [...pairs, ...catalogue.filter(({ set }) => set !== 'ZBLL')].flatMap((record) => (['U', 'U2', "U'"] as const).map((top) => withTopTurned(record, top))).filter((record) => {
+      const steps = tokens(record.algorithm).filter((token) => !token.startsWith('y'))
+      return !reachesGoal(puzzle, record, tokens(record.algorithm)) || (steps[0][0] === 'U' && steps[1][0] === 'U')
+    })
+    expect(wrong.map((record) => [record.id, record.algorithm])).toEqual([])
+  }, 60_000)
+
   it('holds every catalogued case the way its algorithm starts, and replays that algorithm to solved', async () => {
     const puzzle = await puzzles['3x3x3'].kpuzzle()
     const solved = puzzle.defaultPattern()

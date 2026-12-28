@@ -33,7 +33,7 @@ export function CrossDrill() {
   const [isOpen, setIsOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const { pose, lean: held, isLive, upright, atOnce } = useLean(rotation, true)
-  const { lean, straighten, handlers } = useLookAround(held, !isLive)
+  const { lean, straighten, tip, handlers } = useLookAround(held, !isLive)
   const place = useCallback(() => { atOnce(); straighten() }, [atOnce, straighten])
   const saved = useMemo(() => savedCrosses(library.attempts), [library.attempts])
   const crosses = useCrosses({ puzzle, rotation, pose, history: ready && library.loaded ? saved : undefined, turns: CROSS_TURNS.find((turns) => turns === choice.turns), active: !isOpen, onShown: place, onRecord: library.saveAttempt })
@@ -50,6 +50,8 @@ export function CrossDrill() {
     if (key === 'ArrowRight' || key === 'n') crosses.go('next')
     else if (key === 'ArrowLeft' || key === 'b') crosses.go('again')
     else if (key === 'h') crosses.answer()
+    else if (key === 'ArrowUp' || key === 'ArrowDown') tip(0, key === 'ArrowUp' ? -1 : 1)
+    else if (key === ',' || key === '.') tip(key === ',' ? -1 : 1, 0)
     else return false
     return true
   }, !isOpen)
