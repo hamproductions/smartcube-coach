@@ -13,7 +13,7 @@ export const LOSS_KINDS: LossKind[] = ['cross', 'first', 'pairs', 'inside', 'loo
 type Costs = Record<LossKind, number>
 export type SolveCosts = { solveId: string; costs: Costs; worstPair?: number; lookAt?: 'OLL' | 'PLL'; brokenCase?: { id: string; name?: string } }
 
-export type Loss = { kind: LossKind; ms: number; shown: number; pair?: number; caseId?: string; caseName?: string; lookAt?: 'OLL' | 'PLL'; /** Of long pairs: in how many solves a stuck one came before an easy one, once that is more than chance, or in the one solve looked at. */ stuckFirst?: number }
+export type Loss = { kind: LossKind; ms: number; shown: number; pair?: number; caseId?: string; caseName?: string; lookAt?: 'OLL' | 'PLL'; /** Of long pairs: in how many of the solves they showed in a stuck one came before an easy one, once that is more than chance. */ stuckFirst?: number }
 
 export const ROUND = 5
 const SITTING_GAP_MS = 45 * 60_000
@@ -28,8 +28,11 @@ const FIRST_GUESS: Costs = { cross: 0, first: 300, pairs: 900, inside: 400, look
 
 const order = (left: StageRecord, right: StageRecord) => left.startEvent - right.startEvent
 
-/** How often a stuck pair was begun while an easy one was open. One that came in with the same turn was not passed by. */
-const stuckFirst = (pairs: StageRecord[]) => pairs.filter((stage, index) => stage.passedEasy && !(pairs[index + 1]?.moveCount === 0 && pairs[index + 1].slot === stage.passedEasy)).length
+/** How often a stuck pair was begun while an easy one was open. */
+const stuckFirst = (pairs: StageRecord[]) => pairs.filter(({ passedEasy }) => passedEasy).length
+export const tookStuck = (entry: SolveCosts) => entry.costs.order > 0
+/** Fewer than this share of the long ones, and it is no reason for them. */
+const A_REASON = 1 / 3
 
 export function solveCosts(solve: SolveRecord, stages: StageRecord[]): SolveCosts | undefined {
   const offsets = solve.moveOffsetsMs
@@ -81,15 +84,16 @@ const mostOften = <Value,>(values: Value[]) => [...new Set(values)].map((value) 
 
 /** Largest first. One bad solve is bad luck, so what showed in more than one of the five comes before what did not. */
 export function losses(round: SolveCosts[], good: Costs): Loss[] {
-  const stuck = round.filter(({ costs }) => costs.order > 0).length
   const all = LOSS_KINDS.map((kind): Loss => {
     const showing = round.filter((entry) => shows(entry, good, kind))
+    const stuck = kind === 'long' ? showing.filter(tookStuck).length : 0
+    const isReason = round.length === 1 ? stuck === 1 : stuck > 1 && stuck >= showing.length * A_REASON
     const broken = showing.flatMap((entry) => (kind === 'case' && entry.brokenCase ? [entry.brokenCase] : []))
     const caseId = mostOften(broken.map((entry) => entry.id))
     return {
       kind, ms: round.reduce((sum, entry) => sum + over(entry, good, kind), 0), shown: showing.length,
       pair: kind === 'pairs' ? mostOften(showing.map((entry) => entry.worstPair)) : undefined,
-      stuckFirst: kind === 'long' && (stuck > 1 || (stuck === 1 && round.length === 1)) ? stuck : undefined,
+      stuckFirst: isReason ? stuck : undefined,
       lookAt: kind === 'look' ? mostOften(showing.map((entry) => entry.lookAt)) : undefined,
       caseId, caseName: broken.find((entry) => entry.id === caseId)?.name
     }
@@ -101,6 +105,8 @@ export function losses(round: SolveCosts[], good: Costs): Loss[] {
 const PAIRS = ['', 'first', 'second', 'third', 'fourth']
 const times = (shown: number, of: number) => (of === 1 ? '' : shown === of ? ` in all ${of}` : ` in ${shown} of ${of}`)
 
+const EASY_FIRST = 'Corner and edge both on top goes first.'
+
 export function sayLoss(loss: Loss, of: number): { headline: string; cue: string } {
   const often = times(loss.shown, of)
   switch (loss.kind) {
@@ -111,12 +117,15 @@ export function sayLoss(loss: Loss, of: number): { headline: string; cue: string
     case 'look': return { headline: `You waited before the ${loss.lookAt ?? 'last layer'}${often}.`, cue: loss.lookAt === 'PLL' ? 'Watch the side stickers while the OLL finishes.' : 'Look at the top while the last pair goes in.' }
     case 'case': return { headline: `${sentence(caseLabel(loss.caseId ?? '', loss.caseName))} broke in the middle.`, cue: 'Your hands do not have it yet. Slower, in one piece.' }
     case 'order': return { headline: `You took a stuck pair while an easy one was open${often}.`, cue: 'Corner and edge both on top: that pair goes first. The stuck one often comes free on the way.' }
-    case 'long': return { headline: `Your pairs went the long way${often}.`, cue: loss.stuckFirst ? `${of === 1 ? 'You' : `In ${loss.stuckFirst} of ${of} you`} took a stuck pair while an easy one was open. Corner and edge both on top goes first.` : 'Bring corner and edge together on top before you go for the slot.' }
+    case 'long': return { headline: `Your pairs went the long way${often}.`, cue: loss.stuckFirst ? `${of === 1 ? 'You' : loss.stuckFirst === loss.shown ? 'Each time you' : `In ${loss.stuckFirst} of those ${loss.shown} you`} took a stuck pair while an easy one was open. ${EASY_FIRST}` : 'Bring corner and edge together on top before you go for the slot.' }
   }
 }
 
 /** The pairs have a drill of their own on Train, where there is something to choose. */
 export const isAboutOrder = (loss: Loss) => loss.kind === 'order' || Boolean(loss.stuckFirst)
+
+/** What to keep in mind in the next solve. */
+export const ruleOf = (loss: Loss) => (loss.stuckFirst ? EASY_FIRST : sayLoss(loss, 1).cue)
 
 export const drillFor = (loss: Loss): SpotTarget => {
   if (loss.kind === 'cross') return { skill: 'cross' }

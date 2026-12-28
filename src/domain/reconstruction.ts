@@ -478,7 +478,11 @@ export async function segmentCfop(
           ? betterSlotThan(heldSlot, await scoreSlots(heldEntry, [...freeSlots]))
           : undefined
         const open = heldEntry ? openPairs(heldEntry) : []
-        const passedEasy = open.some(({ slot, isEasy }) => slot === heldSlot && !isEasy) ? open.find(({ isEasy }) => isEasy)?.slot : undefined
+        // Pairs that came in with the same turn were not passed by, and an easy one among them was what was begun.
+        const arrived = progress.slots.map(asHeld)
+        const easy = open.filter(({ isEasy }) => isEasy)
+        const isStuckTaken = open.some(({ slot, isEasy }) => slot === heldSlot && !isEasy) && !easy.some(({ slot }) => arrived.includes(slot))
+        const passedEasy = isStuckTaken ? easy[0]?.slot : undefined
         const optimalMoveCount = stage.name === 'Cross'
           ? await optimalCrossMovesInFrame(startPattern, progress.frame, stageRotations, isCrossOnTop)
           : newSlot

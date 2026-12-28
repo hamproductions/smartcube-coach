@@ -167,7 +167,7 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
     const halves = (list: SolveCosts[]) => [list.slice(0, list.length >> 1), list.slice(list.length >> 1)].map((half) => share(half, habit))
     const isSteady = Math.min(...halves(was)) - Math.max(...halves(is)) >= HALVES_APART
     if (isSure && isSteady && own - rest >= Math.min(MORE_THAN_THE_REST, before * 0.6)) return { kind: habit, outcome: 'helped', text: `${practice} ${isOther ? 'works' : 'work'}: ${count}` }
-    if (isSure && rest >= REST_FELL && rest * 3 >= own && others[0] >= 0 && LOSS_KINDS.every((kind) => fall(kind) > -REST_FELL + 1e-9)) return { kind: habit, outcome: 'better', text: `Your solves got cleaner all over: ${count}` }
+    if (isSure && rest >= REST_FELL && rest * 3 >= own && others[0] >= 0 && LOSS_KINDS.every((kind) => kind === 'order' || fall(kind) > -REST_FELL + 1e-9)) return { kind: habit, outcome: 'better', text: `Your solves got cleaner all over: ${count}` }
     if (isSure || days < DRILL_DAYS_FOR_NO || own + RULED_OUT * doubt >= before * USEFUL) return undefined
     return { kind: habit, outcome: 'same', text: `${practice} ${isOther ? 'has' : 'have'} not helped enough with this yet: ${count}` }
   }

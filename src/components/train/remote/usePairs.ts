@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import type { KPuzzle } from 'cubing/kpuzzle'
 import { pairsAttempt, pairsStart, type PairsResult, type PairsStart } from '../../../coaching/pairsDrill'
+import { orderDrillDone } from '../../../coaching/run/savedRun'
 import { subscribeResolvedMoves } from '../../../device/CubeConnection'
 import { createId } from '../../../domain/ids'
 import type { TrainerAttempt } from '../../../domain/models'
@@ -71,6 +72,8 @@ export function usePairs(options: Options) {
     const result = { ...end.result, id, at: Date.now() }
     setFresh((known) => [...known, result])
     setLast({ ...result, moments: passedIn(end) })
+    lookedAt.current = 0
+    void orderDrillDone().catch(() => undefined)
     latest.current.onRecord(pairsAttempt(id, end.start, end.result, end.moves, end.shownAt)).then(() => setError(''), () => setError('These pairs could not be saved. Local storage is unavailable.'))
   }, [])
 

@@ -53,3 +53,15 @@ export async function startRun(plan: SessionPlan) {
   await createRun(plan)
   navigate({ section: 'coach', detail: kindOf(plan) })
 }
+
+/** The drill for the order of pairs is on Train. It counts as done with the first cube tried there, not with opening it. */
+const ORDER_WANTED = 'coach.round.order'
+
+export const wantOrderDrill = (reason: { shown: number; of: number }) => repositories.settings.put({ key: ORDER_WANTED, value: reason })
+
+export async function orderDrillDone() {
+  const wanted = (await repositories.settings.get(ORDER_WANTED))?.value as { shown: number; of: number } | undefined
+  if (!wanted) return
+  await repositories.settings.put({ key: ROUND_DRILL, value: { kind: 'order', ...wanted, at: Date.now() } })
+  await repositories.settings.remove(ORDER_WANTED)
+}

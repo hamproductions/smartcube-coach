@@ -1,9 +1,12 @@
+import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { composeSpot } from './compose'
 import { pickDemo } from './demo'
-import { drillFor, goodLevel, isAboutOrder, judgeSolve, losses, readSitting, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
+import { drillFor, goodLevel, isAboutOrder, judgeSolve, losses, readSitting, ruleOf, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
+import { ROUND_DRILL, orderDrillDone, wantOrderDrill } from './run/savedRun'
 import { readRound } from './useRound'
+import { clearDatabase, repositories } from '../storage/database'
 
 const NAMES = ['Cross', 'F2L 1', 'F2L 2', 'F2L 3', 'F2L 4', 'OLL', 'PLL']
 const T0 = Date.UTC(2026, 11, 27, 9)
@@ -65,17 +68,21 @@ describe('what cost most in five solves', () => {
     passBy(five[3], 1, 'BL')
     const [top] = losses(five.map(costsOf), long)
     expect(top).toMatchObject({ kind: 'long', stuckFirst: 2 })
-    expect(sayLoss(top, 5).cue).toContain('In 2 of 5 you took a stuck pair')
+    expect(sayLoss(top, 5).cue).toContain('In 2 of those 5 you took a stuck pair')
     expect(isAboutOrder(top)).toBe(true)
   })
 
-  it('does not count an easy pair as passed by when it came in with the same turn', () => {
-    const record = solve(0)
-    const pair = (number: number) => stages.find((stage) => stage.id === `${record.id}-F2L ${number}`)!
-    Object.assign(pair(2), { passedEasy: 'BL' })
-    expect(costsOf(record).costs.order).toBe(700)
-    Object.assign(pair(3), { moveCount: 0, slot: 'BL' })
-    expect(costsOf(record).costs.order).toBe(0)
+  it('names the reason only when it is one: in the solves that went the long way, and in a third of them at least', () => {
+    const passBy = (record: SolveRecord) => { stages.find((stage) => stage.id === `${record.id}-F2L 2`)!.passedEasy = 'FR' }
+    const many = Array.from({ length: 15 }, (_, minute) => solve(minute))
+    many.slice(0, 2).forEach(passBy)
+    const long = { ...goodLevel([]), long: 0 }
+    expect(losses(many.map(costsOf), long)[0]).toMatchObject({ kind: 'long', stuckFirst: undefined })
+    many.slice(2, 5).forEach(passBy)
+    const [top] = losses(many.map(costsOf), long)
+    expect(top).toMatchObject({ kind: 'long', stuckFirst: 5 })
+    expect(ruleOf(top)).toBe('Corner and edge both on top goes first.')
+    expect(sayLoss(losses(many.slice(0, 5).map(costsOf), long)[0], 5).cue).toMatch(/^Each time you took a stuck pair/)
   })
 
   it('judges a solve on one thing and mentions the rest', () => {
@@ -152,5 +159,26 @@ describe('a sitting in fives', () => {
     expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: undefined })
     for (let minute = 2000; minute < 2005; minute += 1) solve(minute)
     expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: undefined })
+  })
+})
+
+describe('the drill for the order of pairs', () => {
+  it('counts as done with the first cube tried, not with being opened', async () => {
+    await clearDatabase()
+    await wantOrderDrill({ shown: 3, of: 5 })
+    expect(await repositories.settings.get(ROUND_DRILL)).toBeUndefined()
+    await orderDrillDone()
+    const first = (await repositories.settings.get(ROUND_DRILL))?.value
+    expect(first).toMatchObject({ kind: 'order', shown: 3, of: 5 })
+    await orderDrillDone()
+    expect((await repositories.settings.get(ROUND_DRILL))?.value).toEqual(first)
+  })
+
+  it('trains what the words about the last solve say', () => {
+    solve(0)
+    const last = solve(1)
+    stages.find((stage) => stage.id === `${last.id}-F2L 2`)!.passedEasy = 'FR'
+    const view = readRound(solves, stages, { kind: 'order', shown: 3, of: 5, at: T0 - 1 }, T0 + 3 * 60_000)
+    expect(view).toMatchObject({ step: 'solve', clean: false, headline: 'You took a stuck pair while an easy one was open.', loss: { kind: 'order', shown: 1 } })
   })
 })

@@ -7,7 +7,7 @@ import { RemoteCase } from './remoteCase'
 import { Spin } from './spin'
 
 /** After this long the cube may have been put down and picked up another way. */
-const FORGET_HOLD_MS = 30_000
+export const FORGET_HOLD_MS = 30_000
 
 /** `trailing`: a turn that still belongs to the case before. `next` and `again`: one side four times, forwards or back. */
 export type TurnOutcome = 'trailing' | 'turned' | 'solved' | 'next' | 'again'

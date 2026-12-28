@@ -4,7 +4,7 @@ import { bestAverageOf } from '../domain/statistics'
 import { repositories } from '../storage/database'
 import { solveTrace, type Trace, type Verdict } from './feedback'
 import { ROUND_DRILL } from './run/savedRun'
-import { ROUND, baselineCosts, goodLevel, isOwn, judgeSolve, losses, readSitting, sayChange, sayLoss, shows, solveCosts, stagesBySolve, type Focus, type Loss, type SolveCosts } from './round'
+import { ROUND, baselineCosts, goodLevel, isOwn, judgeSolve, losses, readSitting, sayChange, sayLoss, shows, solveCosts, stagesBySolve, type Focus, type Loss, type SolveCosts, ruleOf, tookStuck } from './round'
 import { readOtherExercise, useOtherVerdicts } from './otherExercise'
 import { readWeeks, type OtherExercise, type Weeks } from './weeks'
 
@@ -49,7 +49,7 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
     const month = solves.filter((solve) => solve.endedAt > now - MONTH_MS && !sitting.round!.includes(solve))
     const before = bestAverageOf(month, ROUND)
     return {
-      step: 'round', ...said, loss: roundTop, rule: roundTop && said.cue,
+      step: 'round', ...said, loss: roundTop, rule: roundTop && ruleOf(roundTop),
       marks: round.map((entry) => !roundTop || !shows(entry, good, roundTop.kind)),
       ao5: sitting.ao5, best: sitting.ao5 !== undefined && before !== undefined && sitting.ao5 < before,
       change
@@ -63,19 +63,23 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
   if (last && lastCosts) {
     const verdict: Verdict = judgeSolve(lastCosts, good, carried)
     const open = known(sitting.open)
-    const rule = [...losses(open, good), ...losses(known(lately), good)].find((loss) => loss.kind === carried)
+    const inOpen = losses(open, good)
+    const inLast = losses([lastCosts], good)
+    // The button trains what the words above it are about.
+    const about = verdict.clean ? undefined : inLast.find(({ kind }) => kind === carried) ?? inLast[0]
+    const rule = [...inOpen, ...losses(known(lately), good)].find((loss) => loss.kind === carried)
     return {
-      rule: rule && sayLoss(rule, 1).cue, change,
+      rule: rule && ruleOf(rule), change,
       step: 'solve', clean: verdict.clean, headline: verdict.headline, cue: verdict.cue,
       trace: solveTrace(last, grouped.get(last.id) ?? []),
       marks: open.map((entry) => (carried ? !shows(entry, good, carried) : !losses([entry], good).length)),
-      loss: losses(open, good).find((loss) => loss.kind === carried) ?? losses(open, good)[0]
+      loss: about ? { ...inOpen.find(({ kind }) => kind === about.kind)!, ...about, shown: open.filter((entry) => shows(entry, good, about.kind)).length, stuckFirst: about.stuckFirst && open.filter(tookStuck).length } : inOpen.find((loss) => loss.kind === carried) ?? inOpen[0]
     }
   }
   if (last) return undefined
   const lateCosts = known(lately)
   const loss = losses(lateCosts, good).find((entry) => entry.kind === carried)
-  return loss && lateCosts.length >= ROUND ? { step: 'before', marks: [], loss, rule: sayLoss(loss, 1).cue, ...sayLoss(loss, lateCosts.length) } : undefined
+  return loss && lateCosts.length >= ROUND ? { step: 'before', marks: [], loss, rule: ruleOf(loss), ...sayLoss(loss, lateCosts.length) } : undefined
 }
 
 export function useRound(solves: SolveRecord[], stages: StageRecord[]) {

@@ -145,7 +145,7 @@ export function SolveRoute() {
   const closeDetail = useCallback(() => setDetailId(undefined), [])
 
   const isListening = connected && capture.status === 'scrambling' && new Set(capture.scrambleMoves.map((move) => move[0])).size < 2
-  useDrillByTurning(round, { solves, stages }, isListening && !isTimeClosed)
+  useDrillByTurning(round, { solves, stages }, isListening && !isTimeClosed && !kindOffer && !detail && !isShelfOpen)
   return (
     <>
       <SolveCockpit

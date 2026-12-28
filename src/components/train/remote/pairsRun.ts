@@ -5,6 +5,7 @@ import { openPairs, type OpenPair } from '../../../domain/openPairs'
 import { TRAILING_MS } from '../../../device/screenCube'
 import { GRIPS, STRAIGHT, throughGrip, type Grip } from './grips'
 import type { Pose } from './pose'
+import { FORGET_HOLD_MS } from './remoteRun'
 import { Spin } from './spin'
 
 /** One turn is a cube being picked up. */
@@ -105,7 +106,10 @@ export class PairsRun {
       this.overAt = at
       return {}
     }
-    if (!this.moves.length) this.pose?.settle()
+    if (!this.moves.length) {
+      if (still > FORGET_HOLD_MS && !this.pose) this.isSure = false
+      this.pose?.settle()
+    }
     this.spin.add(move, still)
     this.moves.push({ move, at })
     for (const track of this.tracks) track.follow(this.moves)
@@ -124,7 +128,13 @@ export class PairsRun {
   }
 
   /** Leaves the cube. It counts when it was tried. */
-  giveUp() { return !this.isOver && this.tried >= TRIED ? this.end(false) : undefined }
+  giveUp() {
+    if (this.isOver || this.tried < TRIED) return undefined
+    const most = Math.max(...this.tracks.map(({ made }) => made.length))
+    const best = this.tracks.filter(({ made }) => made.length === most)
+    if (best.length === 1 && most > this.track!.made.length) this.grip = best[0].grip
+    return this.end(false)
+  }
 
   private holdBest() {
     const now = this.track!
