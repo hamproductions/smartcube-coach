@@ -56,9 +56,9 @@ function live(solves: ReturnType<typeof history>, caseId: string, from: number, 
 
 it('keeps an exercise that helped, and never gives its success to the drill', () => {
   const said = live(history(140, (day, index) => ({ first: inTen(day, index, day < 50 ? 7 : 1) ? 1500 : 200 })), 'coach:flow-1', 30, [45, 48, 51, 54, 57, 60])
-  expect(said.find((entry) => entry.outcome === 'helped')?.text).toContain('Cross to pairs works')
+  expect(said.find((entry) => entry.outcome === 'helped')?.text).toContain('Cross and first pair works')
   expect(said.filter((entry) => entry.text.startsWith('Your drills') && entry.outcome === 'helped')).toEqual([])
-  expect(said.filter(({ day }) => day > 100).every((entry) => entry.offer === 'cross-goal' && entry.isOld)).toBe(true)
+  expect(said.filter(({ day }) => day > 100).every((entry) => entry.offer === 'cross-plan' && entry.isOld)).toBe(true)
   expect(said.filter(({ day }) => day > 100).length).toBe(39)
 })
 
@@ -70,10 +70,10 @@ it('praises nobody when the drill went on and the other exercise was opened too 
 
 it('does not bring back an exercise it gave up', () => {
   const said = live(history(110, (day, index) => ({ first: inTen(day, index, day < 78 ? 7 : 1) ? 1500 : 200 })), 'coach:flow-1', 30, [42, 45, 48, 51, 54, 57, 60])
-  const given = said.find((entry) => entry.outcome === 'same' && entry.text.startsWith('Cross to pairs'))!
+  const given = said.find((entry) => entry.outcome === 'same' && entry.text.startsWith('Cross and first pair'))!
   expect(given.day).toBeGreaterThan(50)
   expect(said.filter(({ day, outcome }) => day > given.day && outcome === 'trying')).toEqual([])
-  expect(said.filter(({ text }) => text.startsWith('Cross to pairs works'))).toEqual([])
+  expect(said.filter(({ text }) => text.startsWith('Cross and first pair works'))).toEqual([])
   for (let day = given.day; day < given.day + 20; day += 1) expect(said.some((entry) => entry.day === day && entry.outcome === 'same')).toBe(true)
 })
 
@@ -93,14 +93,14 @@ it('never speaks of getting cleaner all over when only the drilled habit moved',
 it('offers another exercise when nothing changed, only after five days, and judges that one from its first day', () => {
   const solves = history(60, (day, index) => ({ first: inTen(day, index, 7) ? 1500 : 200 }))
   expect(read(solves, drills('coach:flow-1', 30, 40, 50))).toEqual([])
-  expect(read(solves, drills('coach:flow-1', 30, 35, 40, 45, 50))).toMatchObject([{ outcome: 'same', other: { trainer: 'cross-goal', name: 'Cross to pairs' } }])
+  expect(read(solves, drills('coach:flow-1', 30, 35, 40, 45, 50))).toMatchObject([{ outcome: 'same', other: { trainer: 'cross-plan', name: 'Cross and first pair' } }])
   const later = history(90, (day, index) => ({ first: inTen(day, index, day < 60 ? 7 : 0) ? 1500 : 200 }))
   const opened = { opened: [60, 65, 80].map((day) => START + day * DAY - 1000) }
-  expect(read(later, drills('coach:flow-1', 30, 35, 40, 45, 50), { first: opened })).toMatchObject([{ kind: 'first', outcome: 'helped', other: { trainer: 'cross-goal', name: 'Cross to pairs' }, text: 'Cross to pairs works: you never stop after the cross now. It was 7 of 10.' }])
+  expect(read(later, drills('coach:flow-1', 30, 35, 40, 45, 50), { first: opened })).toMatchObject([{ kind: 'first', outcome: 'helped', other: { trainer: 'cross-plan', name: 'Cross and first pair' }, text: 'Cross and first pair works: you never stop after the cross now. It was 7 of 10.' }])
   const once = { opened: [START + 56 * DAY] }
-  expect(read(solves, drills('coach:flow-1', 30, 35, 40, 45, 50, 57), { first: once })).toMatchObject([{ outcome: 'trying', other: { trainer: 'cross-goal' } }])
+  expect(read(solves, drills('coach:flow-1', 30, 35, 40, 45, 50, 57), { first: once })).toMatchObject([{ outcome: 'trying', other: { trainer: 'cross-plan' } }])
   const noUse = read(history(90, (day, index) => ({ first: inTen(day, index, 7) ? 1500 : 200 })), drills('coach:flow-1', 30, 35, 40, 45, 50), { first: { opened: [60, 65, 70, 75, 85].map((day) => START + day * DAY - 1000) } })
-  expect(noUse).toMatchObject([{ outcome: 'same', text: expect.stringContaining('Cross to pairs has not helped enough with this yet: you stop after the cross in 7 of 10 solves, as before.') }])
+  expect(noUse).toMatchObject([{ outcome: 'same', text: expect.stringContaining('Cross and first pair has not helped enough with this yet: you stop after the cross in 7 of 10 solves, as before.') }])
   expect(noUse[0].other).toBeUndefined()
 })
 

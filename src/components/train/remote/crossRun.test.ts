@@ -12,6 +12,35 @@ const show = () => { clock += 1000; run.show(start, clock) }
 
 beforeAll(async () => { start = await crossOf(4, async () => "R2 D L2 U' B2 U F2 D2 B2 R2 U2 F' D L' B D' R U2 F' L2") })
 
+describe('a cross with its first pair', () => {
+  const pair = ['U', 'R', "U'", "R'"]
+  const near: CrossStart = { setup: "R U R' U' F' R'", need: 2, shortest: ['R', 'F'] }
+  const go = (moves: string[], gap = 150) => moves.map((move) => run.turn(move, (clock += gap))).at(-1)!
+  beforeAll(async () => { run = new CrossRun(await puzzles['3x3x3'].kpuzzle()); run.isWithPair = true })
+
+  it('uncovers after the cross, goes on until a pair is in, and tells the standing before it from the turning', () => {
+    run.show(near, (clock += 1000))
+    go(['R'])
+    expect(run.phase).toBe('turning')
+    expect(go(['F'])).toEqual({})
+    expect(run.phase).toBe('pair')
+    go(['U'], 900)
+    expect(go(pair.slice(1))).toMatchObject({ to: 'next', end: { result: { isDone: true, isWithPair: true, pair: { isDone: true, waitMs: 900, sideMs: 1050 } } } })
+  })
+
+  it('counts a cross whose pair was left, once', () => {
+    run.show({ ...near }, (clock += 1000))
+    go(['R', 'F', 'B'])
+    expect(run.stoodStill((clock += 11_000))).toMatchObject({ result: { isDone: true, pair: { isDone: false } } })
+    expect(go(["B'", 'U', 'R', "U'", "R'"])).toEqual({ to: 'next', end: undefined })
+  })
+
+  it('leaves for the next one with one side four times, also during the pair', () => {
+    run.show({ ...near }, (clock += 1000))
+    expect(go(['R', 'F', 'L', 'L', 'L', 'L'])).toMatchObject({ to: 'next', end: { result: { pair: { isDone: false } } } })
+  })
+})
+
 describe('a covered cross', () => {
   beforeAll(async () => { run = new CrossRun(await puzzles['3x3x3'].kpuzzle()) })
 

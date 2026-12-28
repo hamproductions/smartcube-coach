@@ -66,7 +66,7 @@ export class RemoteRun {
       this.remote = new RemoteCase(this.puzzle, this.remote.record, this.grip)
     }
     if (!this.remote.turns) this.pose?.settle()
-    this.spin = still > SPIN_PAUSE_MS ? [move] : [...this.spin, move].slice(-SPIN)
+    this.count(move, still)
     if (this.remote.turn(move)) {
       const { grip, isSure } = this.remote.gripAfter
       this.gripIsSure = isSure && ((this.gripIsSure && this.remote.grip === this.grip) || this.remote.showsHold)
@@ -77,6 +77,20 @@ export class RemoteRun {
       this.isTrailing = (next) => [solvedWith, this.pose?.grip ?? this.grip].some((held) => throughGrip(next, held)[0] === 'U')
       return 'solved'
     }
+    return this.asked(move)
+  }
+
+  /** Something else follows the solved case, on the same cube. */
+  goOn(move: string, at: number): TurnOutcome {
+    this.count(move, at - this.lastTurnAt)
+    this.lastTurnAt = at
+    this.remote?.goOn(move)
+    return this.asked(move)
+  }
+
+  private count(move: string, still: number) { this.spin = still > SPIN_PAUSE_MS ? [move] : [...this.spin, move].slice(-SPIN) }
+
+  private asked(move: string): TurnOutcome {
     if (!this.spun) return 'turned'
     this.isTrailing = (next) => next[0] === move[0]
     return move.endsWith("'") ? 'again' : 'next'

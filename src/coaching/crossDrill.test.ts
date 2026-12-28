@@ -1,7 +1,7 @@
 import { puzzles } from 'cubing/puzzles'
 import { describe, expect, it } from 'vitest'
 import { optimalCrossMoves } from '../domain/crossSolver'
-import { CROSS_TURNS, crossOf, edgesIn, isCrossDone, nextNeed, readTry, sayCross, type CrossTry } from './crossDrill'
+import { CROSS_TURNS, crossAttempt, crossOf, edgesIn, isCrossDone, nextNeed, readTry, savedCrosses, sayCross, type CrossTry } from './crossDrill'
 
 const SCRAMBLES = ["B' U' L U2 F2 U2 D L' F2 L2 U R2 F2 U D2 F2 L2 D' L2 U' F'", "R2 D L2 U' B2 U F2 D2 B2 R2 U2 F' D L' B D' R U2 F' L2"]
 const went = (need: number, how: 'clean' | 'stopped' | 'missed'): CrossTry => ({ need, turns: need, stops: how === 'stopped' ? 1 : 0, edges: how === 'missed' ? 2 : 4, isDone: how !== 'missed', lookMs: 1, ms: 1 })
@@ -45,6 +45,18 @@ describe('crosses to plan', () => {
     expect(nextNeed(climbed)).toBe(6)
     expect(nextNeed(climbed.slice(1))).toBe(6)
     expect(nextNeed([went(4, 'clean'), ...[7, 7, 7].map((need) => ({ ...went(need, 'clean'), isPicked: true }))])).toBe(4)
+  })
+
+  it('asks for the pair as well before a cross with its pair gets longer, and keeps what it saves', () => {
+    const withPair = (waitMs: number): CrossTry => ({ ...went(4, 'clean'), isWithPair: true, pair: { waitMs, sideMs: waitMs + 200, ms: 1500, isDone: true } })
+    expect(nextNeed([withPair(0), withPair(0), withPair(0)])).toBe(5)
+    expect(nextNeed([withPair(0), withPair(0), withPair(900), withPair(0)])).toBe(4)
+    expect(sayCross(withPair(0), 4)).toBe('In one go. Straight into the pair.')
+    expect(sayCross(withPair(900), 4)).toBe('In one go. You stood 0.9 s before the pair.')
+    for (const tried of [withPair(900), { ...went(5, 'missed'), isWithPair: true, pair: undefined }, { ...went(6, 'stopped'), isWithPair: false, pair: undefined }]) {
+      const saved = crossAttempt('id', { setup: 'R', need: tried.need, shortest: [] }, tried, [], 0)
+      expect(savedCrosses([saved])[0]).toMatchObject(tried)
+    }
   })
 
   it('says one thing about a cross', () => {

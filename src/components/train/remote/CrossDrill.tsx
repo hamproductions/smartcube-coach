@@ -1,7 +1,7 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import { useStepAside } from '../../../app/stepAside'
-import { CROSS_TURNS, isInOneGo, savedCrosses, sayCross } from '../../../coaching/crossDrill'
+import { CROSS_TURNS, isClean, savedCrosses, sayCross } from '../../../coaching/crossDrill'
 import { useTurning } from '../../../device/cubeRemote'
 import { useCubeInUse } from '../../../device/restingCube'
 import { reportedSides } from '../../../domain/cubeHold'
@@ -18,14 +18,16 @@ import { useLean } from './useLean'
 import { useLookAround } from './useLookAround'
 import { usePractised } from './usePractised'
 
-export type CrossChoice = { turns?: number; gyro?: boolean }
+export type CrossChoice = { turns?: number; withPair?: boolean }
 const FIRST: CrossChoice = {}
 
 /** A mixed cube on the screen that is covered at the first turn. Only a cross that was planned to the end can be done like this. */
-export function CrossDrill() {
+export function CrossDrill({ goal }: { goal?: 'cross' | 'pair' } = {}) {
   usePractised('cross')
   usePractising()
   const [choice, remember, ready] = useRemembered<CrossChoice>('trainer-cross', FIRST)
+  useEffect(() => { if (ready && goal) remember({ withPair: goal === 'pair' }) }, [ready, goal, remember])
+  const withPair = choice.withPair === true
   const library = useCaseLibrary(undefined)
   const puzzle = usePuzzle()
   const rotation = useHoldRotation()
@@ -36,7 +38,7 @@ export function CrossDrill() {
   const { lean, straighten, tip, handlers } = useLookAround(held, !isLive)
   const place = useCallback(() => { atOnce(); straighten() }, [atOnce, straighten])
   const saved = useMemo(() => savedCrosses(library.attempts), [library.attempts])
-  const crosses = useCrosses({ puzzle, rotation, pose, history: ready && library.loaded ? saved : undefined, turns: CROSS_TURNS.find((turns) => turns === choice.turns), active: !isOpen, onShown: place, onRecord: library.saveAttempt })
+  const crosses = useCrosses({ puzzle, rotation, pose, history: ready && library.loaded ? saved : undefined, turns: CROSS_TURNS.find((turns) => turns === choice.turns), withPair, active: !isOpen, onShown: place, onRecord: library.saveAttempt })
   const { remote, phase, isAnswered, start } = crosses
   const results = useMemo(() => [...saved, ...crosses.fresh.filter((result) => !saved.some(({ id }) => id === result.id))], [saved, crosses.fresh])
   const cube = Boolean(link.handle)
@@ -44,7 +46,7 @@ export function CrossDrill() {
   const [closed, setClosed] = useState<string>()
   const isShown = last && last.id !== closed && crosses.startedAt === undefined
   const closing = useSwipe(() => { if (last) setClosed(last.id) })
-  useCubeInUse(phase === 'turning')
+  useCubeInUse(crosses.startedAt !== undefined)
   useStepAside(useTurning(cube), true)
   useKeys((key) => {
     if (key === 'ArrowRight' || key === 'n') crosses.go('next')
@@ -65,7 +67,7 @@ export function CrossDrill() {
   const top = reportedSides(rotation).U
   const style = phase === 'turning' ? 'covered' : phase === 'open' && !isAnswered ? 'cross' : 'full'
   const turned = remote ? isLive ? remote.turned : remote.shown : []
-  const hint = phase === 'open' && !isAnswered ? 'Finish it, or any side four times back: again.' : last ? '' : `Plan the whole cross. Your first turn covers it.${isLive ? '' : ' Drag the cube to see its back.'}`
+  const hint = phase === 'open' && !isAnswered ? 'Finish it, or any side four times back: again.' : last ? '' : `Plan the whole cross${withPair ? ' and find the first pair' : ''}. Your first turn covers it.${isLive ? '' : ' Drag the cube to see its back.'}`
   const words = [isShown ? sayCross(last, crosses.need ?? last.need) : '', hint].filter(Boolean).join(' ')
   return (
     <div className={page}>
@@ -81,11 +83,11 @@ export function CrossDrill() {
         </div>
         <div className={css({ flexShrink: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3', textAlign: 'center' })}>
           <div {...closing} className={css({ position: 'relative', px: '12', touchAction: 'pan-y' })}>
-            <Clock startedAt={crosses.startedAt} last={isShown ? { success: last.isDone, turnMs: last.ms, isPlain: last.isDone && !isInOneGo(last) } : undefined} />
+            <Clock startedAt={crosses.startedAt} last={isShown ? { success: last.isDone, turnMs: last.ms + (last.pair?.ms ?? 0), isPlain: last.isDone && !isClean(last) } : undefined} />
             {isShown && <button type="button" aria-label="Close the time" onClick={() => setClosed(last.id)} className={cx(step, css({ position: 'absolute', top: '0', right: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={16} strokeWidth={2.4} /></button>}
           </div>
           {crosses.error && <p role="alert" className={css({ fontSize: 'sm', color: 'stop' })}>{crosses.error}</p>}
-          <p role="status" className={cx(small, css({ minH: '1.4em' }))}>{phase === 'turning' ? '' : words}</p>
+          <p role="status" className={cx(small, css({ minH: '1.4em' }))}>{crosses.startedAt !== undefined ? '' : words}</p>
           {!cube && (
             <div className={css({ display: 'flex', alignItems: 'center', gap: '2' })}>
               <button type="button" aria-label="Again" className={step} onClick={() => crosses.go('again')}><Icon d={IC.back} size={22} strokeWidth={2.4} /></button>
@@ -95,9 +97,9 @@ export function CrossDrill() {
           )}
           {!cube && <p className={small}><CubeAway /></p>}
         </div>
-        <Line ref={opener} disabled={!start} onClick={() => setIsOpen(true)}>{start ? `Cross  ·  ${start.need} turns` : 'Loading'}</Line>
+        <Line ref={opener} disabled={!start} onClick={() => setIsOpen(true)}>{start ? `${withPair ? 'Cross and first pair' : 'Cross'}  ·  ${start.need} turns` : 'Loading'}</Line>
       </div>
-      {isOpen && <CrossShelf turns={choice.turns} results={results} onTurns={(turns) => { remember({ turns }); setIsOpen(false) }} onRemove={(id) => { crosses.forget(id); void library.removeAttempt(id) }} onClose={() => setIsOpen(false)} />}
+      {isOpen && <CrossShelf turns={choice.turns} withPair={withPair} results={results.filter((result) => Boolean(result.isWithPair) === withPair)} onGoal={(next) => { remember({ withPair: next }); setIsOpen(false) }} onTurns={(turns) => { remember({ turns }); setIsOpen(false) }} onRemove={(id) => { crosses.forget(id); void library.removeAttempt(id) }} onClose={() => setIsOpen(false)} />}
     </div>
   )
 }

@@ -4,7 +4,7 @@
 //   await __play.again()               four turns back: the case starts again
 //   await __play.cases(10, { gap: 90, look: 450, grip: 'URFDLB', wrong: 0.1 })
 //   await __play.tumble(20, { lean: 30 })   the same with a gyroscope, turned round in the hands between two cases
-//   await __play.crosses(5, { only: 3 })   the shortest way of each cross under "Cross", or only its first turns
+//   await __play.crosses(5, { only: 3 })   the shortest way of each cross under "Cross", or only its first turns. With { pair: 700 } the first pair follows after that many ms
 //   await __play.covered(10)           the cases of the way "Covered", known by their position alone
 //   await __play.undo()                solves the cube on the screen, whichever page shows it
 //   await __play.real(30, recorded, { speed: 3 })   turns recorded from a real cube
@@ -77,14 +77,24 @@
     }
     return P.report()
   }
-  P.crosses = async (count, { gap = 90, look = 450, grip = 'URFDLB', only = 99 } = {}) => {
+  P.crosses = async (count, { gap = 90, look = 450, grip = 'URFDLB', only = 99, pair } = {}) => {
+    const { optimalCrossPlusPairSolution } = await load('/src/domain/pairSolver.ts')
     const { mixedCube, shortestCross } = await load('/src/coaching/crossDrill.ts')
     for (let i = 0; i < count; i++) {
       await wait(look)
       const before = P.shown()
-      const moves = await shortestCross(await mixedCube(before.replace(/^([xyz][2']? ?)+/, '')))
+      const start = await mixedCube(before.replace(/^([xyz][2']? ?)+/, ''))
+      const moves = await shortestCross(start)
       for (const move of quarters(moves).slice(0, only)) await __cube.turn(held[grip['URFDLB'.indexOf(move[0])]] + move.slice(1), gap)
       if (only < 99) return P.clock()
+      if (pair !== undefined) {
+        const crossed = moves.length ? start.applyAlg(moves.join(' ')) : start
+        let best
+        for (const slot of ['FR', 'FL', 'BR', 'BL']) { const found = await optimalCrossPlusPairSolution(crossed, slot, 8); if (found && (!best || found.length < best.length)) best = found }
+        await wait(pair)
+        for (const move of quarters(best.moves)) await __cube.turn(held[grip['URFDLB'.indexOf(move[0])]] + move.slice(1), gap)
+        moves.push('|', ...best.moves)
+      }
       if (await until(() => !P.shown().startsWith(before), 2000) === undefined) { P.missed.push([i, moves.join(' '), P.shown(), P.clock()]); return P.report() }
       P.solved++
     }

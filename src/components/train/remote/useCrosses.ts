@@ -5,7 +5,7 @@ import { subscribeResolvedMoves } from '../../../device/CubeConnection'
 import { createId } from '../../../domain/ids'
 import type { TrainerAttempt } from '../../../domain/models'
 import { solverMove } from '../cases/caseState'
-import { CrossRun, OUT_OF_PLAN_MS, type CrossEnd, type CrossStep } from './crossRun'
+import { CrossRun, type CrossEnd, type CrossStep } from './crossRun'
 import type { Pose } from './pose'
 
 type Options = {
@@ -16,6 +16,8 @@ type Options = {
   history: CrossResult[] | undefined
   /** How many turns a cross takes. Without it that follows from how the last ones went. */
   turns?: number
+  /** The first pair belongs to it. */
+  withPair: boolean
   /** False while a sheet is open over the cross. */
   active: boolean
   onShown: () => void
@@ -37,7 +39,7 @@ export function useCrosses(options: Options) {
   const [, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion((version) => version + 1), [])
 
-  const needed = useCallback(() => latest.current.turns ?? nextNeed([...latest.current.history ?? [], ...done.current.filter((entry) => !latest.current.history?.some(({ id }) => id === entry.id))]), [])
+  const needed = useCallback(() => latest.current.turns ?? nextNeed([...latest.current.history ?? [], ...done.current.filter((entry) => !latest.current.history?.some(({ id }) => id === entry.id))].filter((entry) => Boolean(entry.isWithPair) === latest.current.withPair)), [])
 
   const prepared = useCallback((need: number) => {
     const known = ready.current.get(need) ?? crossOf(need)
@@ -47,6 +49,7 @@ export function useCrosses(options: Options) {
   }, [])
 
   const show = useCallback((start: CrossStart) => {
+    if (run.current) run.current.isWithPair = latest.current.withPair
     run.current?.show(start, performance.now())
     latest.current.onShown()
     refresh()
@@ -101,19 +104,21 @@ export function useCrosses(options: Options) {
       still.current = window.setTimeout(() => {
         record(current.stoodStill(performance.now()))
         refresh()
-      }, OUT_OF_PLAN_MS)
+      }, current.patienceMs)
       refresh()
     })
     return () => { stop(); window.clearTimeout(still.current) }
   }, [leave, record, refresh])
 
-  const { puzzle, history, turns, active } = options
+  const { puzzle, history, turns, withPair, active } = options
   const isReady = Boolean(puzzle && history)
   useEffect(() => {
     if (!isReady || !puzzle) return
     run.current ??= new CrossRun(puzzle, () => latest.current.pose.current)
-    if (run.current.start?.need !== needed()) void takeNext()
-  }, [isReady, puzzle, turns, needed, takeNext])
+    const { start } = run.current
+    if (start?.need !== needed()) void takeNext()
+    else show(start)
+  }, [isReady, puzzle, turns, withPair, needed, takeNext, show])
 
   /** What was turned before a sheet was opened over the cross is forgotten. */
   useEffect(() => {

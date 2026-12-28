@@ -1,15 +1,17 @@
 import type { KPuzzle } from 'cubing/kpuzzle'
-import { crossRecord, edgesIn, readTry, type CrossStart, type CrossTry } from '../../../coaching/crossDrill'
+import { crossRecord, isCrossDone, edgesIn, pairsIn, readPair, readTry, type CrossStart, type CrossTry } from '../../../coaching/crossDrill'
 import type { Pose } from './pose'
 import { RemoteRun } from './remoteRun'
 
 /** Nobody who has a plan stands still for this long. */
 export const OUT_OF_PLAN_MS = 2500
+/** After the cross everything is in sight, and looking for the pair may take its time. */
+const PAIR_PATIENCE_MS = 10_000
 /** One turn is a cube being picked up, not a cross that was tried. */
 export const TRIED = 2
 
-/** `look`: plan it. `turning`: covered. `open`: the plan ran out or the answer was asked for, so everything can be seen and nothing counts. */
-export type CrossPhase = 'look' | 'turning' | 'open'
+/** `look`: plan it. `turning`: covered. `pair`: the cross is in, everything is in sight and the clock runs on. `open`: the plan ran out or the answer was asked for, so everything can be seen and nothing counts. */
+export type CrossPhase = 'look' | 'turning' | 'pair' | 'open'
 export type CrossStep = 'next' | 'again' | 'before'
 export type CrossEnd = { start: CrossStart; result: CrossTry; moves: string[]; shownAt: number }
 
@@ -25,18 +27,25 @@ export class CrossRun {
   private isKnown = false
   private isOver = false
   private moves: Array<{ move: string; at: number }> = []
+  /** The finished cross, while its first pair is being made. `at` is how many turns it took, `pairs` how many came in with it. */
+  private cross?: { end?: CrossEnd; at: number; pairs: number }
+
+  /** The first pair belongs to it. */
+  isWithPair = false
 
   constructor(puzzle: KPuzzle, poseNow?: () => Pose | undefined) {
     this.hands = new RemoteRun(puzzle, poseNow)
   }
 
   get remote() { return this.start && this.hands.remote }
-  get startedAt() { return this.phase === 'turning' ? this.moves[0]?.at : undefined }
+  get patienceMs() { return this.phase === 'pair' ? PAIR_PATIENCE_MS : OUT_OF_PLAN_MS }
+  get startedAt() { return this.phase === 'turning' || this.phase === 'pair' ? this.moves[0]?.at : undefined }
 
   show(start: CrossStart | undefined, at: number) {
     if (start !== this.start) this.isKnown = false
     this.start = start
     this.isOver = false
+    this.cross = undefined
     this.phase = 'look'
     this.isAnswered = false
     this.moves = []
@@ -61,27 +70,58 @@ export class CrossRun {
 
   turn(move: string, at: number): { to?: CrossStep; end?: CrossEnd } {
     if (!this.start || this.isOver) return {}
+    if (this.cross) return this.turnPair(move, at)
     const outcome = this.hands.turn(move, at)
     if (outcome === 'trailing') return {}
     if (this.phase === 'look') this.phase = 'turning'
     this.moves.push({ move, at })
     if (outcome === 'turned') return {}
     if (outcome === 'solved') {
-      this.hands.endedBefore(at)
-      this.isOver = true
-      return { to: 'next', end: this.end(true) }
+      if (this.isWithPair && this.phase === 'turning') {
+        this.cross = { end: this.end(true), at: this.moves.length, pairs: pairsIn(this.hands.remote!.position) }
+        this.phase = 'pair'
+        return {}
+      }
+      return this.finish(at, this.end(true))
     }
     return { to: outcome === 'again' ? this.back : outcome, end: this.giveUp() }
+  }
+
+  private turnPair(move: string, at: number): { to?: CrossStep; end?: CrossEnd } {
+    const outcome = this.hands.goOn(move, at)
+    this.moves.push({ move, at })
+    const { position } = this.hands.remote!
+    if (isCrossDone(position) && pairsIn(position) > this.cross!.pairs) return this.finish(at, this.endPair(true))
+    return outcome === 'next' || outcome === 'again' ? { to: outcome, end: this.endPair(false) } : {}
+  }
+
+  private finish(at: number, end: CrossEnd | undefined) {
+    this.hands.endedBefore(at)
+    this.isOver = true
+    return { to: 'next' as const, end }
+  }
+
+  private endPair(isDone: boolean): CrossEnd | undefined {
+    const { cross } = this
+    if (this.phase !== 'pair' || !cross?.end) return undefined
+    const moves = this.hands.remote!.turned
+    const after = this.moves.slice(cross.at).map((entry, index) => ({ ...entry, move: moves[cross.at + index] ?? entry.move }))
+    return { ...cross.end, moves, result: { ...cross.end.result, pair: readPair(after, this.moves[cross.at - 1].at, isDone) } }
   }
 
   /** Again, or the cross before while this one has not been touched. */
   get back(): CrossStep { return this.hands.isTried || this.isKnown ? 'again' : 'before' }
 
   /** Leaves the cross. It counts when it was tried. */
-  giveUp() { return this.hands.tried >= TRIED ? this.end(false) : undefined }
+  giveUp() { return this.cross ? this.endPair(false) : this.hands.tried >= TRIED ? this.end(false) : undefined }
 
   /** Still for too long: uncovers it. A single turn is taken back instead. */
   stoodStill(at: number): CrossEnd | undefined {
+    if (this.phase === 'pair' && !this.isOver) {
+      const end = this.endPair(false)
+      this.phase = 'open'
+      return end
+    }
     if (this.phase !== 'turning' || this.isOver) return undefined
     if (this.moves.length < TRIED) {
       this.show(this.start, at)
@@ -96,6 +136,6 @@ export class CrossRun {
     const remote = this.hands.remote
     if (this.phase !== 'turning' || this.isKnown || !this.start || !remote) return undefined
     const moves = remote.turned
-    return { start: this.start, moves, shownAt: this.shownAt, result: readTry(this.moves.map((entry, index) => ({ ...entry, move: moves[index] ?? entry.move })), { need: this.start.need, shownAt: this.shownAt, edges: isDone ? 4 : edgesIn(remote.position), isDone }) }
+    return { start: this.start, moves, shownAt: this.shownAt, result: { isWithPair: this.isWithPair, ...readTry(this.moves.map((entry, index) => ({ ...entry, move: moves[index] ?? entry.move })), { need: this.start.need, shownAt: this.shownAt, edges: isDone ? 4 : edgesIn(remote.position), isDone }) } }
   }
 }

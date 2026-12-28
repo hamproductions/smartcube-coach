@@ -27,7 +27,7 @@ const HALVES_APART = 0.05
 export type Habit = Exclude<LossKind, 'case' | 'long'>
 const HABITS: Record<Habit, { does: string; other: { trainer: string; name: string } }> = {
   cross: { does: 'stop in the cross', other: { trainer: 'cross-plan', name: 'Cross in one go' } },
-  first: { does: 'stop after the cross', other: { trainer: 'cross-goal', name: 'Cross to pairs' } },
+  first: { does: 'stop after the cross', other: { trainer: 'cross-plan', name: 'Cross and first pair' } },
   pairs: { does: 'wait between pairs', other: { trainer: 'f2l-cube', name: 'Covered pairs' } },
   inside: { does: 'stop inside a pair', other: { trainer: 'f2l-cube', name: 'Covered pairs' } },
   look: { does: 'wait before the last layer', other: { trainer: 'cases', name: 'Last-layer cases' } }
@@ -51,10 +51,9 @@ export type Weeks = {
   isOld?: boolean
 }
 
-/** From this moment on these three habits have another exercise than before. What was opened earlier says nothing about it. */
-const CHANGED_AT = Date.UTC(2026, 11, 28, 7)
-const CHANGED: Habit[] = ['cross', 'pairs', 'inside']
-export const otherSince = (habit: Habit) => (CHANGED.includes(habit) ? CHANGED_AT : 0)
+/** From these moments on the habits have another exercise than before. What was opened earlier says nothing about it. */
+const CHANGED_AT: Partial<Record<Habit, number>> = { cross: Date.UTC(2026, 11, 28, 7), pairs: Date.UTC(2026, 11, 28, 7), inside: Date.UTC(2026, 11, 28, 7), first: Date.UTC(2026, 11, 28, 14, 10) }
+export const otherSince = (habit: Habit) => CHANGED_AT[habit] ?? 0
 
 export const isHabit = (name: string): name is Habit => name in HABITS
 

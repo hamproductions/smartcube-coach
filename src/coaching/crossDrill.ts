@@ -1,5 +1,6 @@
 import type { KPattern } from 'cubing/kpuzzle'
 import { puzzles } from 'cubing/puzzles'
+import { crossFaceSpecs } from '../domain/crossF2lPractice'
 import { moveNames, optimalCrossMoves } from '../domain/crossSolver'
 import { readHands } from '../domain/hands/handModel'
 import type { AlgorithmRecord, TrainerAttempt } from '../domain/models'
@@ -78,10 +79,28 @@ export const isCrossDone = (pattern: KPattern) => at(pattern, CROSS_EDGES) === C
 /** How many of the four stand right to each other, wherever the bottom is turned. */
 export const edgesIn = (pattern: KPattern) => Math.max(...ROUND_THE_BOTTOM.map((turn) => at(turn ? pattern.applyMove(turn) : pattern, CROSS_EDGES)))
 
-export type CrossTry = { need: number; turns: number; stops: number; /** Of the four, when it ended. */ edges: number; isDone: boolean; lookMs: number; ms: number }
+/** How many pairs stand in their slots under a finished cross. */
+export const pairsIn = (pattern: KPattern) => {
+  const { CORNERS: { pieces, orientation } } = pattern.patternData
+  return crossFaceSpecs.D.slots.filter(({ corner, edge }) => pieces[corner] === corner && orientation[corner] === 0 && at(pattern, [edge]) === 1).length
+}
+
+/** What came between the cross and the end of the first pair. `waitMs` is the standing before its first side, `sideMs` all the time until then. */
+export type PairTry = { waitMs: number; sideMs: number; ms: number; isDone: boolean }
+type Turned = { move: string; at: number }
+
+/** Turning the top or the bottom is still looking, as in `readSolve`. `crossedAt` is the last turn of the cross. */
+export function readPair(moves: Turned[], crossedAt: number, isDone: boolean): PairTry {
+  const side = moves.findIndex(({ move }) => move[0] !== 'U' && move[0] !== 'D')
+  const upToSide = side < 0 ? moves : moves.slice(0, side + 1)
+  const gaps = upToSide.map(({ at: time }, index) => time - (moves[index - 1]?.at ?? crossedAt))
+  return { waitMs: gaps.filter((gap) => gap >= STOP_MS).reduce((sum, gap) => sum + gap, 0), sideMs: (upToSide.at(-1)?.at ?? crossedAt) - crossedAt, ms: (moves.at(-1)?.at ?? crossedAt) - crossedAt, isDone }
+}
+
+export type CrossTry = { need: number; turns: number; stops: number; /** Of the four, when it ended. */ edges: number; isDone: boolean; lookMs: number; ms: number; /** The first pair was to follow. */ isWithPair?: boolean; pair?: PairTry }
 export type CrossResult = CrossTry & { id: string; at?: number; /** The solver chose how many turns it takes. */ isPicked?: boolean }
 
-export function readTry(moves: Array<{ move: string; at: number }>, { need, shownAt, edges, isDone }: { need: number; shownAt: number; edges: number; isDone: boolean }): CrossTry {
+export function readTry(moves: Turned[], { need, shownAt, edges, isDone }: { need: number; shownAt: number; edges: number; isDone: boolean }): CrossTry {
   const first = moves[0]?.at ?? shownAt
   return {
     need, edges, isDone,
@@ -90,6 +109,9 @@ export function readTry(moves: Array<{ move: string; at: number }>, { need, show
     lookMs: first - shownAt, ms: (moves.at(-1)?.at ?? first) - first
   }
 }
+
+/** The cross in one go, and where the pair belongs to it, straight on into the pair. */
+export const isClean = (result: CrossTry) => isInOneGo(result) && (!result.isWithPair || Boolean(result.pair?.isDone && !result.pair.waitMs))
 
 export const isInOneGo = ({ isDone, stops }: Pick<CrossTry, 'isDone' | 'stops'>) => isDone && stops === 0
 
@@ -100,7 +122,7 @@ export function nextNeed(results: Array<CrossTry & { isPicked?: boolean }>) {
   for (const result of results) {
     if (result.isPicked) continue
     if (result.need !== need) [need, run] = [result.need, 0]
-    if (isInOneGo(result)) run = Math.max(0, run) + 1
+    if (isClean(result)) run = Math.max(0, run) + 1
     else run = result.isDone ? Math.min(0, run) : Math.min(0, run) - 1
     const step = run >= UP_AFTER ? 1 : run <= -DOWN_AFTER ? -1 : 0
     if (!step) continue
@@ -117,7 +139,7 @@ export function crossAttempt(id: string, start: CrossStart, result: CrossTry & {
   return {
     id, sessionId: `trainer-${new Date().toISOString().slice(0, 10)}`, caseId, caseVersion: 1,
     family: 'inspection', protocol: 'inspection-execution', curriculumMode: 'drill',
-    setup: { seed: start.setup, generatorId: CROSS_DRILL, generatorVersion: '1', caseId, scramble: start.setup, constraintHash: [result.need, result.turns, result.stops, result.edges, Number(result.isPicked ?? false)].join(':') },
+    setup: { seed: start.setup, generatorId: CROSS_DRILL, generatorVersion: '1', caseId, scramble: start.setup, constraintHash: [result.need, result.turns, result.stops, result.edges, Number(result.isPicked ?? false), ...(result.isWithPair ? ['pair', ...(result.pair ? [Math.round(result.pair.waitMs), Math.round(result.pair.sideMs), Math.round(result.pair.ms), Number(result.pair.isDone)] : [])] : [])].join(':') },
     input: 'smart-cube', startedAt: shownAt, endedAt: shownAt + result.lookMs + result.ms,
     phaseEvents: [{ phase: 'prompt', at: shownAt, source: 'system' }, { phase: 'execution', at: shownAt + result.lookMs, source: 'cube' }],
     inspectionMs: result.lookMs, executionMs: result.ms, totalMs: result.lookMs + result.ms,
@@ -130,18 +152,21 @@ export function crossAttempt(id: string, start: CrossStart, result: CrossTry & {
 
 export function savedCrosses(attempts: TrainerAttempt[]): CrossResult[] {
   return oldestFirst(attempts.filter((attempt) => attempt.setup.generatorId === CROSS_DRILL)).map((attempt) => {
-    const [need, turns, stops, edges, picked] = attempt.setup.constraintHash.split(':').map(Number)
-    return { id: attempt.id, at: attempt.recordedAt, need, turns, stops, edges, isPicked: picked === 1, isDone: attempt.outcome === 'success', lookMs: attempt.inspectionMs ?? 0, ms: attempt.executionMs ?? attempt.totalMs }
+    const [need, turns, stops, edges, picked, , waitMs, sideMs, ms, isPairDone] = attempt.setup.constraintHash.split(':').map(Number)
+    const isWithPair = attempt.setup.constraintHash.includes(':pair')
+    return { id: attempt.id, at: attempt.recordedAt, need, turns, stops, edges, isPicked: picked === 1, isDone: attempt.outcome === 'success', lookMs: attempt.inspectionMs ?? 0, ms: attempt.executionMs ?? attempt.totalMs, isWithPair, pair: isWithPair && waitMs !== undefined ? { waitMs, sideMs, ms, isDone: isPairDone === 1 } : undefined }
   })
 }
 
 const EXTRA = 2
 const times = (count: number) => (count === 1 ? 'once' : count === 2 ? 'twice' : `${count} times`)
 
+const sayPair = ({ waitMs, isDone }: PairTry) => (!isDone ? ' The pair was left.' : waitMs ? ` You stood ${(waitMs / 1000).toFixed(1)} s before the pair.` : ' Straight into the pair.')
+
 /** One line about the cross just done. */
 export function sayCross(result: CrossTry, next: number) {
   if (!result.isDone) return result.edges === 4 ? 'All four in, only the bottom is turned.' : `${result.edges} of 4 in.`
   const how = isInOneGo(result) ? 'In one go.' : `You stopped ${times(result.stops)}.`
   const long = result.turns >= result.need + EXTRA ? ` ${result.turns} turns, ${result.need} would do.` : ''
-  return `${how}${long}${next > result.need ? ` Now ${next} turns.` : ''}`
+  return `${how}${long}${result.pair ? sayPair(result.pair) : ''}${next > result.need ? ` Now ${next} turns.` : ''}`
 }

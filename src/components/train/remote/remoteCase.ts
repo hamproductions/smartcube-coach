@@ -97,6 +97,16 @@ export class RemoteCase {
     return this.solved
   }
 
+  /** The case is solved and the hands go on, in the hold it has shown. */
+  goOn(move: string) {
+    const held = GRIPS.indexOf(this.grip)
+    const turned = throughGrip(move, this.grip)
+    this.reported.push(move)
+    this.turns += 1
+    this.states[held] = this.states[held].applyMove(turned)
+    this.shown.push(turned)
+  }
+
   private isSolvedIn(grip: Grip) {
     return patternMeetsGoal(this.puzzle, this.states[GRIPS.indexOf(grip)], goalFor(this.record))
   }
