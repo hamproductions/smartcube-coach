@@ -7,14 +7,16 @@ import { segmentCfop } from './reconstruction'
 const solve = JSON.parse(readFileSync(`${process.cwd()}/public/reco/13444.json`, 'utf8')) as { scramble: string; moves: string[] }
 
 describe('per-slot F2L analysis', () => {
-  it('names which slot each pair stage completed, once each', async () => {
+  /** The cube is turned round in this solve, so two pairs can go in at the same place. Their colours differ. */
+  it('names the slot of each pair as it was held, and every pair once by its colours', async () => {
     const events = solve.moves.map((move, index) => ({ move, timestamp: 1_000 + index * 90 }))
     const stages = await segmentCfop(solve.scramble, events, 'reco')
     const slots = stages.filter((stage) => stage.name.startsWith('F2L')).map((stage) => stage.slot)
 
     expect(slots).toHaveLength(4)
     expect(slots.every((slot) => slot !== undefined)).toBe(true)
-    expect(new Set(slots).size).toBe(4)
+    const colours = stages.filter((stage) => stage.name.startsWith('F2L')).map((stage) => stage.slotColours?.map((colour) => colour.name).sort().join())
+    expect(new Set(colours).size).toBe(4)
     for (const slot of slots) expect(['FR', 'FL', 'BR', 'BL']).toContain(slot)
   }, 60_000)
 

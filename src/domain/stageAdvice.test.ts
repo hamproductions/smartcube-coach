@@ -19,9 +19,9 @@ describe('stageAdvice', () => {
     expect(stageAdvice(one, [one])).toMatch(/Recognition took 1\.40s/)
   })
 
-  it('calls out wasted turns against the optimal solution', () => {
-    const one = stage({ recognitionMs: 100, executionMs: 1_500, moveCount: 14, optimalMoveCount: 7 })
-    expect(stageAdvice(one, [one])).toMatch(/7 wasted turns/)
+  it('counts the turns against the known way, a half turn as one', () => {
+    const one = stage({ recognitionMs: 100, executionMs: 1_500, moveCount: 17, turns: 14, neededTurns: 7, optimalMoveCount: 5 })
+    expect(stageAdvice(one, [one])).toBe('14 turns where 7 would do: 7 too many.')
   })
 
   it('calls out the stage that is far slower than the solver’s own others', () => {

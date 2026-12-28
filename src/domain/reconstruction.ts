@@ -3,13 +3,14 @@ import { puzzles } from 'cubing/puzzles'
 import type { KPattern } from 'cubing/kpuzzle'
 import { recognizeOll, recognizePll } from './caseRecognition'
 import { recognizeF2l } from './f2lRecognition'
-import { framePattern, optimalCrossMovesInFrame } from './crossSolver'
+import { SLOT_TURNED_OVER, framePattern, optimalCrossMovesInFrame, turnedOver } from './crossSolver'
 import { optimalCrossPlusPairSolution } from './pairSolver'
 import { betterSlotThan, scoreSlots } from './betterSlot'
 import { reorientToSolvedCenters } from './lastLayer'
 import type { AlgorithmRecord, StageRecord } from './models'
 import { recoveredNotation } from './sliceRecovery'
 import { slotColoursFromPattern } from './slotColours'
+import { countTurns } from './turnCount'
 import { patternToPlayerAlg } from './cubedex/scramble'
 import simplifyRotations from './simplifyRotations'
 
@@ -101,6 +102,8 @@ const rotationFrames = ['', 'x', 'x2', "x'", 'z', "z'"].flatMap((base) => ['', '
 function solveProgress(pattern: KPattern, solved: KPattern, lockedFace?: string) {
   let best = 0
   let slots: F2lSlot[] = []
+  /** Which pair belongs into each slot as the cube lies now. A rotation moves the names, never the pairs. */
+  let pairIn: Record<string, number> = {}
   let frame = ''
   let face = lockedFace
   const candidates = lockedFace ? crossFaces.filter((entry) => entry.name === lockedFace) : crossFaces
@@ -112,12 +115,13 @@ function solveProgress(pattern: KPattern, solved: KPattern, lockedFace?: string)
       if (reached > best) {
         best = reached
         slots = solvedSlotsOn(pattern, reference, candidate)
+        pairIn = Object.fromEntries(candidate.slots.map(({ slot, corner }) => [slot, reference.patternData.CORNERS.pieces[corner]]))
         frame = rotation
         face = candidate.name
       }
     }
   }
-  return { reached: best, slots, frame, face }
+  return { reached: best, slots, pairIn, frame, face }
 }
 
 function reachedOnFace(pattern: KPattern, reference: KPattern, face: CrossFace) {
@@ -203,17 +207,21 @@ async function pairOptimum(pattern: KPattern, slot: F2lSlot, actualMoves: number
  *
  * The final move is excluded: by then the pair is placed, which is not a case.
  */
-export async function f2lCaseOfStage(entryPattern: KPattern, slot: F2lSlot, segment: TimestampedMove[], frame: string, rotations: string[]) {
-  const atEntry = await recognizeF2l(await framePattern(entryPattern, frame, rotations), slot)
-  if (atEntry) return atEntry
+export async function f2lCaseOfStage(entryPattern: KPattern, slot: F2lSlot, segment: TimestampedMove[], frame: string, rotations: string[], isCrossOnTop = false) {
+  const seenFromBelow = async (pattern: KPattern, turned: string[]) => {
+    const framed = await framePattern(pattern, frame, turned)
+    return isCrossOnTop ? turnedOver(framed) : framed
+  }
+  const atEntry = await recognizeF2l(await seenFromBelow(entryPattern, rotations), slot)
+  if (atEntry) return { ...atEntry, after: 0 }
 
   let pattern = entryPattern
   let seen = 0
-  for (const entry of segment.slice(0, -1)) {
+  for (const [index, entry] of segment.slice(0, -1).entries()) {
     pattern = pattern.applyAlg(entry.move)
     if (/^[xyz]/i.test(entry.move)) seen += 1
-    const found = await recognizeF2l(await framePattern(pattern, frame, rotations.slice(seen)), slot)
-    if (found) return found
+    const found = await recognizeF2l(await seenFromBelow(pattern, rotations.slice(seen)), slot)
+    if (found) return { ...found, after: index + 1 }
   }
   return undefined
 }
@@ -329,7 +337,7 @@ export async function segmentCfop(
   let startEvent = 0
   let stageEntryPattern = pattern
   const startPattern = pattern
-  const completedSlots: F2lSlot[] = []
+  const completedPairs: number[] = []
   let stageFrame = ''
   const stages: StageRecord[] = []
   const events = simplifyRotationEvents(rawEvents)
@@ -398,8 +406,8 @@ export async function segmentCfop(
       const longest = gaps.reduce((worst, gap) => gap.ms > worst.ms ? gap : worst, { after: undefined as string | undefined, before: '', ms: 0, index: 0 })
       const rotationMs = gaps.filter(({ before }) => /^[xyz]/i.test(before)).reduce((total, gap) => total + gap.ms, 0)
       const stage = predicates[nextStage]
-      const newSlot = stage.name.startsWith('F2L') ? progress.slots.find((slot) => !completedSlots.includes(slot)) : undefined
-      if (newSlot) completedSlots.push(newSlot)
+      const newSlot = stage.name.startsWith('F2L') ? progress.slots.find((slot) => !completedPairs.includes(progress.pairIn[slot])) : undefined
+      if (newSlot) completedPairs.push(progress.pairIn[newSlot])
       if (segment.length - rotations === 0) {
         if (segment.length === 0) {
           const isPair = stage.name.startsWith('F2L')
@@ -421,7 +429,7 @@ export async function segmentCfop(
             tps: undefined,
             caseId: isPair ? 'f2l-free' : `${stage.name.toLowerCase()}-skip`,
             caseName: isPair ? 'Free pair' : `${stage.name} skip`,
-            slot: newSlot,
+            slot: newSlot && progress.face === 'U' ? SLOT_TURNED_OVER[newSlot] : newSlot,
             confidence: 1,
             notation: ''
           })
@@ -436,6 +444,10 @@ export async function segmentCfop(
         const framedEntry = newSlot
           ? await framePattern(stageEntryPattern, progress.frame, stageRotations)
           : undefined
+        const isCrossOnTop = progress.face === 'U'
+        const asHeld = (slot: F2lSlot): F2lSlot => isCrossOnTop ? SLOT_TURNED_OVER[slot] : slot
+        const heldEntry = framedEntry && isCrossOnTop ? await turnedOver(framedEntry) : framedEntry
+        const heldSlot = newSlot && asHeld(newSlot)
         // F2L stages cost the most time, and until now they carried a slot but no case, so
         // the row could say "F2L 2 took 2.5s" and nothing about what it was.
         const recognized = stage.name === 'OLL'
@@ -448,23 +460,24 @@ export async function segmentCfop(
                 const { pattern, lastLayer } = lastLayerRecognitionInput(stageEntryPattern)
                 return recognizePll(pattern, lastLayer)
               })()
-            : newSlot
-              ? await f2lCaseOfStage(stageEntryPattern, newSlot, segment, progress.frame, stageRotations)
+            : heldSlot
+              ? await f2lCaseOfStage(stageEntryPattern, heldSlot, segment, progress.frame, stageRotations, isCrossOnTop)
               : undefined
-        const optimalPair = newSlot && framedEntry
-          ? await pairOptimum(framedEntry, newSlot, segment.length - stageRotations.length)
+        const turnsOf = (moves: TimestampedMove[]) => countTurns(moves.map(({ move }) => move).filter((move) => !/^[xyz]/i.test(move)))
+        const optimalPair = heldSlot && heldEntry
+          ? await pairOptimum(heldEntry, heldSlot, segment.length - stageRotations.length)
           : undefined
         // Which pair the solver SHOULD have gone for. Every slot still unsolved at this point
         // is scored from the same position, so "you took a 14-move insert when the back-right
         // pair was a 6" is answerable — the single most useful thing a CFOP coach says.
         const freeSlots = newSlot
-          ? (['FR', 'FL', 'BR', 'BL'] as const).filter((slot) => !completedSlots.includes(slot) || slot === newSlot)
+          ? (['FR', 'FL', 'BR', 'BL'] as const).filter((slot) => !completedPairs.includes(progress.pairIn[slot]) || slot === newSlot).map(asHeld)
           : []
-        const betterSlot = newSlot && framedEntry && freeSlots.length > 1
-          ? betterSlotThan(newSlot, await scoreSlots(framedEntry, [...freeSlots]))
+        const betterSlot = heldSlot && heldEntry && freeSlots.length > 1
+          ? betterSlotThan(heldSlot, await scoreSlots(heldEntry, [...freeSlots]))
           : undefined
         const optimalMoveCount = stage.name === 'Cross'
-          ? await optimalCrossMovesInFrame(startPattern, progress.frame, stageRotations)
+          ? await optimalCrossMovesInFrame(startPattern, progress.frame, stageRotations, isCrossOnTop)
           : newSlot
             ? optimalPair?.moves.length
             : recognized?.repertoireMoves
@@ -480,6 +493,7 @@ export async function segmentCfop(
           recognitionMs,
           executionMs,
           moveCount: segment.length - rotations,
+          turns: turnsOf(segment),
           rotationCount: rotations,
           pauseCount: pauses,
           longestPauseMs: Math.round(longest.ms),
@@ -494,12 +508,14 @@ export async function segmentCfop(
           // solver's whole history back at them — including their own fumbling — where what
           // they need is a short alg that puts the same case in front of them.
           setupAlg: setupAlgFor(stageEntryPattern),
-          slot: newSlot,
-          slotColours: newSlot && framedEntry ? slotColoursFromPattern(framedEntry, newSlot) : undefined,
+          // As the solver sees it, with the cross at the bottom.
+          slot: heldSlot,
+          slotColours: newSlot ? slotColoursFromPattern(pattern, newSlot) : undefined,
           optimalMoveCount,
+          neededTurns: stage.name === 'Cross' ? optimalMoveCount : recognized?.repertoireMoves && recognized.repertoireMoves + ('after' in recognized ? turnsOf(segment.slice(0, recognized.after)) : 0),
           optimalMoves: optimalPair?.moves,
           betterSlot: betterSlot && { slot: betterSlot.best.slot, moves: betterSlot.best.moves, saved: betterSlot.saved },
-          betterSlotColours: betterSlot && framedEntry ? slotColoursFromPattern(framedEntry, betterSlot.best.slot) : undefined,
+          betterSlotColours: betterSlot ? slotColoursFromPattern(pattern, asHeld(betterSlot.best.slot)) : undefined,
           frame: progress.frame,
           confidence: 1,
           notation: recoveredNotation(segment.map((entry) => entry.move))

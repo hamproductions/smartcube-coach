@@ -1,6 +1,6 @@
 import { Alg } from 'cubing/alg'
 import { puzzles } from 'cubing/puzzles'
-import { framePattern } from './crossSolver'
+import { framePattern, turnedOver } from './crossSolver'
 import { optimalCrossPlusPairSolution, type PairSlot } from './pairSolver'
 import type { SolveRecord, StageRecord } from './models'
 
@@ -22,7 +22,9 @@ export async function buildPairRedo(solve: Pick<SolveRecord, 'scramble' | 'moves
   const setup = [solve.scramble, ...before].filter(Boolean).join(' ')
   const entry = puzzle.defaultPattern().applyAlg(new Alg(setup))
   const rotations = yours.filter((move) => /^[xyz]/i.test(move))
-  const solution = await optimalCrossPlusPairSolution(await framePattern(entry, stage.frame ?? '', rotations), stage.slot)
+  const framed = await framePattern(entry, stage.frame ?? '', rotations)
+  const isCrossOnTop = [0, 1, 2, 3].every((index) => framed.patternData.EDGES.pieces[index] === index && framed.patternData.EDGES.orientation[index] === 0)
+  const solution = await optimalCrossPlusPairSolution(isCrossOnTop ? await turnedOver(framed) : framed, stage.slot)
   if (!solution || solution.length === 0) return undefined
 
   const yourTurns = yours.filter((move) => !/^[xyz]/i.test(move)).length

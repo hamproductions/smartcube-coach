@@ -100,7 +100,7 @@ describe('reanalyseStoredSolves', () => {
     expect((await repositories.solves.get('solve-1'))?.analysisVersion).toBe('1')
   })
 
-  it('marks a solve it could not analyse, keeping its stages and its old version', async () => {
+  it('marks a solve it could not analyse, keeping its stages, and does not try it again before the next version', async () => {
     await repositories.solves.put(solve({ moves: ['U'] }))
     await repositories.stages.put({
       id: 'solve-1:cross', solveId: 'solve-1', method: 'CFOP', name: 'Cross',
@@ -112,7 +112,8 @@ describe('reanalyseStoredSolves', () => {
     expect(result).toHaveLength(1)
     const stored = await repositories.solves.get('solve-1')
     expect(stored?.analysisError).toMatch(/no cfop stages/i)
-    expect(stored?.analysisVersion).toBe('1')
+    expect(await reanalyseStoredSolves()).toEqual([])
+    expect(await reanalyseStoredSolves('next')).toHaveLength(1)
     expect((await repositories.stages.forSolve('solve-1')).length).toBe(1)
   }, 60_000)
 

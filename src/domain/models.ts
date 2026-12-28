@@ -4,7 +4,7 @@
  * reach solves that were recorded before them. Bump it when `segmentCfop` records something
  * new. This is the record's version, not the backup envelope's `analysisVersion`.
  */
-export const ANALYSIS_VERSION = '7'
+export const ANALYSIS_VERSION = '8'
 
 /**
  * Imported history keeps the splits it came with. The analyser takes over a second a solve, so an
@@ -68,6 +68,8 @@ export type StageRecord = {
   recognitionMs?: number
   executionMs?: number
   moveCount: number
+  /** Turns as a solver counts them: a cube reports a half turn as two quarters, and `moveCount` counts those. */
+  turns?: number
   rotationCount: number
   pauseCount?: number
   tps?: number
@@ -83,6 +85,11 @@ export type StageRecord = {
   /** The slot's two side colours, read from the cube state so they mean something on a real cube. */
   slotColours?: Array<{ name: string; hex: string }>
   optimalMoveCount?: number
+  /**
+   * What the known way takes: for a pair the turns before its case was there and the algorithm the app shows for it, for the
+   * last layer its algorithm, for the cross the shortest one. `optimalMoveCount` of a pair may break other pairs, so it is no goal.
+   */
+  neededTurns?: number
   /** The shorter solution itself — computed anyway, so show it instead of describing it. */
   optimalMoves?: string[]
   /** The better pair's own side colours, recorded the same way as `slotColours`. */

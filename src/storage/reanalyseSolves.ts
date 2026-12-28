@@ -39,22 +39,33 @@ function withRecordedTiming(fresh: StageRecord, previous: StageRecord | undefine
   return merged
 }
 
-async function markFailed(solve: SolveRecord, reason: string): Promise<SolveRecord[]> {
-  const failed = await updateSolve(solve.id, (current) => ({ ...current, analysisError: reason })).catch(() => ({ ...solve, analysisError: reason }))
+/** With `version` the answer is final for this analysis, so the solve is not read again at every start. */
+async function markFailed(solve: SolveRecord, reason: string, version?: string): Promise<SolveRecord[]> {
+  const failed = await updateSolve(solve.id, (current) => ({ ...current, analysisError: reason, ...(version ? { analysisVersion: version } : {}) })).catch(() => ({ ...solve, analysisError: reason }))
   return failed ? [failed] : []
 }
 
 const sameTurns = (left: SolveRecord, right: SolveRecord) => left.scramble === right.scramble && left.moves.join(' ') === right.moves.join(' ')
 
-export async function reanalyseStoredSolves(version = ANALYSIS_VERSION): Promise<SolveRecord[]> {
+const TELL_EVERY_MS = 5000
+
+/** `tell` hears of the solves that are done every few seconds, because all of them can take minutes. */
+export async function reanalyseStoredSolves(version = ANALYSIS_VERSION, tell?: (done: SolveRecord[]) => void): Promise<SolveRecord[]> {
+  let told = 0
+  let toldAt = Date.now()
   const solves = await repositories.solves.all()
-  const stale = solves.filter((solve) => solve.analysisVersion !== version && solve.analysisVersion !== IMPORTED_ANALYSIS && solve.moves.length > 0)
+  const stale = solves.filter((solve) => solve.analysisVersion !== version && solve.analysisVersion !== IMPORTED_ANALYSIS && solve.moves.length > 0).sort((left, right) => right.endedAt - left.endedAt)
   if (stale.length === 0) return []
 
   const allStages = await repositories.stages.all()
   const reanalysed: SolveRecord[] = []
 
   for (const solve of stale) {
+    if (tell && reanalysed.length > told && Date.now() - toldAt > TELL_EVERY_MS) {
+      tell(reanalysed.slice(told))
+      told = reanalysed.length
+      toldAt = Date.now()
+    }
     const previous = allStages.filter((stage) => stage.solveId === solve.id)
     try {
       const offsets = previous.length === 0 && solve.moveOffsetsMs?.length === solve.moves.length ? solve.moveOffsetsMs : undefined
@@ -63,7 +74,7 @@ export async function reanalyseStoredSolves(version = ANALYSIS_VERSION): Promise
       // A solve whose stages cannot be recomputed keeps the ones it has; an empty result would
       // otherwise delete a breakdown the user can currently read.
       if (fresh.length === 0) {
-        reanalysed.push(...await markFailed(solve, 'No CFOP stages could be recognised in this solve.'))
+        reanalysed.push(...await markFailed(solve, 'No CFOP stages could be recognised in this solve.', version))
         continue
       }
       const current = await repositories.solves.get(solve.id)

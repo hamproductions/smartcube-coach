@@ -83,7 +83,22 @@ export async function framePattern(pattern: KPattern, frame: string, rotationsBe
     : rotated
 }
 
-export async function optimalCrossMovesInFrame(pattern: KPattern, frame: string, rotationsBefore: string[] = []): Promise<number | undefined> {
+const TURN_OVER = 'z2'
+/** A slot's name once the cube is turned over left to right. */
+export const SLOT_TURNED_OVER = { FR: 'FL', FL: 'FR', BR: 'BL', BL: 'BR' } as const
+
+/**
+ * The cube turned over, with every colour named after the side it lies on now. A cube reports white on top however it is
+ * held, so whoever crosses on white has the cross on top for the app, while the pair solver, the shortest cross and the
+ * catalogue of pairs all know it at the bottom only.
+ */
+export async function turnedOver(pattern: KPattern) {
+  const solved = (await puzzles['3x3x3'].kpuzzle()).defaultPattern()
+  const transformation = pattern.experimentalToTransformation()
+  return transformation ? solved.applyAlg(TURN_OVER).applyTransformation(transformation).applyAlg(TURN_OVER) : pattern
+}
+
+export async function optimalCrossMovesInFrame(pattern: KPattern, frame: string, rotationsBefore: string[] = [], isOnTop = false): Promise<number | undefined> {
   const puzzle = await puzzles['3x3x3'].kpuzzle()
   const solved = puzzle.defaultPattern()
   const rotated = rotationsBefore.length ? pattern.applyAlg(new Alg(rotationsBefore.join(' '))) : pattern
@@ -91,7 +106,7 @@ export async function optimalCrossMovesInFrame(pattern: KPattern, frame: string,
   const framed = frame && transformation
     ? solved.applyAlg(new Alg(frame).invert()).applyTransformation(transformation)
     : rotated
-  return optimalCrossMoves(framed)
+  return optimalCrossMoves(isOnTop ? await turnedOver(framed) : framed)
 }
 
 export async function optimalCrossMoves(pattern: KPattern): Promise<number | undefined> {

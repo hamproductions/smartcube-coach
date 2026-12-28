@@ -293,16 +293,18 @@ function slotBias(stages: StageRecord[]): Insight | undefined {
 }
 
 /**
- * Extra turns over the shortest solution, by step, priced at this solver's own turn speed.
+ * Extra turns over the known way, by step, priced at this solver's own turn speed.
  */
+const turnsOf = (stage: StageRecord) => stage.turns ?? stage.moveCount
+
 function moveEfficiency(stages: StageRecord[]): Insight | undefined {
-  const scored = stages.filter((stage) => stage.optimalMoveCount !== undefined && stage.moveCount > 0 && familyOf(stage))
+  const scored = stages.filter((stage) => stage.neededTurns !== undefined && stage.moveCount > 0 && familyOf(stage))
   if (scored.length === 0) return undefined
   const solves = new Set(scored.map((stage) => stage.solveId)).size
   if (solves < 2) return undefined
-  const waste = (stage: StageRecord) => Math.max(0, stage.moveCount - (stage.optimalMoveCount as number))
+  const waste = (stage: StageRecord) => Math.max(0, turnsOf(stage) - stage.neededTurns!)
   const turning = stages.reduce((sum, stage) => sum + (stage.executionMs ?? 0), 0)
-  const turns = stages.reduce((sum, stage) => sum + stage.moveCount, 0)
+  const turns = stages.reduce((sum, stage) => sum + turnsOf(stage), 0)
   const msPerTurn = turns > 0 ? turning / turns : 0
   const byFamily = new Map<Family, StageRecord[]>()
   for (const stage of scored) byFamily.set(familyOf(stage)!, [...(byFamily.get(familyOf(stage)!) ?? []), stage])
@@ -319,11 +321,11 @@ function moveEfficiency(stages: StageRecord[]): Insight | undefined {
     id: 'move-efficiency',
     stage: worst.name,
     headline: `Your ${top.family === 'F2L' ? 'F2L pairs take' : `${top.family} takes`} ${top.extraPerSolve.toFixed(0)} more turns a solve than needed`,
-    evidence: `At your turn speed that is about ${ms(savingMs)}s a solve. Worst: your ${spoken} in ${worst.moveCount} turns where ${worst.optimalMoveCount} would do.`,
+    evidence: `At your turn speed that is about ${ms(savingMs)}s a solve. Worst: your ${spoken} in ${turnsOf(worst)} turns where ${worst.neededTurns} would do.`,
     savingMs,
     action: advice.turns,
     trainer: advice.turnsTrainer,
-    example: { solveId: worst.solveId, label: `${stageTitle(worst.name)}: ${worst.moveCount} turns, shortest ${worst.optimalMoveCount}` }
+    example: { solveId: worst.solveId, label: `${stageTitle(worst.name)}: ${turnsOf(worst)} turns, ${worst.neededTurns} would do` }
   }
 }
 

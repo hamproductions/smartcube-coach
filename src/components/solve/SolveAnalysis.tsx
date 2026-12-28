@@ -53,7 +53,7 @@ type Badge = { label: string; tone: 'green' | 'amber' | 'blue' }
 function badgeFor(stage: StageRecord, verdict?: StageVerdict): Badge | undefined {
   if (stage.moveCount === 0) return undefined
   if (stage.longestPauseMs !== undefined && stage.longestPauseMs >= 1000) return { label: 'Fumble', tone: 'amber' }
-  if (stage.optimalMoveCount !== undefined && stage.moveCount > 0 && stage.moveCount <= stage.optimalMoveCount) return { label: 'Optimal', tone: 'green' }
+  if (stage.optimalMoveCount !== undefined && stage.moveCount > 0 && (stage.turns ?? stage.moveCount) <= stage.optimalMoveCount) return { label: 'Optimal', tone: 'green' }
   if (verdict?.turnDeltaMs !== undefined && verdict.usualMs !== undefined && stage.executionMs !== undefined && verdict.turnDeltaMs <= -0.25 * (stage.executionMs - verdict.turnDeltaMs)) return { label: 'Speedy', tone: 'blue' }
   return undefined
 }

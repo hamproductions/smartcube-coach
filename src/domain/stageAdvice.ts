@@ -27,6 +27,7 @@ export function stageAdvice(stage: StageRecord, all: StageRecord[]): string | un
   }
 
   const recognition = stage.recognitionMs ?? 0
+  const turns = stage.turns ?? stage.moveCount
   const share = recognition / ms
 
   // Recognition is the pause before the turns start. More than half the stage spent there
@@ -35,14 +36,14 @@ export function stageAdvice(stage: StageRecord, all: StageRecord[]): string | un
     return `Recognition took ${(recognition / 1000).toFixed(2)}s of ${(ms / 1000).toFixed(2)}s. Drill spotting this case, not turning it.`
   }
 
-  if (stage.optimalMoveCount !== undefined && stage.moveCount - stage.optimalMoveCount >= 4) {
-    const extra = stage.moveCount - stage.optimalMoveCount
+  if (stage.neededTurns !== undefined && turns - stage.neededTurns >= 4) {
+    const extra = turns - stage.neededTurns
     // The move count only. `optimalMoves` is the SHORTEST cross-plus-pair sequence a search
     // can find, and printing it as advice was wrong twice over: it is not an algorithm anybody
     // turns (`U R2 F R2 F2 U' F` for a pair), and the search is free to take apart pairs that
     // were already solved, so following it would undo the solver's own work. The algorithm to
     // use comes from the case catalogue, on its own line, when the case is recognised.
-    return `${stage.moveCount} moves against an optimal ${stage.optimalMoveCount}: ${extra} wasted turns.`
+    return `${turns} turns where ${stage.neededTurns} would do: ${extra} too many.`
   }
 
   const others = all.filter((record) => record.id !== stage.id).map(total).filter((value) => value > 0)
