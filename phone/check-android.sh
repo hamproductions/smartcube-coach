@@ -17,7 +17,7 @@ start() {
   for _ in $(seq 1 30); do
     adb shell uiautomator dump /sdcard/view.xml >/dev/null 2>&1 || true
     screen=$(adb shell cat /sdcard/view.xml 2>/dev/null || true)
-    if grep -q 'Connect cube' <<<"$screen"; then
+    if grep -q 'Browse' <<<"$screen" && grep -q 'Menu' <<<"$screen"; then
       adb exec-out screencap -p > "shots/$1.png"
       echo "$1: the app shows its pages"
       return
