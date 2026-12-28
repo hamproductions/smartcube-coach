@@ -32,16 +32,16 @@ export const smartCubeGuides: Guide[] = [
       { kind: 'text', text: 'The app follows your cube by adding up turns. If one turn is missed, every picture after it is wrong, even though the cube keeps working. It can happen when the connection drops, when a corner twists, or when you take the cube apart.' },
       { kind: 'steps', heading: 'Put it right', steps: [
         'Solve the cube in your hands completely. Line up the top layer too.',
-        'Press "Reset cube". It tells the app that your cube is solved.',
+        'Turn the bottom layer four times in a row. It tells the app that your cube is solved. "My cube is solved" in the menu does the same.',
         'Turn one side and check that the same side turns on screen.'
       ] },
       { kind: 'steps', heading: 'If nothing moves at all', steps: [
         'Turn a side to wake the cube. Many fall asleep when left alone.',
-        'Look at the battery level next to the cube name.',
+        'Look at the battery level at the end of the bar.',
         'Disconnect and connect again.',
         'Close other apps or tabs that may be holding the cube.'
       ] },
-      { kind: 'text', text: 'Only press reset when the cube really is solved. If it is not, the app starts from a wrong place and every scramble check after that will fail.' },
+      { kind: 'text', text: 'Only do this when the cube really is solved. If it is not, the app starts from a wrong place and every scramble check after that will fail.' },
       { kind: 'text', text: 'A twisted corner cannot be seen from the turns. If the cube cannot be solved, twist the corner back by hand, solve it, and then reset.' },
       { kind: 'rule', text: 'Solve first, then reset.' }
     ],

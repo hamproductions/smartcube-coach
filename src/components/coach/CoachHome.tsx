@@ -14,6 +14,7 @@ import { openOtherExercise, readOtherExercise, useOtherVerdicts } from '../../co
 import { readWeeks, type OtherExercise } from '../../coaching/weeks'
 import { caseHref, navigate, routeHref } from '../../app/route'
 import { subscribeResolvedMoves } from '../../device/CubeConnection'
+import { reportedSides } from '../../domain/cubeHold'
 import type { AlgorithmRecord } from '../../domain/models'
 import { repositories } from '../../storage/database'
 import { useHoldRotation } from '../train/cases/hooks'
@@ -87,13 +88,15 @@ export function CoachHome() {
   const turnStarts = Boolean(short && cube.connected && (resume || !doneToday) && !isPaused() && (history === 'ready' || history === 'missing'))
   useEffect(() => {
     if (!short || !turnStarts) return
-    return subscribeResolvedMoves(() => {
-      if (started.current) return
+    const bottom = reportedSides(rotation).D
+    return subscribeResolvedMoves(({ move }) => {
+      // Four of these say that the cube is solved.
+      if (started.current || move[0] === 'D' || move[0] === bottom) return
       started.current = true
       if (resume) navigate({ section: 'coach', detail: 'session' })
       else void startRun(short)
     })
-  }, [short, turnStarts, resume])
+  }, [short, turnStarts, resume, rotation])
 
   if (error) return <div className={pageFrame}><p role="alert" className={css({ color: 'error' })}>{error}. The coach needs local storage to keep your practice.</p></div>
   if (!data || !short || !full || history === 'checking' || history === 'reading') {

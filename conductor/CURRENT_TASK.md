@@ -3,7 +3,9 @@
 Live since 2026-12-28, 11:19: `d92bb7e`, version 1.0.8 (Train with the cube as a remote control: gyroscope, Learn, Drill, Name it, Time attack, saved results). Website, Android, iPhone and the owner's iPad have the same version. Way back: `d1e4d98`. The version is the run number of `apps.yml`; builds made by hand for the iPad count too, so check the number before a release.
 
 ## First next action
-Nothing waits for a release. What the owner finds while practising comes first. The rule and the flow of Train are in `docs/redesign/trainer-flows.md`.
+Branch `coach-next-2` holds the quiet Solve and Train pages: one bar, the time that stays, inspection, filters, four turns of D, the cube that rests by itself. What went where: `docs/research/quiet-pages-2026-12-28.md`. It goes on the owner's iPad as build 9; public only after the owner's word, with a higher number (the next push is run 9, so dispatch and cancel runs until the number is above the one on the iPad).
+
+After a day of use read the connection log from the iPad (`smartcube-coach:connection-log`, or Settings, diagnostics): `dropped` entries are faults, and `rested` entries followed at once by `connected` ones mean that the cube does not go to sleep.
 
 Every gap of `docs/replace-acubemy.md` is closed except the newer acubemy solves, which need a file only the owner can get: free by writing to acubemy, or with their Premium plan. Not tested yet: the app on an iPhone or an Android phone, and the gyroscope in Train with a real cube.
 

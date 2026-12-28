@@ -148,7 +148,7 @@ describe('touch timer without a cube', () => {
     await sleep(1_000)
     fireEvent.touchEnd(screen.getByLabelText('Timer'))
     await sleep(2_000)
-    const stop = screen.getByLabelText('Averages')
+    const stop = screen.getByRole('region', { name: 'Solve' })
     expect(fireEvent.touchStart(stop)).toBe(false)
     fireEvent.touchEnd(stop)
 
@@ -174,7 +174,7 @@ describe('touch timer without a cube', () => {
     await sleep(200)
     expect(timer).toHaveTextContent('0.00')
 
-    const beside = screen.getByLabelText('Averages')
+    const beside = screen.getByLabelText('Scramble')
     expect(fireEvent.touchStart(beside)).toBe(true)
     await sleep(500)
     fireEvent.touchEnd(beside)

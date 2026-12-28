@@ -1,260 +1,145 @@
 import type { ReactNode, Ref } from 'react'
-import { useState } from 'react'
 import { css, cx } from 'styled-system/css'
-import type { Insight } from '../../domain/coachInsights'
-import { InsightCard } from '../history/InsightCard'
+import { CubeAway } from '../shell/CubeStatus'
+import { Icon, IC } from '../ui/Icon'
 import { Moves, WayBack } from '../ui/Moves'
-import { bandSecondary, card, primaryButton, secondaryButton } from '../ui/Page'
+import { primaryButton } from '../ui/Page'
+import { StageKey } from '../ui/StageKey'
+import { useSwipe } from '../ui/useSwipe'
+import type { StageSplit } from './solveRows'
+import type { InspectionView } from './useInspectionClock'
 
-export const STAGE_COLOURS = ['#ffffff', '#12b65a', '#ffd500', '#0b5bd3']
+const STAGE_COLOURS = ['#ffffff', '#12b65a', '#ffd500', '#0b5bd3']
 
-export type SolveRow = { id: string; tps: string; time: string; best?: boolean; selected?: boolean; endedAt?: number }
-export type StageSplit = { label: string; seconds: number; delta?: string; deltaGood?: boolean; tps?: string }
-export type AverageRow = { label: string; now: string; best: string; emphasis?: boolean }
+/** At rest there is the last solve and the next scramble. Then only what the hands are doing. */
+export type SolveMoment = 'rest' | 'scrambling' | 'scrambled' | 'solving'
 
 export type SolveCockpitProps = {
-  solveNumber?: number
+  moment: SolveMoment
   scramble: string
+  progress?: { done: number; offTrack: boolean; undo: string[] }
   elapsed: string
+  /** Counts down between the scramble and the first turn, for those who want it. */
+  inspection?: InspectionView
+  hasInspection: boolean
+  /** The last time stays until it is closed or the next solve starts. */
+  isTimeClosed: boolean
   timerRef?: Ref<HTMLDivElement>
   connected: boolean
-  tps?: string
-  turns?: number
-  fluency?: string
+  connecting: boolean
   splits: StageSplit[]
-  solves: SolveRow[]
-  averages: AverageRow[]
-  sessionName: string
-  insights?: Insight[]
-  onOpenInsights?(): void
+  /** Kind of solves and the averages, in one line. */
+  line: string
   cube: ReactNode
-  onConnect(): void
-  onSelectSolve(id: string): void
-  onReplay?(json: string): void | Promise<void>
-  onReplayLive?(json: string): void | Promise<void>
-  awaitingSolve?: boolean
-  scrambleProgress?: { done: number; total: number; offTrack: boolean; undo: string[] }
-  onNewScramble?(): void
   coach?: ReactNode
-  /** Normal, slow or one-handed. */
-  kindPicker?: ReactNode
-  kindOffer?: ReactNode
-  kindNote?: string
+  offer?: ReactNode
   /** The one thing to keep in mind, on screen while the solver looks at the scrambled cube. */
   reminder?: string
-  yourTurn?: boolean
+  /** The extras stay out of the way until they are wanted. */
+  isAside: boolean
+  onConnect(): void
+  onCloseTime(): void
+  onToggleInspection(): void
+  onNewScramble(): void
+  onOpenSolve?(): void
+  onOpenShelf(): void
 }
 
-export function SolveCockpit({
-  solveNumber, scramble, elapsed, timerRef, connected, tps, turns, fluency,
-  splits, solves, averages, sessionName, insights, onOpenInsights, cube, onConnect, onSelectSolve, onReplay, onReplayLive,
-  awaitingSolve, scrambleProgress, onNewScramble, coach, kindPicker, kindOffer, kindNote, reminder, yourTurn
-}: SolveCockpitProps) {
+const zone = css({ minH: { base: '168px', md: '190px' }, w: 'full', maxW: '58rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2' })
+const quiet = css({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '2', minW: '44px', minH: '44px', px: '3', borderRadius: 'control', color: 'inkVariant', fontSize: 'sm', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums', cursor: 'pointer', _hover: { color: 'ink' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' } })
+
+const digits = css({ fontSize: { base: 'min(27vw, 128px)', md: 'clamp(140px, 19vw, 210px)' }, fontWeight: 'heavy', lineHeight: '0.95', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' })
+const MOODS = { calm: css({ color: 'cube.u' }), soon: css({ color: 'cube.d' }), late: css({ color: 'stop' }) }
+
+export function SolveCockpit(props: SolveCockpitProps) {
+  const { moment, scramble, progress, elapsed, inspection, hasInspection, isTimeClosed, timerRef, connected, connecting, splits, line, cube, coach, offer, reminder, isAside } = props
+  const swipe = useSwipe(props.onCloseTime)
+  const isBlack = moment === 'scrambled' || moment === 'solving'
   const moves = scramble.trim() ? scramble.trim().split(/\s+/) : []
-  const offTrack = Boolean(scrambleProgress?.offTrack)
-  const [trendWindow, setTrendWindow] = useState(12)
-  const total = splits.reduce((sum, split) => sum + split.seconds, 0)
-  const points = solves.slice(0, trendWindow).reverse().map((solve) => Number(solve.time))
-  const timed = points.filter((value) => Number.isFinite(value))
-  const low = Math.min(...timed)
-  const span = Math.max(...timed) - low || 1
-  const trend = timed.length > 1
-    ? points.map((value, index) => ({ value, index })).filter(({ value }) => Number.isFinite(value)).map(({ value, index }, position) => {
-        const x = (index / Math.max(1, points.length - 1)) * 100
-        const y = 38 - ((value - low) / span) * 36
-        return `${position === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`
-      }).join(' ')
-    : ''
   const [whole, fraction] = elapsed.includes('.') ? elapsed.split('.') : [elapsed, undefined]
-
-  const progress = scrambleProgress
-  const compact = Boolean(coach) && !yourTurn
+  // Without a cube the time is also what is held to start.
+  const hasTime = isBlack || !isTimeClosed || !connected
+  const isCubeShown = moment === 'scrambling' || (moment === 'rest' && isTimeClosed)
   return (
-    <div className={css({
-      flex: { lg: '1' }, minH: { lg: '0' }, display: 'grid',
-      gridTemplateColumns: { base: 'minmax(0, 1fr)', lg: '13rem minmax(0, 1fr) 15rem' },
-      gridTemplateAreas: { base: '"stage" "stats" "times"', lg: '"times stage stats"' }
-    })}>
+    <section aria-label="Solve" className={css({ flex: '1', display: 'flex', flexDirection: 'column', alignItems: 'center', px: { base: '4', md: '8' }, pt: { base: '4', md: '7' }, pb: '1', transition: 'background 160ms, color 160ms' }, isBlack && { bg: 'body', color: 'onBody' })}>
       <h1 className={css({ srOnly: true })}>Solve</h1>
-      <aside aria-label="Session solves" className={cx(rail, css({ gridArea: 'times' }))}>
-        <div className={css({ px: '4', pt: '5', pb: '2', display: 'flex', flexDirection: 'column', gap: '2' })}>
-          <span className={css({ fontSize: 'md', fontWeight: 'bold' })}>{sessionName}</span>
-          <span className={css({ display: 'grid', gridTemplateColumns: '1fr 1fr', fontSize: 'xs', color: 'inkVariant' })}>
-            <span>Time</span>
-            <span className={css({ textAlign: 'right' })}>TPS</span>
-          </span>
-        </div>
-        <ol className={css({ flex: '1', minH: '0', overflowY: 'auto', listStyle: 'none', m: '0', px: '1.5', pb: '4', fontVariantNumeric: 'tabular-nums', maxH: { base: '22rem', lg: 'none' } })}>
-          {solves.length === 0 && <li className={css({ px: '2.5', py: '4', color: 'inkVariant', fontSize: 'sm' })}>Your solves appear here.</li>}
-          {solves.map((solve, position) => {
-            const dayOf = (value: number | undefined) => value === undefined || !Number.isFinite(value) || value <= 0 ? undefined : new Date(value).toDateString()
-            const day = dayOf(solve.endedAt)
-            const startsNewDay = day !== undefined && position > 0 && day !== dayOf(solves[position - 1].endedAt)
-            return (
-              <li key={solve.id}>
-                {startsNewDay && (
-                  <span className={css({ display: 'block', px: '2.5', pt: '4', pb: '1', fontSize: 'xs', fontWeight: 'medium', color: 'inkVariant' })}>
-                    {new Date(solve.endedAt as number).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => onSelectSolve(solve.id)}
-                  aria-current={solve.selected ? 'true' : undefined}
-                  className={css({
-                    w: 'full', display: 'grid', gridTemplateColumns: '1fr 1fr', px: '2.5', minH: '44px',
-                    alignItems: 'center', borderRadius: 'control', cursor: 'pointer', textAlign: 'left', _hover: { bg: 'floating' },
-                    _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' }
-                  }, solve.selected && { bg: 'face', color: 'onFace', _hover: { bg: 'face' } })}
-                >
-                  <span className={css({ fontSize: 'md', fontWeight: solve.best ? 'heavy' : 'semibold' })}>{solve.time}{solve.best && <span className={css({ ml: '1.5', fontSize: 'xs' })}>best</span>}</span>
-                  <span className={css({ textAlign: 'right', fontSize: 'sm', color: solve.selected ? 'onFace' : 'inkVariant' })}>{solve.tps}</span>
-                </button>
-              </li>
-            )
-          })}
-        </ol>
-      </aside>
 
-      <section aria-label="Solve" className={css({ gridArea: 'stage', minH: { lg: '0' }, overflowY: { lg: 'auto' }, display: 'flex', flexDirection: 'column', alignItems: 'center', px: { base: '4', lg: '8' }, pt: { base: '2.5', lg: '5' }, pb: '10', transition: 'background 140ms' }, yourTurn && { bg: 'cube.d', color: 'body' })}>
-        {!yourTurn && kindPicker && <div className={css({ w: 'full', display: 'grid', justifyItems: 'center', mb: { base: '1.5', lg: '4' } })}>{kindPicker}</div>}
-        <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2', w: 'full', maxW: '58rem' })}>
-          <Moves label="Scramble" moves={moves} done={progress?.done ?? 0} offTrack={offTrack} faded={yourTurn} size={{ base: '22px', md: '34px' }} />
-          <div aria-live="polite" className={css({ minH: { base: '6', lg: '9' }, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: { base: 'md', md: 'lg' }, fontWeight: 'medium', textAlign: 'center' })}>
-            {offTrack ? <WayBack back={progress?.undo ?? []} lost="Getting a new scramble from where your cube is." />
-              : progress && progress.total > 0 && progress.done < progress.total ? <span className={css({ fontSize: 'sm', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>{progress.done} / {progress.total}</span>
-                : progress ? <strong className={css({ fontWeight: 'bold' })}>Scrambled. Inspect, then start turning.</strong> : null}
+      <div className={zone}>
+        {!isBlack && <Moves label="Scramble" moves={moves} done={progress?.done ?? 0} offTrack={progress?.offTrack} size={{ base: '25px', md: '38px' }} />}
+        <div aria-live="polite">{!isBlack && progress?.offTrack && <WayBack back={progress.undo} lost="Getting a new scramble from where your cube is." />}</div>
+      </div>
+
+      {hasTime && (
+        <div {...(isBlack ? {} : swipe)} className={css({ position: 'relative', w: 'full', maxW: '46rem', display: 'flex', justifyContent: 'center', touchAction: 'pan-y' })}>
+          <div ref={timerRef} aria-label="Timer" className={cx(digits, css({ userSelect: 'none', WebkitUserSelect: 'none' }), inspection ? MOODS[inspection.mood] : moment === 'scrambled' && css({ color: 'cube.d' }))}>
+            {inspection ? inspection.text : <>{whole}{fraction !== undefined && <span className={css({ opacity: '0.6' })}>.{fraction}</span>}</>}
           </div>
+          {!isBlack && !isTimeClosed && <button type="button" aria-label="Close the time" onClick={props.onCloseTime} className={cx(quiet, css({ position: 'absolute', top: '-10', right: { base: '-2', md: '0' }, px: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={18} strokeWidth={2.4} /></button>}
         </div>
+      )}
 
-        <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center' }, compact && { flexDirection: { base: 'row', md: 'column' }, justifyContent: 'center', columnGap: '3' })}>
-          <div className={css({ w: { base: '200px', md: 'min(36dvh, 340px)' }, aspectRatio: '1', flexShrink: '0', display: 'grid', placeItems: 'center' }, compact && { w: { base: '104px', md: 'min(30dvh, 280px)' } })}>{cube}</div>
+      {isBlack && (
+        <div className={css({ textAlign: 'center', mt: '5', minH: '14' })}>
+          {inspection && <p role="status" className={css({ mb: '3', minH: '1.5em', fontSize: { base: '22px', md: '30px' }, fontWeight: 'heavy', color: inspection.mood === 'late' ? 'stop' : 'cube.d' })}>{inspection.call}</p>}
+          {moment === 'scrambled' && reminder && <p className={css({ maxW: '26ch', fontSize: { base: '22px', md: '30px' }, lineHeight: '1.2', fontWeight: 'bold', textWrap: 'balance' })}>{reminder}</p>}
+        </div>
+      )}
 
-          <div className={css({ textAlign: 'center' })}>
-            <div ref={timerRef} aria-label="Timer" className={css({ fontSize: { base: '84px', md: 'clamp(110px, 13vw, 190px)' }, fontWeight: 'heavy', lineHeight: '0.95', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' }, compact && { fontSize: { base: '72px', md: 'clamp(110px, 13vw, 190px)' } })}>
-              {whole}{fraction !== undefined && <span className={css({ opacity: '0.6' })}>.{fraction}</span>}
-            </div>
-            {!yourTurn && (tps || turns !== undefined || fluency) && (
-              <p className={css({ mt: '2', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', columnGap: '5', fontSize: 'md', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums' }, compact && { columnGap: { base: '3', md: '5' }, fontSize: { base: 'sm', md: 'md' }, mt: { base: '1', md: '2' } })}>
-                {solveNumber !== undefined && <span className={css({ color: 'inkVariant' }, compact && { display: { base: 'none', md: 'inline' } })}>Solve {solveNumber}</span>}
-                {tps && <span>{tps} TPS</span>}
-                {turns !== undefined && <span>{turns} turns</span>}
-                {fluency && <span>{fluency} fluency</span>}
+      {isCubeShown && (
+        <div className={css({ flex: '1 1 200px', w: 'full', minH: '180px', containerType: 'size', display: 'grid', placeItems: 'center' })}>
+          <div className={css({ w: 'min(94cqw, 94cqh)', maxW: '560px', aspectRatio: '1' })}>{cube}</div>
+        </div>
+      )}
+
+      {moment === 'rest' && (
+        <div className={css({ w: 'full', maxW: '32rem', mt: { base: '5', md: '6' }, display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: { base: '5', md: '7' } }, !isCubeShown && { flex: '1' })}>
+          {!isTimeClosed && splits.length > 0 && <Split splits={splits} onOpen={props.onOpenSolve} />}
+          {!connected ? (
+            <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3' })}>
+              <button type="button" onClick={props.onConnect} disabled={connecting} className={primaryButton}>{connecting ? 'Connecting' : 'Connect cube'}</button>
+              <p className={css({ fontSize: 'sm', lineHeight: '1.4', color: 'inkVariant' })}>
+                <CubeAway otherwise={(
+                  <>
+                    <span className={css({ '@media (pointer: coarse)': { display: 'none' } })}>Or hold Space and let go to start by hand.</span>
+                    <span className={css({ display: 'none', '@media (pointer: coarse)': { display: 'inline' } })}>Or hold the time and let go to start by hand.</span>
+                  </>
+                )} />
               </p>
-            )}
-          </div>
+            </div>
+          ) : !isTimeClosed && (offer ?? coach)}
         </div>
+      )}
+      {isBlack && <div className={css({ flex: '1' })} />}
 
-        {yourTurn && reminder && <p className={css({ mt: '4', maxW: '30ch', textAlign: 'center', fontSize: { base: '22px', md: '30px' }, lineHeight: '1.15', fontWeight: 'bold', textWrap: 'balance' })}>{reminder}</p>}
-
-        {!yourTurn && kindOffer && <div className={css({ w: 'full', display: 'grid', justifyItems: 'center', mt: { base: '3', md: '6' } })}>{kindOffer}</div>}
-        {!yourTurn && kindNote && !kindOffer && <p className={css({ mt: '3', fontSize: 'md', fontWeight: 'medium', textAlign: 'center' })}>{kindNote}</p>}
-        {!yourTurn && coach && !kindOffer && <div className={css({ w: 'full', display: 'grid', justifyItems: 'center', mt: { base: '3', md: '6' } })}>{coach}</div>}
-
-        {yourTurn && connected && onNewScramble && (
-          <div className={css({ mt: '6', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3' })}>
-            <button type="button" onClick={onNewScramble} className={bandSecondary}>New scramble</button>
-            <p className={css({ fontSize: 'sm' })}>To drop this solve, turn one side round twice.</p>
-          </div>
-        )}
-        {!yourTurn && (
-          <>
-            <div className={css({ mt: '5', display: 'flex', alignItems: 'center', gap: '3', flexWrap: 'wrap', justifyContent: 'center' })}>
-              {!connected && <button type="button" onClick={onConnect} className={primaryButton}>Connect cube</button>}
-              {onNewScramble && <button type="button" onClick={onNewScramble} className={secondaryButton}>New scramble</button>}
-            </div>
-            <p className={css({ mt: '3', color: 'inkVariant', fontSize: 'sm', textAlign: 'center' })}>
-              {connected ? 'Turn the cube to start. The timer stops when it is solved.' : (
-                <>
-                  <span className={css({ '@media (pointer: coarse)': { display: 'none' } })}>Without a cube, hold Space to start the timer. Any key stops it.</span>
-                  <span className={css({ display: 'none', '@media (pointer: coarse)': { display: 'inline' } })}>Without a cube, hold the timer and let go to start. Tap anywhere to stop.</span>
-                </>
-              )}
-            </p>
-          </>
-        )}
-
-        {!yourTurn && ((splits.length > 0 && total > 0) || (insights && insights.length > 0)) && (
-          <div className={css({ w: 'full', maxW: '46rem', mt: '8', display: 'flex', flexDirection: 'column', gap: '5' })}>
-            {splits.length > 0 && total > 0 && (
-              <section aria-label="CFOP split" className={cx(card, css({ p: { base: '4', md: '6' }, display: 'flex', flexDirection: 'column', gap: '4' }))}>
-                <div className={css({ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' })}>
-                  <h2 className={css({ fontWeight: 'bold', fontSize: 'lg' })}>{awaitingSolve ? 'Last solve split' : 'Split'}</h2>
-                  <span className={css({ fontSize: 'sm', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>{total.toFixed(2)}s</span>
-                </div>
-                <div className={css({ p: '4px', bg: 'body', borderRadius: 'control' })}>
-                  <div className={css({ h: '6', display: 'flex', gap: '3px' })}>
-                    {splits.map((split, index) => (
-                      <div key={split.label} title={`${split.label} ${split.seconds.toFixed(2)}s`} className={css({ borderRadius: '6px' })} style={{ width: `${(split.seconds / total) * 100}%`, background: STAGE_COLOURS[index % STAGE_COLOURS.length] }} />
-                    ))}
-                  </div>
-                </div>
-                <div className={css({ display: 'grid', gap: '4' })} style={{ gridTemplateColumns: `repeat(${Math.min(splits.length, 4)}, minmax(0, 1fr))` }}>
-                  {splits.map((split, index) => (
-                    <div key={split.label} className={css({ display: 'flex', flexDirection: 'column', gap: '0.5', fontVariantNumeric: 'tabular-nums' })}>
-                      <span className={css({ display: 'flex', alignItems: 'center', gap: '2', fontSize: 'sm', fontWeight: 'medium' })}><StageKey colour={STAGE_COLOURS[index % STAGE_COLOURS.length]} />{split.label}</span>
-                      <span className={css({ fontSize: { base: 'md', md: 'xl' }, fontWeight: 'bold' })}>
-                        {split.seconds.toFixed(2)}s{split.delta && <span className={css({ fontSize: 'xs', ml: '1', color: split.deltaGood ? 'good' : 'error' })}>{split.delta}</span>}
-                      </span>
-                      {split.tps && <span className={css({ fontSize: 'xs', color: 'inkVariant' })}>{split.tps} TPS</span>}
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {insights && insights.length > 0 && (
-              <section aria-label="What to work on" className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}>
-                <h2 className={css({ fontWeight: 'bold', fontSize: 'lg' })}>What to work on</h2>
-                {insights.map((insight) => <InsightCard key={insight.id} insight={insight} />)}
-                {onOpenInsights && <button type="button" onClick={onOpenInsights} className={cx(secondaryButton, css({ alignSelf: 'flex-start' }))}>All coaching in Stats</button>}
-              </section>
-            )}
-          </div>
-        )}
-      </section>
-
-      <aside aria-label="Averages" className={cx(rail, css({ gridArea: 'stats', overflowY: { lg: 'auto' }, p: '5', gap: '6' }))}>
-        <table className={css({ w: 'full', fontVariantNumeric: 'tabular-nums', borderCollapse: 'collapse' })}>
-          <thead>
-            <tr className={css({ color: 'inkVariant', fontSize: 'xs' })}>
-              <th className={css({ pb: '2' })} />
-              <th className={css({ textAlign: 'right', fontWeight: 'normal', pb: '2' })}>Now</th>
-              <th className={css({ textAlign: 'right', fontWeight: 'normal', pb: '2' })}>Best</th>
-            </tr>
-          </thead>
-          <tbody>
-            {averages.map((row) => (
-              <tr key={row.label}>
-                <th scope="row" className={css({ textAlign: 'left', fontWeight: row.emphasis ? 'bold' : 'medium', py: '1.5', fontSize: 'sm' })}>{row.label}</th>
-                <td className={css({ textAlign: 'right', py: '1.5', fontSize: row.emphasis ? 'xl' : 'md', fontWeight: row.emphasis ? 'heavy' : 'semibold' })}>{row.now}</td>
-                <td className={css({ textAlign: 'right', py: '1.5', fontSize: 'sm', color: 'inkVariant' })}>{row.best}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {trend && (
-          <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
-            <div className={css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between' })}>
-              <label htmlFor="trend-window" className={css({ fontSize: 'sm', fontWeight: 'medium' })}>Trend</label>
-              <select id="trend-window" aria-label="Trend window" value={trendWindow} onChange={(event) => setTrendWindow(Number(event.target.value))} className={css({ minH: '44px', bg: 'surface', borderRadius: 'control', color: 'ink', fontSize: 'sm', px: '2' })}>
-                <option value={5}>last 5</option>
-                <option value={12}>last 12</option>
-                <option value={50}>last 50</option>
-              </select>
-            </div>
-            <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Solve times trend" className={css({ w: 'full', h: '24', color: 'ink', overflow: 'visible' })}>
-              <path d={trend} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-            </svg>
-          </div>
-        )}
-      </aside>
-    </div>
+      <div className={css({ minH: '44px', mt: '3', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'opacity 160ms, visibility 160ms' }, isAside && { opacity: '0', visibility: 'hidden' })}>
+        {isBlack
+          ? <button type="button" onClick={props.onNewScramble} className={cx(quiet, css({ color: 'onBodyDim', _hover: { color: 'onBody' } }))}>Drop this one, new scramble</button>
+          : (
+            <>
+              <button type="button" aria-haspopup="dialog" aria-label={`Your solves, ${line}`} onClick={props.onOpenShelf} className={quiet}>{line}<Icon d="M6 15l6-6 6 6" size={16} strokeWidth={2.4} /></button>
+              <button type="button" role="switch" aria-checked={hasInspection} onClick={props.onToggleInspection} className={quiet}>Inspection {hasInspection ? <strong className={css({ color: 'ink', fontWeight: 'bold' })}>on</strong> : 'off'}</button>
+              <button type="button" aria-label="New scramble" title="New scramble" onClick={props.onNewScramble} className={cx(quiet, css({ px: '0' }))}><Icon d={IC.again} size={18} strokeWidth={2.2} /></button>
+            </>
+          )}
+      </div>
+    </section>
   )
 }
 
-const rail = css({ minH: { lg: '0' }, display: 'flex', flexDirection: 'column', bg: 'container', borderTopWidth: { base: '6px', lg: '0' }, borderColor: 'surface' })
-
-export function StageKey({ colour }: { colour: string }) {
-  return <span aria-hidden className={css({ w: '3.5', h: '3.5', flexShrink: '0', borderRadius: '5px', borderWidth: '2px', borderColor: 'body' })} style={{ background: colour }} />
+function Split({ splits, onOpen }: { splits: StageSplit[]; onOpen?: () => void }) {
+  const total = splits.reduce((sum, split) => sum + split.seconds, 0) || 1
+  return (
+    <button type="button" aria-label="Open the whole solve" onClick={onOpen} className={css({ w: 'full', display: 'flex', flexDirection: 'column', gap: '2.5', borderRadius: 'control', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '4px' } })}>
+      <span className={css({ w: 'full', p: '3px', bg: 'body', borderRadius: 'control', display: 'flex', gap: '3px' })}>
+        {splits.map((split, index) => <span key={split.label} className={css({ h: '5', borderRadius: '6px' })} style={{ width: `${(split.seconds / total) * 100}%`, background: STAGE_COLOURS[index] }} />)}
+      </span>
+      <span className={css({ w: 'full', display: 'flex', justifyContent: 'space-between', gap: '2', fontVariantNumeric: 'tabular-nums' })}>
+        {splits.map((split, index) => (
+          <span key={split.label} className={css({ display: 'inline-flex', alignItems: 'center', gap: '1.5', fontSize: { base: 'sm', md: 'md' }, color: 'inkVariant' })}>
+            <StageKey colour={STAGE_COLOURS[index]} />{split.label} <strong className={css({ color: 'ink', fontWeight: 'bold' })}>{split.seconds.toFixed(1)}</strong>
+          </span>
+        ))}
+      </span>
+    </button>
+  )
 }

@@ -19,7 +19,7 @@ import { trainerById } from './components/train/trainers'
 import { PlanPage } from './components/train/plan/PlanPage'
 import { CoachRoute } from './components/coach/CoachRoute'
 import { CoachSessionStrip } from './coaching/session/CoachSessionStrip'
-import { navigate, useRoute } from './app/route'
+import { useRoute } from './app/route'
 import { CubeConnectionProvider } from './device/CubeConnection'
 import '@fontsource-variable/rubik/index.css'
 import './panda.css'
@@ -47,17 +47,16 @@ function Shell() {
       .catch(() => undefined)
   }, [])
 
-  const trainer = route.section === 'train' ? trainerById(route.detail) : undefined
-  const isCaseOnScreen = route.section === 'train' && (route.detail === undefined || trainer?.kind === 'cases-now')
+  const asksForCube = route.section === 'solve' || (route.section === 'train' && (!route.detail || trainerById(route.detail)?.kind === 'cases-now'))
   const place = [route.section, route.detail, route.item].filter(Boolean).join('/')
 
   return (
-    <AppShell active={route.section} focused={route.section === 'coach' && Boolean(route.detail)} deep={Boolean(trainer) && !isCaseOnScreen} caseOnScreen={isCaseOnScreen}>
+    <AppShell active={route.section} focused={route.section === 'coach' && Boolean(route.detail)} asksForCube={asksForCube}>
       <UnsavedSolves />
       <CoachSessionStrip />
       <ErrorBoundary surface={place} key={place}>
         {route.section === 'coach' && <CoachRoute detail={route.detail} />}
-        {route.section === 'solve' && <SolveRoute onOpenStatistics={() => navigate({ section: 'stats' })} />}
+        {route.section === 'solve' && <SolveRoute />}
         {route.section === 'stats' && <HistoryRoute />}
         {route.section === 'train' && <Train detail={route.detail} item={route.item} />}
         {route.section === 'sheets' && <SheetsPage id={route.detail} />}

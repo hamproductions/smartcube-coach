@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clearDatabase } from './storage/database'
@@ -18,7 +19,7 @@ describe('Smart Cube Coach', () => {
     window.location.hash = '#/solve'
     render(<App />)
 
-    expect(await screen.findByText('TPS', {}, { timeout: 10_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Your solves, Normal' }, { timeout: 10_000 })).toBeInTheDocument()
     expect(screen.queryByText('23.10')).not.toBeInTheDocument()
     expect(screen.queryByText('Second-pair lookahead stalls')).not.toBeInTheDocument()
     expect(screen.queryByText('Demo telemetry · 72%')).not.toBeInTheDocument()
@@ -27,9 +28,11 @@ describe('Smart Cube Coach', () => {
   it('offers every primary destination exactly once in the primary navigation', async () => {
     render(<App />)
     const nav = await screen.findByRole('navigation', { name: 'Primary' }, { timeout: 10_000 })
-    for (const label of ['Coach', 'Solve', 'Train', 'Stats', 'Sheets', 'Browse', 'Settings']) {
-      expect(within(nav).getAllByRole('link', { name: label })).toHaveLength(1)
-    }
+    for (const label of ['Coach', 'Solve', 'Train', 'Sheets', 'Browse']) expect(within(nav).getAllByRole('link', { name: label })).toHaveLength(1)
+    await userEvent.setup().click(within(nav).getByRole('button', { name: 'Menu' }))
+    const menu = screen.getByRole('dialog', { name: 'Menu' })
+    for (const label of ['Stats', 'Settings']) expect(within(menu).getByRole('link', { name: label })).toBeInTheDocument()
+    expect(within(menu).getByRole('button', { name: 'My cube is solved' })).toBeInTheDocument()
   })
 
   it('keeps old Study addresses working inside Browse', async () => {

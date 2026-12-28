@@ -6,8 +6,9 @@ import { ROUND_DRILL, startRun } from '../../coaching/run/savedRun'
 import type { RoundView } from '../../coaching/useRound'
 import { useFullTurn } from '../../device/cubeRemote'
 import { repositories } from '../../storage/database'
-import { TurnTrace } from '../coach/TurnTrace'
-import { bandPrimary } from '../ui/Page'
+import { reportedSides } from '../../domain/cubeHold'
+import { useHoldRotation } from '../train/cases/hooks'
+import { primaryButton } from '../ui/Page'
 
 const otherFor = (view: RoundView) => view.weeks?.find((entry) => entry.kind === view.loss?.kind && entry.other)
 const WHY_OTHER = {
@@ -32,35 +33,30 @@ async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
 /** The coach on the page where the solving happens. In sight without scrolling, because both hands are on the cube. */
 export function RoundCoach({ view, data, listening }: { view: RoundView; data: Omit<CoachData, 'attempts'>; listening: boolean }) {
   const start = () => { void drill(view, data).catch(() => undefined) }
-  useFullTurn(listening && view.step === 'round' && view.loss !== undefined, start)
+  const right = reportedSides(useHoldRotation()).R
+  useFullTurn(listening && view.step === 'round' && view.loss !== undefined, start, '', undefined, right)
   const switched = otherFor(view)
   const instead = switched?.other
   const isBack = view.weeks?.some((entry) => entry.kind === view.loss?.kind && entry.outcome === 'same' && !entry.other)
   const good = view.weeks?.find((entry) => !entry.isOld && (entry.outcome === 'helped' || entry.outcome === 'better'))
-  const calm = view.step !== 'solve'
-  const bg = calm ? 'cube.d' : view.clean ? 'go' : 'stop'
+  const small = css({ fontSize: 'md', lineHeight: '1.35', color: 'inkVariant' })
   return (
-    <section aria-label="Coach" className={css({ w: 'full', maxW: '46rem', borderRadius: 'card', p: { base: '3.5', md: '6' }, display: 'flex', flexDirection: 'column', gap: { base: '2.5', md: '4' }, color: 'body', '& [data-join]': { color: 'body' } }, { bg })}>
-      <div className={css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '3' })}>
-        <span className={css({ fontSize: 'sm', fontWeight: 'semibold' })}>
-          {view.step === 'before' ? 'Today' : view.step === 'round' ? <>These five{view.ao5 !== undefined && <>: {(view.ao5 / 1000).toFixed(2)}{view.best && ', your best five this month'}</>}</> : `Solve ${view.marks.length} of ${ROUND}`}
-        </span>
-        {view.step !== 'before' && <Marks marks={view.marks} />}
-      </div>
-      {view.step === 'before' && good && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{good.text}</p>}
-      {view.change && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{view.change.text}</p>}
+    <section aria-label="Coach" className={css({ w: 'full', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2', textAlign: 'center' })}>
+      {view.step !== 'before' && <Marks marks={view.marks} />}
+      {view.step === 'round' && view.ao5 !== undefined && <p className={small}>These five: {(view.ao5 / 1000).toFixed(2)}{view.best && ', your best five this month'}</p>}
+      {view.step === 'before' && good && <p className={small}>{good.text}</p>}
+      {view.change && <p className={small}>{view.change.text}</p>}
       <div aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
-        <h2 className={css({ fontSize: { base: '22px', md: '30px' }, lineHeight: '1.05', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })}>{view.headline}</h2>
-        <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{view.cue}</p>
+        <h2 className={css({ fontSize: { base: '24px', md: '30px' }, lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })}>{view.headline}</h2>
+        <p className={small}>{view.cue}</p>
       </div>
-      {view.step === 'solve' && view.trace && <TurnTrace trace={view.trace} />}
-      {view.step === 'round' && switched && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{WHY_OTHER[switched.outcome]}</p>}
-      {view.step === 'round' && isBack && <p className={css({ fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>The other exercise has not helped either. Back to the drill.</p>}
+      {view.step === 'round' && switched && <p className={small}>{WHY_OTHER[switched.outcome]}</p>}
+      {view.step === 'round' && isBack && <p className={small}>The other exercise has not helped either. Back to the drill.</p>}
       {view.step === 'round' && view.loss && (
-        <div className={css({ display: 'flex', alignItems: 'center', gap: '3' })}>
-          <button type="button" className={cx(bandPrimary, css({ flexShrink: '0' }))} onClick={start}>{instead ? `Open ${instead.name}` : 'Drill that now'}</button>
-          {listening && <span className={css({ fontSize: 'sm', lineHeight: '1.3', minW: '0', maxW: '24ch' })}>Or turn one side four times. To go on, just scramble.</span>}
-        </div>
+        <>
+          <button type="button" className={cx(primaryButton, css({ mt: '2' }))} onClick={start}>{instead ? `Open ${instead.name}` : 'Drill that now'}</button>
+          {listening && <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>Or turn the right side four times.</span>}
+        </>
       )}
     </section>
   )

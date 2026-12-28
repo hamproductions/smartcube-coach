@@ -7,6 +7,10 @@ export type Preferences = {
   recordSessions: boolean
   /** WCA 15s inspection before the timer starts (export: settings_device_hub). */
   wcaInspection: boolean
+  /** +2 and DNF for inspecting too long. */
+  inspectionPenalties: boolean
+  /** A tone at 8 and 12 seconds. */
+  inspectionSound: boolean
   /** Which colour you hold on top, and which faces you, in case diagrams. */
   diagramTopColor: StickerColor
   diagramFrontColor: StickerColor
@@ -18,6 +22,8 @@ export const defaultPreferences: Preferences = {
   playbackSpeed: 1,
   recordSessions: false,
   wcaInspection: false,
+  inspectionPenalties: false,
+  inspectionSound: false,
   diagramTopColor: 'yellow',
   diagramFrontColor: 'green'
 }

@@ -5,6 +5,7 @@ import { composeSession, type Block, type CoachData, type SessionPlan } from '..
 import { caseRecords } from '../../coaching/run/caseRecords'
 import type { RunEngine, RunState } from '../../coaching/run/engine'
 import { createRun, isOpen, pauseRun, readRun, type RunKind, type SavedRun } from '../../coaching/run/savedRun'
+import { useCubeInUse } from '../../device/restingCube'
 import { useCoachRun } from '../../coaching/run/useCoachRun'
 import { loadCoachData } from '../../coaching/useCoachData'
 import { setCurrentKind } from '../../device/currentKind'
@@ -70,6 +71,8 @@ function Running({ run, data, records }: Loaded) {
   useEffect(() => {
     if (voice && last) say(`${last.headline} ${last.cue}`)
   }, [voice, last])
+
+  useCubeInUse(state.phase === 'turning')
 
   if (state.phase === 'finished' && engine) return <SessionEnd plan={run.plan} results={state.results} before={data.attempts} />
 

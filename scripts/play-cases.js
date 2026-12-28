@@ -20,7 +20,14 @@
   const back = (moves) => [...moves].reverse().map((move) => move.endsWith("'") ? move[0] : `${move}'`)
   const P = window.__play = { missed: [] }
   let frame = ''
-  P.connect = async () => { button(/^Connect/).click(); return Boolean(await until(() => /Disconnect/.test(document.body.textContent), 6000)) }
+  P.connect = async () => { button(/^Connect/).click(); return Boolean(await until(() => document.querySelector('[aria-label*="cube connected"]'), 6000)) }
+  const learn = async () => {
+    if (P.algorithm().length) return
+    button(/·/).click()
+    await until(() => button(/^Learn$/))
+    button(/^Learn$/).click()
+    await until(() => P.algorithm().length)
+  }
   P.mix = async (count, gap = 10) => { for (let i = 0; i < count; i++) await __cube.turn('URFDLB'[Math.floor(Math.random() * 6)] + (Math.random() < 0.5 ? "'" : ''), gap) }
   P.again = async () => { await wait(500); await __cube.turn("L' L' L' L'", 60); await wait(500) }
   P.algorithm = () => [...document.querySelectorAll('[aria-label="Algorithm"] span')].map((entry) => entry.textContent)
@@ -29,7 +36,7 @@
   P.counts = () => window.__play.solved
   P.solved = 0
   P.cases = async (count, { gap = 90, look = 450, grip = 'URFDLB', wrong = 0 } = {}) => {
-    if (!P.algorithm().length) { button(/^Learn$/).click(); await until(() => P.algorithm().length) }
+    await learn()
     const send = async (move, pause = gap) => __cube.turn(held[grip['URFDLB'.indexOf(move[0])]] + move.slice(1), pause)
     for (let i = 0; i < count; i++) {
       await wait(look)
@@ -59,7 +66,7 @@
       __cube.stand({ x, y: -z, z: y, w })
     }
     P.way ??= viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor)
-    if (!P.algorithm().length) { button(/^Learn$/).click(); await until(() => P.algorithm().length) }
+    await learn()
     stand()
     for (let i = 0; i < count; i++) {
       // Whoever turns the cube round while looking sees the one on the screen turn with it, so its sides stay the ones it had when the case came.

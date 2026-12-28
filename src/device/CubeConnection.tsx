@@ -9,6 +9,10 @@ import { CubedexMoveTracker, type ResolvedCubeMove } from './cubedex/moveTracker
 import { CatchUp } from './catchUp'
 import { CubeMemory } from './cubeMemory'
 import { useKeepAwake } from './keepAwake'
+import { isCubeInUse, useRestingCube } from './restingCube'
+import { SolvedGesture } from './solvedGesture'
+import { reportedSides, viewRotationForHold, type Side } from '../domain/cubeHold'
+import { readPreferences } from '../storage/preferences'
 import { keepScramble, takeKeptScramble } from './keptScramble'
 import { CubeLink } from './cubeLink'
 import { forgetLastCube, lastCubeSource } from './sources'
@@ -16,6 +20,7 @@ import { CubedexSolveTracker, type SolveTrackerSnapshot } from './cubedex/solveT
 import { CaptureSession, type CaptureSnapshot } from './capture'
 import { recordCompletedCapture } from './recordCapture'
 import { provenanceOfSource, sharedCoachSession } from '../coaching/session/coachSessionSink'
+import { inspectionRules, readInspection } from '../storage/inspection'
 import { useCoachSessionWiring } from '../coaching/session/useCoachSessionWiring'
 
 type Listener = (event: CubeEvent) => void | Promise<void>
@@ -61,11 +66,14 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
   const link = useRef<CubeLink>(undefined)
   link.current ??= new CubeLink({
     deliver: async (event) => {
-      if (event.type === 'DISCONNECT') comingBack.contactLost = true
+      if (event.type === 'DISCONNECT') comingBack.lose()
       if (event.type === 'BATTERY') setBatteryLevel(event.batteryLevel)
       for (const listener of [...listeners.current]) await listener(event)
     },
     arrived: (cube, held) => comingBack.arrived(cube, held),
+    lost: () => comingBack.lose(),
+    wasTurned: () => comingBack.wasTurned,
+    during: () => whatIsGoingOn(),
     show: (next) => {
       if (next.handle !== undefined) {
         connectedCubeName = next.handle?.name || undefined
@@ -119,7 +127,7 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
 
   const connect = useCallback(async (source: CubeInputSource) => {
     setConnecting(true)
-    if (link.current?.handle) comingBack.contactLost = true
+    if (link.current?.handle) comingBack.lose()
     try {
       sharedCoachSession()?.setProvenance(provenanceOfSource(source.id))
       return await link.current?.connect(source, setStatus)
@@ -133,9 +141,12 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
 
   const disconnect = useCallback(async () => {
     forgetLastCube()
-    comingBack.contactLost = true
+    comingBack.lose()
     await link.current?.disconnect()
   }, [])
+
+  useEffect(() => onSolvedGesture(() => setStatus(MARKED_SOLVED)), [])
+  useRestingCube(handle, subscribe, whatKeepsTheCube, () => void link.current?.rest())
 
   const value = useMemo<CubeConnectionValue>(
     () => ({ handle, status, connecting, searching, batteryLevel, connect, disconnect, subscribe, setStatus }),
@@ -164,6 +175,8 @@ export type CubedexTrackerState = SolveTrackerSnapshot & { lastMove: ResolvedCub
 // Tracked cube state must outlive any single page, exactly as the connection does. While
 // these refs were per-component, navigating away mid-scramble destroyed the tracker: the
 // header kept reporting a live cube while the app had forgotten where that cube was.
+export const MARKED_SOLVED = 'Tracking restarted from solved'
+
 let onSharedResolvedMove: ((resolved: ResolvedCubeMove) => void) | null = null
 let captureSuspended = false
 let connectedCubeName: string | undefined
@@ -209,9 +222,11 @@ export function ensureSharedTrackers(targetScramble = '') {
         movedWhileSuspended = true
       } else {
         const capture = ensureSharedCapture()
+        const side = solvedGesture.feel(resolved.move, underWay(), performance.now())
         for (const raw of resolved.rawMoves) {
           await capture.handleMove(raw.move, raw.cubeTimestamp ?? null, raw.localTimestamp ?? raw.timestamp)
         }
+        if (side) void markSolvedBy(side as Side).catch(() => undefined)
       }
       onSharedResolvedMove?.(resolved)
       for (const listener of [...resolvedMoveListeners]) listener(resolved)
@@ -219,6 +234,34 @@ export function ensureSharedTrackers(targetScramble = '') {
     sharedMoveTracker.current.onReset = () => { for (const listener of [...trackerResetListeners]) listener() }
     void sharedMoveTracker.current.reset()
   }
+}
+
+const solvedGesture = new SolvedGesture()
+const gestureListeners = new Set<() => void>()
+const onSolvedGesture = (listener: () => void) => {
+  gestureListeners.add(listener)
+  return () => { gestureListeners.delete(listener) }
+}
+
+function underWay() {
+  const { status, matchedIndex } = ensureSharedCapture().snapshot
+  if (['ready', 'inspection', 'solving'].includes(status)) return 'solving'
+  return status === 'scrambling' && (matchedIndex ?? 0) > 0 ? 'scrambling' : 'free'
+}
+
+const whatKeepsTheCube = () => {
+  const state = captureSuspended ? 'free' : underWay()
+  return state === 'solving' ? 'solve' : state === 'scrambling' || isCubeInUse() ? 'started' : undefined
+}
+
+const whatIsGoingOn = () => captureSuspended ? isCubeInUse() ? 'case' : 'training' : underWay() === 'free' ? 'nothing' : underWay()
+
+/** "D" is the side the cube calls D, and also the one at the bottom in the hold this solver chose. */
+async function markSolvedBy(side: Side) {
+  const { diagramTopColor, diagramFrontColor } = await readPreferences()
+  if (side !== 'D' && side !== reportedSides(viewRotationForHold(diagramTopColor, diagramFrontColor)).D) return
+  await resetTrackedCubeToSolved()
+  for (const listener of gestureListeners) listener()
 }
 
 const resolvedMoveListeners = new Set<(resolved: ResolvedCubeMove) => void>()
@@ -278,6 +321,8 @@ function registerTrackerBus(subscribe: (listener: (event: CubeEvent) => void | P
  */
 export async function resetTrackedCubeToSolved() {
   if (!connectedCubeName) cubeMemory.forget()
+  await restarting
+  comingBack.agrees = true
   await sharedSolveTracker.current?.resetToSolvedState()
   await sharedMoveTracker.current?.reset()
   // The capture session is app-owned state too. Resetting only the trackers left it
@@ -333,15 +378,16 @@ export function ensureSharedCapture() {
       if (snapshot.status === 'scrambling' && (snapshot.backToSolved || snapshot.recoveryUnreachable)) restartLostScramble()
     }
   )
+  sharedCapture.current.countsInspection = () => inspectionRules().isOn && inspectionRules().hasPenalties
+  void readInspection().catch(() => undefined)
   return sharedCapture.current
 }
 
-let restartingScramble = false
+let restarting: Promise<unknown> | undefined
 
 function restartLostScramble() {
-  if (restartingScramble || captureSuspended) return
-  restartingScramble = true
-  void newSharedScramble().catch(() => undefined).finally(() => { restartingScramble = false })
+  if (restarting || captureSuspended) return
+  restarting = newSharedScramble().catch(() => undefined).finally(() => { restarting = undefined })
 }
 
 export function subscribeCapture(listener: (snapshot: CaptureSnapshot) => void) {

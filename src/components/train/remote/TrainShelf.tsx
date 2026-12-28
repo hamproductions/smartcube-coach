@@ -1,0 +1,42 @@
+import { css, cx } from 'styled-system/css'
+import { routeHref } from '../../../app/route'
+import type { CaseSet } from '../cases/catalogue'
+import { Sheet } from '../../ui/Sheet'
+import { WAYS, canName, type Way } from './choice'
+import { pill, plain } from './look'
+import { Results } from './Results'
+import type { CaseRun, RemoteResult } from './savedResults'
+
+/** Everything about practising that is not the case in hand. It waits behind the line under the clock. */
+export function TrainShelf({ set, way, count, results, runs, onWay, onCases, onPractise, onRemove, onClose }: {
+  set: CaseSet
+  way: Way
+  count: string
+  results: RemoteResult[]
+  runs: CaseRun[]
+  onWay: (way: Way) => void
+  onCases: () => void
+  onPractise: (caseIds: string[], set: CaseSet) => void
+  onRemove: (id: string) => void
+  onClose: () => void
+}) {
+  return (
+    <Sheet label="Practice" isBlack onClose={onClose}>
+      <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
+        <div role="group" aria-label="Way to practise" className={css({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2' })}>
+          {WAYS.filter((entry) => entry.way !== 'name' || canName(set)).map((entry) => <button key={entry.way} type="button" aria-pressed={way === entry.way} className={pill} onClick={() => onWay(entry.way)}>{entry.label}</button>)}
+        </div>
+        <button type="button" aria-haspopup="dialog" className={cx(plain, css({ justifyContent: 'space-between', minH: '52px' }))} onClick={onCases}>
+          <span>{set}{' '}<span className={css({ color: 'onBodyDim', fontWeight: 'medium' })}>{count}</span></span>
+          <span className={css({ color: 'onBodyDim', fontWeight: 'medium' })}>Choose cases</span>
+        </button>
+      </div>
+      <section aria-label="Results"><Results set={set} results={results} runs={runs} onPractise={onPractise} onRemove={onRemove} /></section>
+      <section aria-label="With the cube" className={css({ fontSize: 'sm', lineHeight: '1.5', color: 'onBodyDim' })}>
+        <p>Any side four times: next. Four times back: again.</p>
+        <p>Tap the case to see its algorithm.</p>
+      </section>
+      <a href={routeHref({ section: 'train', detail: 'more' })} className={plain}>Other trainers</a>
+    </Sheet>
+  )
+}

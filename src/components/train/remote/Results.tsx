@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import { caseInWords, caseTitle } from '../../../domain/caseTitle'
+import { NO_FILTER, inOrder, inWords, isSame, narrow, type Filtered } from '../../../domain/resultFilter'
+import { FilterBar, type QuickChoice } from '../../ui/FilterBar'
 import { DASH } from '../../ui/Page'
 import { CasePicture } from '../../ui/CaseTag'
+import { CASE_SETS, matchesSet, type CaseSet } from '../cases/catalogue'
 import { seconds } from '../cases/hooks'
-import { main, pill, plain } from './look'
+import { main, plain } from './look'
 import { averages, byCase, type CaseRun, type RemoteResult } from './savedResults'
 
 const SHOWN = 60
@@ -14,24 +17,37 @@ const number = css({ fontVariantNumeric: 'tabular-nums' })
 const day = (at?: number) => at === undefined ? '' : new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 type Props = {
-  set: string
+  /** The set being practised, which is what is shown until something else is asked for. */
+  set: CaseSet
+  /** Every result of every set, oldest first. */
   results: RemoteResult[]
   runs: CaseRun[]
-  onPractise: (caseIds: string[]) => void
+  onPractise: (caseIds: string[], set: CaseSet) => void
   onRemove: (id: string) => void
 }
 
-/** Everything done in this set, on this device and those it shares with. */
+const QUICK: QuickChoice[] = [{ label: 'Missed', patch: { outcome: 'missed' } }, { label: 'Slowest', patch: { order: 'cases' } }]
+const read = (result: RemoteResult): Filtered => ({ at: result.at, ms: result.turnMs, isMissed: !result.success, caseId: result.record.id })
+const isIn = (set: CaseSet) => (result: RemoteResult) => matchesSet(result.record, set)
+
+/** Everything done, on this device and those it shares with. */
 export function Results({ set, results, runs, onPractise, onRemove }: Props) {
-  const [view, setView] = useState<'latest' | 'cases'>('latest')
-  const solved = results.filter((result) => result.success).length
+  const [filter, setFilter] = useState(NO_FILTER)
+  const [shown, setShown] = useState(set)
+  const sets = useMemo(() => CASE_SETS.filter((name) => name === set || results.some(isIn(name))), [results, set])
+  const found = useMemo(() => narrow(results.filter(isIn(shown)), read, filter, Date.now()), [results, shown, filter])
+  const solved = found.filter((result) => result.success).length
   if (!results.length) return <p className={css({ color: 'onBodyDim', fontSize: 'sm', lineHeight: '1.5' })}>Nothing done in {set} yet. Every case you turn is saved and shown here.</p>
+  const only = filter.caseId ? found[0]?.record ?? results.find((result) => result.record.id === filter.caseId)?.record : undefined
+  const words = inWords(found.length, [`${shown} case`, `${shown} cases`], filter, only && (caseTitle(only.name) || 'this one'))
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
+      <FilterBar filter={filter} none={NO_FILTER} words={words} isBlack quick={QUICK} sets={{ all: sets, shown, own: set, onPick: (next) => setShown(next as CaseSet) }} onChange={setFilter} />
+      {only && <CasePicture record={only} size={72} />}
       <table className={cx(number, css({ w: 'full', fontSize: 'md', borderCollapse: 'collapse', '& td, & th': { textAlign: 'right', py: '1' }, '& th:first-child, & td:first-child': { textAlign: 'left' } }))}>
-        <thead><tr className={heading}><th className={css({ fontWeight: 'semibold' })}>{solved} of {results.length} solved</th><th className={css({ fontWeight: 'medium' })}>Now</th><th className={css({ fontWeight: 'medium' })}>Best</th></tr></thead>
+        <thead><tr className={heading}><th className={css({ fontWeight: 'semibold' })}>{solved} of {found.length} solved</th><th className={css({ fontWeight: 'medium' })}>Now</th><th className={css({ fontWeight: 'medium' })}>Best</th></tr></thead>
         <tbody>
-          {averages(results).filter((row) => row.count === 1 || solved >= row.count).map((row) => (
+          {averages(found).filter((row) => row.count === 1 || solved >= row.count).map((row) => (
             <tr key={row.count}>
               <td className={css({ color: 'onBodyDim' })}>{row.count === 1 ? 'Time' : `Average of ${row.count}`}</td>
               <td className={css({ fontWeight: 'bold' })}>{seconds(row.now) || DASH}</td>
@@ -41,13 +57,10 @@ export function Results({ set, results, runs, onPractise, onRemove }: Props) {
         </tbody>
       </table>
 
-      {runs.length > 0 && <Runs runs={runs} />}
-
-      <div role="group" aria-label="Show" className={css({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5' })}>
-        <button type="button" aria-pressed={view === 'latest'} className={pill} onClick={() => setView('latest')}>Latest</button>
-        <button type="button" aria-pressed={view === 'cases'} className={pill} onClick={() => setView('cases')}>Slowest cases</button>
-      </div>
-      {view === 'latest' ? <Latest results={results} onRemove={onRemove} /> : <Cases results={results} onPractise={onPractise} />}
+      {runs.length > 0 && shown === set && isSame(filter, NO_FILTER) && <Runs runs={runs} />}
+      {filter.order === 'cases'
+        ? <Cases results={found} onPractise={(ids) => onPractise(ids, shown)} />
+        : <Latest results={inOrder([...found].reverse(), read, filter.order)} onRemove={onRemove} onOnly={(caseId) => setFilter({ ...filter, caseId: filter.caseId === caseId ? '' : caseId })} />}
     </div>
   )
 }
@@ -65,13 +78,13 @@ function Runs({ runs }: { runs: CaseRun[] }) {
 
 const row = css({ display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) auto', alignItems: 'center', columnGap: '3', minH: '52px', borderBottomWidth: '1px', borderColor: 'key' })
 
-function Latest({ results, onRemove }: { results: RemoteResult[]; onRemove: (id: string) => void }) {
+function Latest({ results, onRemove, onOnly }: { results: RemoteResult[]; onRemove: (id: string) => void; onOnly: (caseId: string) => void }) {
   const [asked, setAsked] = useState<string>()
   return (
-    <ul aria-label="Latest" className={css({ listStyle: 'none', m: '0', p: '0' })}>
-      {[...results].reverse().slice(0, SHOWN).map((result) => (
+    <ul aria-label="Results, one by one" className={css({ listStyle: 'none', m: '0', p: '0' })}>
+      {results.slice(0, SHOWN).map((result) => (
         <li key={result.id} className={cx(row, number)}>
-          <CasePicture record={result.record} size={44} silent={Boolean(caseTitle(result.record.name))} />
+          <button type="button" aria-label={`Only ${caseInWords(result.record)}`} onClick={() => onOnly(result.record.id)} className={css({ cursor: 'pointer', borderRadius: '6px', _focusVisible: { outline: '3px solid', outlineColor: 'onBody' } })}><CasePicture record={result.record} size={44} silent /></button>
           <span className={css({ minW: '0', display: 'flex', flexDirection: 'column' })}>
             <span className={css({ truncate: true, fontSize: 'sm' })}>{caseTitle(result.record.name)}</span>
             {result.lookMs !== undefined && <span className={css({ fontSize: 'xs', color: 'onBodyDim' })}>look {seconds(result.lookMs)}</span>}
@@ -87,6 +100,7 @@ function Latest({ results, onRemove }: { results: RemoteResult[]; onRemove: (id:
 
 function Cases({ results, onPractise }: { results: RemoteResult[]; onPractise: (caseIds: string[]) => void }) {
   const cases = byCase(results)
+  if (!cases.length) return null
   return (
     <>
       <button type="button" className={main} onClick={() => onPractise(cases.slice(0, SLOWEST).map((entry) => entry.record.id))}>
@@ -107,24 +121,5 @@ function Cases({ results, onPractise }: { results: RemoteResult[]; onPractise: (
         ))}
       </ul>
     </>
-  )
-}
-
-const hasDialogs = () => typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function'
-
-/** The same results over the whole page, where there is no room beside the cube. */
-export function ResultsSheet({ onClose, ...props }: Props & { onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => { if (hasDialogs()) dialog.current?.showModal() }, [])
-  return (
-    <dialog ref={dialog} open={!hasDialogs() || undefined} aria-label="Results" onClose={onClose} className={css({ position: 'fixed', inset: '0', w: 'full', h: 'full', maxW: 'none', maxH: 'none', m: '0', p: '0', bg: 'body', color: 'onBody', border: 'none' })}>
-      <div className={css({ h: 'full', display: 'flex', flexDirection: 'column', maxW: '640px', mx: 'auto', px: '4', pt: 'calc(env(safe-area-inset-top, 0px) + 12px)' })}>
-        <header className={css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: '0', pb: '3' })}>
-          <h2 className={css({ fontSize: 'xl', fontWeight: 'heavy' })}>{props.set}</h2>
-          <button type="button" className={plain} onClick={onClose}>Close</button>
-        </header>
-        <div className={css({ flex: '1', overflowY: 'auto', pb: 'calc(env(safe-area-inset-bottom, 0px) + 24px)' })}><Results {...props} /></div>
-      </div>
-    </dialog>
   )
 }

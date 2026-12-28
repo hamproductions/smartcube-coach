@@ -4,7 +4,7 @@ import { card, primaryButton, secondaryButton } from '../ui/Page'
 import type { Asked } from './useKindOffer'
 
 const segment = css({
-  flex: '1', minW: '0', minH: '44px', px: { base: '3', md: '5' }, borderRadius: 'sticker', color: 'onBodyDim', fontSize: { base: 'sm', md: 'md' }, fontWeight: 'medium', cursor: 'pointer', whiteSpace: 'nowrap',
+  flex: '1', minW: '0', minH: '44px', px: '2', borderRadius: 'sticker', color: 'onBodyDim', fontSize: { base: 'sm', md: 'md' }, fontWeight: 'medium', cursor: 'pointer', whiteSpace: 'nowrap',
   _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' },
   '&[aria-pressed=true]': { bg: 'face', color: 'onFace', fontWeight: 'bold' }
 })

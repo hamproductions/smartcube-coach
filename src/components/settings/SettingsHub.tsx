@@ -1,8 +1,9 @@
+import { InspectionSwitches } from '../solve/InspectionSwitches'
 import { useEffect, useState, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
 import { SyncPanel } from '../../personal/SyncPanel'
 import { schemeFor, type StickerColor } from '../ui/LastLayerDiagram'
-import { resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
+import { MARKED_SOLVED, resetTrackedCubeToSolved, useCubeConnection } from '../../device/CubeConnection'
 import { bluetoothSource } from '../../device/sources'
 import { supportsWebBluetooth } from '../../device/webBluetooth'
 import { HistoryImport } from '../coach/HistoryImport'
@@ -87,7 +88,7 @@ export function SettingsHub() {
               : <button type="button" onClick={connect} disabled={cube.connecting || !bluetooth} className={primaryButton}>{cube.connecting ? 'Connecting...' : 'Connect cube'}</button>}
             <button
               type="button"
-              onClick={() => { void resetTrackedCubeToSolved().then(() => { cube.setStatus('Tracking restarted from solved'); setNotice('Tracking restarted. The app now treats your cube as solved.') }) }}
+              onClick={() => { void resetTrackedCubeToSolved().then(() => { cube.setStatus(MARKED_SOLVED); setNotice('Tracking restarted. The app now treats your cube as solved.') }) }}
               className={secondaryButton}
             >Reset tracking</button>
           </div>
@@ -104,18 +105,7 @@ export function SettingsHub() {
 
       <Section id="solving" title="Solving">
         <div className={group}>
-          <label className={css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4', minH: '44px', cursor: 'pointer' })}>
-            <span className={css({ display: 'flex', flexDirection: 'column', gap: '0.5' })}>
-              <span>WCA inspection</span>
-              <span className={note}>15 second countdown before a keyboard timer solve, +2 after 15 seconds and DNF after 17.</span>
-            </span>
-            <input
-              type="checkbox"
-              checked={prefs?.wcaInspection ?? false}
-              onChange={(event) => setPref('wcaInspection', event.target.checked)}
-              className={css({ w: '5', h: '5', flexShrink: '0', accentColor: 'ink', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } })}
-            />
-          </label>
+          <InspectionSwitches />
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '3', pt: '4', borderTopWidth: '1px', borderColor: 'floating' })}>
             <div className={css({ display: 'flex', flexDirection: 'column', gap: '0.5' })}>
               <span>How you hold the cube</span>

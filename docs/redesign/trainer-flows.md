@@ -6,7 +6,8 @@ Every trainer is one screen with one job. The person using it is holding a cube 
 
 1. **The cube in the hands is a remote control.** The position is on the screen at once, and every turn of the real cube moves the cube on the screen. What the real cube looks like never matters: no setup turns, no scramble to make, no reset, no check. Only real solves (Solve, and the last block of a coach session) use the real cube's own position.
 2. **Nothing starts on its own.** The clock reads 0.00 and starts on the first turn (or Space without a cube). The time spent looking is measured from the moment the position is shown and never runs as a clock.
-3. **Training is one page.** Train opens on a case. Everything else is behind "More".
+3. **Training is one page.** Train opens on a case. Everything else is behind the line under the time.
+4. **While the hands are busy the app steps aside** (`src/app/stepAside.ts`). The bar and the extras leave at the first turn of a scramble or a case, and come back after ten seconds of rest or at a touch. Their place stays empty, so nothing moves.
 
 ## The cube as a remote
 
@@ -18,6 +19,7 @@ With a cube connected nobody has to put it down. Code: `src/device/cubeRemote.ts
 | One side four times the same way | Next one. The case counts as missed only when more than that was turned |
 | One side four times back (Train) | The same case again, or the one before when nothing was turned yet |
 | Any side, after a short stillness | On a verdict: go on |
+| D four times, or the side at the bottom in the solver's hold (Solve, Coach, Stats) | "My cube is solved" (`solvedGesture.ts`). Eight times once a scramble is under way, never during a solve |
 | One side eight times the same way | Drop a real solve and get a new scramble. Eight, because the top layer does get spun while looking |
 | The sides a piece sits on | "It is there" (piece and pair tracking) |
 | The side with that centre colour | That colour (hidden colours) |
@@ -63,7 +65,7 @@ Code: `src/coaching/round.ts` (what cost most), `src/coaching/useRound.ts` (what
 1. **Before the first solve**: the one thing from the last solves, and what to do about it.
 2. **During inspection**: only what to do, large.
 3. **After each solve**: whether that one thing showed. What cost most elsewhere is the second sentence. Five marks fill up.
-4. **After five**: what cost most in these five, with a button for a drill of exactly that. One side turned four times starts it too. Nothing interrupts: the next scramble is already there.
+4. **After five**: what cost most in these five, with a button for a drill of exactly that. The right side turned four times starts it too. Nothing interrupts: the next scramble is already there.
 5. **After the drill** any turn leads back, and the next five say whether it showed less often.
 
 Seven things are told apart: the plan of the cross, the way into the first pair, waits between pairs, stops inside a pair, the look before the last layer, an algorithm that breaks, and pairs with too many turns. Each is measured against the solver's own better solves (the best quarter of the last thousand). What shows in more than one of the five comes before a single accident. Checked on the November export: 218 fives had five of the seven as their top finding (long pairs 104, cross 57, stops inside a pair 45, a broken algorithm 8, waits between pairs 4), and solves with any of the seven were 0.7 to 2.0 s slower than solves without it.
@@ -79,9 +81,25 @@ Rule 1 above still holds: the solve timer never starts on its own.
 
 ### Kinds of solves
 
-Above the scramble stands one switch: Normal, Slow, One-handed. It takes one tap and holds while solves keep coming; 45 minutes after the last one it is Normal again. Each kind has its own list and averages. Slow and one-handed solves get no tip, because the coach's limits come from normal ones. A coached session is always normal.
+"Next solves" under the results has one switch: Normal, Slow, One-handed. It holds while solves keep coming; 45 minutes after the last one it is Normal again. Each kind has its own list and averages. Slow and one-handed solves get no tip, because the coach's limits come from normal ones. A coached session is always normal.
 
 When two solves in a row look one-handed, the place of the tip asks: keep them apart, or no. It names the whole unbroken run, because nobody answers with both hands on the cube. One tap moves them and sets the switch, unless the answer comes hours later. When both hands are back on the cube, it asks to go back. On Stats the same question comes once for solves of the past. A no counts for these solves on every page and every device (`solve.kind.no`), and it is quiet for the rest of the sitting. A forgotten Slow is not asked about, because slow solves can mostly not be told from normal ones. In the breakdown of a solve its kind can be changed by hand.
+
+## Solve (`#/solve`)
+
+Code: `src/components/solve/`. What it left out and why: `docs/research/quiet-pages-2026-12-28.md`.
+
+1. **At rest**: the next scramble, the last time, its split, and the one thing the coach says. One line at the bottom: the kind of solves with the average of five, inspection on or off, and a new scramble. A tap on the split opens the whole solve over the page.
+2. **Scrambling**: the scramble, the last time and the cube. The time is closed with the x or a swipe.
+3. **Scrambled**: black. 0.00 and what to keep in mind. With inspection on, the seconds left from 15, "8 seconds" and "12 seconds" in words and colour. +2 and DNF count only when switched on, and so does a tone (`useInspectionClock.ts`, `src/storage/inspection.ts`).
+4. **Solving**: the time.
+5. **Results** open from the line: quick choices, averages, trend, list, "Next solves" (the kind and the inspection switches), what to work on, all stats.
+
+### When contact is lost
+
+The app lets go of a cube nobody turned for five minutes, and in the phone app as soon as it is put away; never during a solve, a scramble or a case that has begun (`restingCube.ts`). The screen may sleep then too. The first turn of a sleeping cube brings it back within seconds, and so does a touch or opening the app. A cube that is not asleep yet is looked for after 15, 30 and then every 60 seconds, because it would answer without having been turned; a turn in such a pause is noticed at its end. In a browser this works as long as the page stays open; after closing it, the browser asks for the cube again.
+
+A solve goes on after a gap of any length. Turns nobody heard are worked out from the cube's reports before and after it, and right turns of a scramble count the same way. A solve that began or ended in a gap of up to 15 seconds can only come out too long, and one line says by how much at most. One that ended in a longer gap is kept as DNF, one that began in it starts over. If more than three turns are missing, the time counts but the coach does not read that solve. Every connection, drop and rest is kept on the device (`connectionLog.ts`, last 300) with what was going on, so that drops can be counted.
 
 ## Train (`#/train`)
 
@@ -89,19 +107,19 @@ One case, big, on black, as clean as Cubedex and f2l-trainer (`docs/research/tra
 
 1. **Open it**: a case of the last set is on the screen. The first turn starts the clock.
 2. **Turn**: the cube on the screen follows, wide turns, slices and rotations included, because turns are compared with the algorithm by position. Any algorithm counts that does what the set is there for (`goalFor`).
-3. **Solved**: the time in green, and the next case is there at once. Under the time stands "Last" with the picture and name of the case just done and the times before.
-4. **Ways to practise**, one tap, remembered:
-   - *Learn*: the algorithm is under the cube, the next turn is marked, and up to five turns back are shown after a wrong one.
-   - *Drill*: neither name nor algorithm. "Show algorithm" shows it for this one case.
+3. **Solved**: the time in green, and the next case is there at once. The time stays until the next turn, or until it is closed.
+4. **Ways to practise**, behind the line under the time ("PLL, Drill"), remembered:
+   - *Learn*: the algorithm is above the cube, the next turn is marked, and up to five turns back are shown after a wrong one.
+   - *Drill*: neither name nor algorithm. A tap on the case shows the algorithm for this one.
    - *Name it*: the front and right stickers of the last layer and four names. Not for pairs, which have none.
    - *Time attack*: every picked case once, against one clock that runs from the first turn to the last case. Four turns of one side skip a case, which counts as missed. At the end all cases stand there, the longest first, and a turn starts the next one. Looking at the results in the middle does not end it, choosing other cases does.
-5. **Pick**: the button at the top opens the cases of a set as pictures. Tapping some picks only those. Group, learned or not, and order are behind "Filter". Nothing picked means all of them.
-6. **Results** are saved with every case and shown for the set: beside the cube on a wide screen, behind "Results" on a narrow one. How many were solved, the time and the averages of 5, 12 and 50 with the best of each, finished time attacks, the latest cases (tap a time twice to delete it), and the slowest cases, which can be practised with one tap. Averages count solved cases only. After a restart the last result is still under the clock. A time better than any before for that case says "Your best". Code: `savedResults.ts`, `Results.tsx`.
+5. **Pick**: "Choose cases" behind the same line opens the cases of a set as pictures. Tapping some picks only those. Group, learned or not, and order are behind "Filter". Nothing picked means all of them.
+6. **Results** are saved with every case and shown behind the same line. How many were solved, the time and the averages of 5, 12 and 50 with the best of each, finished time attacks, the latest cases (tap a time twice to delete it), and the slowest cases, which can be practised with one tap. Today, this week, missed and slowest are one tap; dates, an exact time, the order and other sets are behind "More". A tap on a picture shows only that case. The averages count what is shown, and a line says what that is (`src/domain/resultFilter.ts`, `FilterBar.tsx`, the same on Solve). Averages count solved cases only. After a restart the last result is still under the clock. A time better than any before for that case says "Your best". Code: `savedResults.ts`, `Results.tsx`.
 7. **Gyroscope**: the cube on the screen leans with the hands (`pose.ts`, `useLean.ts`). Every case comes upright, whatever way the cube is held at that moment; turning the cube round while looking turns the one on the screen. Tapping it sets it straight, and "Leans with your hands" under Filter switches it off. The same in the coach session and in Target times.
 8. **How the cube is held** is read from the gyroscope once one case has shown it, and the middle of the hands follows the solver a little with every case. Without a gyroscope it is worked out from the turns: until one case has shown it, a case counts from any side. After that the right algorithm from the wrong side stays unsolved, as it would on a real cube; the second time from the same side the app takes it as the new hold. A lean that could be two holds counts for both. Thirty seconds of rest forget the hold.
-9. Without a cube the clock is tapped, or Space; arrows for next and again, H for the algorithm.
+9. Without a cube the clock is tapped, or Space; arrows for next and again, a swipe over the case for the same, H for the algorithm.
 
-On a phone the bar with settings, battery and "Reset cube" is gone while a case is on the screen.
+The address `#/train/more` holds the other trainers.
 
 ### More (`#/train/more`)
 
@@ -132,7 +150,7 @@ On a phone the bar with settings, battery and "Reset cube" is gone while a case 
 | F2L on the cube | Train with the set F2L. Its order and "failed first" are behind Filter, for every set |
 | "From your solves: start here" | Stats, where the same findings already stood |
 | Your plan | More |
-| Settings, light or dark, Install, battery, Reset cube | On every other page. Not while a case is on the screen, on a phone and on wider screens |
+| Settings, light or dark, Install, battery, Reset cube | The menu, the last key of the bar |
 | Search and the shape filter for cases | Time attack, when choosing cases |
 
 Gone: hints one move at a time, the count of wrong turns in an F2L case, and all setup turns.

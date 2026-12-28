@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
 import { token } from 'styled-system/tokens'
-import { StageKey } from '../solve/SolveCockpit'
+import { StageKey } from '../ui/StageKey'
 import { solveSplits, stageDurationMs } from '../../domain/bottleneck'
 import { buildInsights, type Insight } from '../../domain/coachInsights'
 import { buildPrescription } from '../../domain/prescribe'
@@ -154,7 +154,7 @@ function Averages({ solves }: { solves: SolveRecord[] }) {
   ]
   return (
     <section aria-label="Averages" className={css({ pt: '4', overflowX: 'auto' })}>
-      <table className={css({ w: 'full', minW: { md: '44rem' }, borderCollapse: 'collapse', fontVariantNumeric: 'tabular-nums', textAlign: 'left' })}>
+      <table className={css({ w: 'full', minW: { lg: '44rem' }, borderCollapse: 'collapse', fontVariantNumeric: 'tabular-nums', textAlign: 'left' })}>
         <thead>
           <tr className={css({ display: { base: 'none', md: 'table-row' } })}>{columns.map((column) => <th key={column.label} scope="col" className={css({ fontSize: 'md', fontWeight: 'semibold', pb: '1' })}>{column.label}</th>)}</tr>
         </thead>
@@ -163,7 +163,7 @@ function Averages({ solves }: { solves: SolveRecord[] }) {
             {columns.map((column) => (
               <td key={column.label} className={css({ display: { base: 'block', md: 'table-cell' }, verticalAlign: 'top', pr: '4' })}>
                 <span className={css({ display: { base: 'block', md: 'none' }, fontSize: 'sm', fontWeight: 'semibold' })}>{column.label}</span>
-                <strong className={css({ display: 'block', fontSize: { base: '40px', md: 'clamp(40px, 4.6vw, 68px)' }, lineHeight: '1', fontWeight: 'heavy', letterSpacing: '-0.04em' })}>{column.now}</strong>
+                <strong className={css({ display: 'block', fontSize: { base: '40px', md: 'clamp(32px, 4.4vw, 68px)' }, lineHeight: '1', fontWeight: 'heavy', letterSpacing: '-0.04em' })}>{column.now}</strong>
                 <span className={css({ display: 'block', pt: '1.5', fontSize: 'sm' })}>best {column.best}</span>
               </td>
             ))}

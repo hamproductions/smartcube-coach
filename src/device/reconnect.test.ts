@@ -1,38 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { recordDrop, reconnectDecision, reconnectDelayMs } from './reconnect'
+import { dropStatus, recordDrop, reconnectDelayMs } from './reconnect'
 
 describe('reconnect policy', () => {
-  it('retries three times inside the window and then hands back to the user', () => {
-    let drops: number[] = []
-    const statuses: string[] = []
-
-    for (let attempt = 1; attempt <= 4; attempt += 1) {
-      drops = recordDrop(drops, attempt * 1_000)
-      statuses.push(reconnectDecision(drops, true).status)
-    }
-
-    expect(statuses).toEqual([
-      'Your cube is asleep or out of reach. Turn a side and it comes back.',
-      'Your cube is asleep or out of reach. Turn a side and it comes back.',
-      'Your cube is asleep or out of reach. Turn a side and it comes back.',
-      'Your cube keeps losing contact. Check its battery, then press Connect cube.'
-    ])
-    expect(reconnectDecision(drops, true).retry).toBe(false)
+  it('speaks of the battery after the fourth drop in half a minute, and forgets older ones', () => {
+    const drops = [1000, 2000, 3000].reduce(recordDrop, [] as number[])
+    expect(dropStatus(drops)).toMatch(/Turn a side and it comes back/)
+    expect(dropStatus(recordDrop(drops, 4000))).toMatch(/keeps losing contact/)
+    expect(recordDrop(drops, 40_000)).toEqual([40_000])
   })
 
-  it('forgets drops older than the window so an occasional drop still retries', () => {
-    const drops = recordDrop(recordDrop([1_000, 2_000, 3_000], 40_000), 41_000)
-
-    expect(drops).toEqual([40_000, 41_000])
-    expect(reconnectDecision(drops, true).retry).toBe(true)
-  })
-
-  it('never auto-reconnects a link the user closed', () => {
-    expect(reconnectDecision([1_000], false)).toEqual({ retry: false, status: 'Cube disconnected' })
-  })
-
-  it('backs off further with each consecutive drop', () => {
-    expect(reconnectDelayMs([1])).toBe(400)
-    expect(reconnectDelayMs([1, 2, 3])).toBe(1_200)
+  it('waits longer with every drop, but never for long', () => {
+    expect([[1], [1, 2, 3], Array(50).fill(1)].map(reconnectDelayMs)).toEqual([400, 1200, 5000])
   })
 })

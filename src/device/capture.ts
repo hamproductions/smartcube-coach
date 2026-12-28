@@ -29,6 +29,8 @@ export type CaptureSnapshot = {
   startedAt?: number
   /** Wall-clock instant the solve began, for the live readout only. */
   startedAtWall?: number
+  /** Wall-clock instant the scramble was done, where inspection begins. */
+  scrambledAtWall?: number
   endedAt?: number
   evaluationUnsupported?: boolean
 }
@@ -45,6 +47,8 @@ export type CompletedCapture = {
   deviceName?: string
   startAlg?: string
   route?: string
+  /** Turns worked out from two reports because contact was lost while they were made. */
+  missedTurns?: number
 }
 
 type ClockPoint = { cube: number; host: number }
@@ -131,6 +135,10 @@ export class CaptureSession {
   private gyroReference?: number[]
   private lastGyro?: { quaternion: { x: number; y: number; z: number; w: number }; at: number }
   private recordScramble = ''
+  private missedTurns = 0
+  private hasNoTime = false
+  /** What the clock of the turns is ahead of the page's clock. */
+  private clockAhead = 0
   /**
    * Turns that arrived while the solve was completing. A solver puts the cube down for a
    * fraction of a second, not at all — they are already turning the next scramble while the
@@ -138,6 +146,9 @@ export class CaptureSession {
    * 'complete' and be discarded, and from then on the app disagreed with the cube.
    */
   private pendingMoves: Array<{ move: string; cubeTimestamp: number | null; hostTimestamp: number }> = []
+  /** Only someone who asked for it is given a +2 or a DNF for looking too long. */
+  countsInspection: () => boolean = () => false
+
   constructor(
     private readonly onComplete: (capture: CompletedCapture) => void | Promise<void>,
     private readonly onChange?: (snapshot: CaptureSnapshot) => void
@@ -152,6 +163,8 @@ export class CaptureSession {
     const generation = this.generation
     this.solveEvents = []
     this.prefixes = undefined
+    this.missedTurns = 0
+    this.hasNoTime = false
     this.start = from?.pattern
     this.gyro = []
     this.gyroReference = undefined
@@ -264,6 +277,16 @@ export class CaptureSession {
     }
   }
 
+  /** The turns of the scramble that lead from here to that state, when it lies further along. */
+  scrambleTurnsTo(where: KPattern): string[] | undefined {
+    const targetMoves = this.state.scramble.split(/\s+/).filter(Boolean)
+    const matched = this.state.matchedIndex ?? 0
+    if (this.state.offTrack || this.prefixes?.length !== targetMoves.length + 1) return undefined
+    const reached = followScrambleWithPrefixes(where, this.prefixes, targetMoves)
+    if (reached.matched === undefined || reached.matched < matched) return undefined
+    return this.prefixes[reached.matched].isIdentical(where) ? targetMoves.slice(matched, reached.matched) : undefined
+  }
+
   /** Where the cube should be if the matched part of the scramble had been performed. */
   private async fixToMatchedPoint(targetMoves: string[], matchedIndex: number) {
     try {
@@ -295,8 +318,30 @@ export class CaptureSession {
     return turn
   }
 
+  /**
+   * Turns of a solve that nobody heard. When they were made is unknown, so the time can only come out too long: a solve that
+   * began in the gap begins where contact was lost, one that ended in it ends now.
+   */
+  async takeMissed(turns: string[], gapMs: number, hasNoTime = false) {
+    const before = this.generation
+    const now = performance.now() + this.clockAhead
+    this.missedTurns += turns.length
+    this.hasNoTime = hasNoTime
+    for (const [index, turn] of turns.entries()) {
+      if (before !== this.generation) return false
+      const isStart = index === 0 && this.state.status !== 'solving'
+      await this.handleMove(turn, null, isStart ? now - gapMs : now)
+      if (isStart && before === this.generation) {
+        this.state.startedAtWall = Date.now() - gapMs
+        this.emit()
+      }
+    }
+    return true
+  }
+
   private async take(move: string, cubeTimestamp: number | null, hostTimestamp: number) {
     const generation = this.generation
+    if (cubeTimestamp !== null) this.clockAhead = hostTimestamp - performance.now()
 
     if (this.state.status === 'scrambling') {
       this.state.scrambleMoves.push(move)
@@ -351,6 +396,7 @@ export class CaptureSession {
       if (verified) {
         this.state.status = 'ready'
         this.state.scrambledAt = hostTimestamp
+        this.state.scrambledAtWall = Date.now()
         this.markGyroReference()
         this.state.expectedMove = undefined
         this.state.wrongMove = undefined
@@ -367,7 +413,7 @@ export class CaptureSession {
     }
     if (!['ready', 'inspection', 'solving'].includes(this.state.status)) return
     if (this.state.status === 'ready' || this.state.status === 'inspection') {
-      if (this.state.status === 'ready') this.state.inspectionStartedAt = hostTimestamp
+      if (this.state.status === 'ready') this.state.inspectionStartedAt = this.countsInspection() ? this.state.scrambledAt : hostTimestamp
       this.state.inspectionPenalty = inspectionPenalty(hostTimestamp - (this.state.inspectionStartedAt ?? hostTimestamp))
       this.state.status = 'solving'
       this.state.startedAt = hostTimestamp
@@ -410,11 +456,12 @@ export class CaptureSession {
         events: [...this.solveEvents],
         startedAt: this.state.startedAt ?? hostTimestamp,
         endedAt: hostTimestamp,
-        penalty: this.state.inspectionPenalty ?? 'none',
+        penalty: this.hasNoTime ? 'dnf' : this.state.inspectionPenalty ?? 'none',
         gyro: this.gyro.length > 1 ? [...this.gyro] : undefined,
         gyroReference: this.gyroReference,
         startAlg: this.start ? this.state.startAlg : undefined,
-        route: this.start ? this.state.scramble : undefined
+        route: this.start ? this.state.scramble : undefined,
+        missedTurns: this.missedTurns || undefined
       })
       if (generation !== this.generation) return
     }

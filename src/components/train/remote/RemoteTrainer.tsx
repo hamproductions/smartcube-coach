@@ -1,27 +1,29 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { css, cx } from 'styled-system/css'
-import { routeHref } from '../../../app/route'
+import { useStepAside } from '../../../app/stepAside'
 import { clearPlanHandoff, readPlanHandoff } from '../../../coaching/handoff'
 import { suspendSolveCapture } from '../../../device/CubeConnection'
+import { useTurning } from '../../../device/cubeRemote'
+import { useCubeInUse } from '../../../device/restingCube'
 import { artStyleFor } from '../../../domain/caseArt'
 import { reportedSides } from '../../../domain/cubeHold'
-import { caseTitle } from '../../../domain/caseTitle'
 import { heldSetup } from '../../../domain/heldSetup'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import { setCriticalActivity } from '../../../pwa/register'
-import { useConnectAction } from '../../shell/CubeStatus'
+import { CubeAway, useConnectAction } from '../../shell/CubeStatus'
 import { Cube3D, type Lean } from '../../solve/Cube3D'
 import { CasePicture } from '../../ui/CaseTag'
-import { BluetoothIcon } from '../../ui/Icon'
+import { BluetoothIcon, Icon, IC } from '../../ui/Icon'
 import { Moves } from '../../ui/Moves'
+import { useSwipe } from '../../ui/useSwipe'
 import { seconds, useCaseLibrary, useHoldRotation, useKeys, useNow, usePuzzle, useRemembered } from '../cases/hooks'
 import type { CaseSet } from '../cases/catalogue'
 import { RecognizeSession } from '../cases/RecognizeSession'
 import { CaseSheet } from './CaseSheet'
-import { CHOICE_KEY, FIRST_CHOICE, WAYS, canName, chosenCases, wayOf, type Choice } from './choice'
-import { connect as connectKey, main, pill, plain, quiet } from './look'
-import { Results, ResultsSheet } from './Results'
+import { CHOICE_KEY, FIRST_CHOICE, WAYS, chosenCases, wayOf, type Choice } from './choice'
+import { connect as connectKey, main } from './look'
 import { savedResults, savedRuns, withFresh, type RemoteResult } from './savedResults'
+import { TrainShelf } from './TrainShelf'
 import { useLean } from './useLean'
 import { useRemoteCases, type RunInHand } from './useRemoteCases'
 
@@ -35,7 +37,7 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
   const rotation = useHoldRotation()
   const { link, connect } = useConnectAction()
   const [picking, setPicking] = useState(false)
-  const [looking, setLooking] = useState(false)
+  const [isOpen, setIsOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const [given, setGiven] = useState<string[]>()
 
@@ -77,8 +79,9 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
   const { pose, lean, isLive, upright, atOnce } = useLean(rotation, choice.gyro !== false)
   const isAsking = way === 'name'
   const isShown = useCallback((caseId: string) => way === 'learn' || peeked === caseId, [way, peeked])
-  const run = useRemoteCases({ puzzle, rotation, pose, pool, attempts: library.attempts, history: saved, order: choice.order, failedFirst: choice.failedFirst, isRun: way === 'run', algorithmShown: isShown, active: !picking && !looking && !isAsking, onShown: atOnce, onRecord: record })
+  const run = useRemoteCases({ puzzle, rotation, pose, pool, attempts: library.attempts, history: saved, order: choice.order, failedFirst: choice.failedFirst, isRun: way === 'run', algorithmShown: isShown, active: !picking && !isOpen && !isAsking, onShown: atOnce, onRecord: record })
   const results = useMemo(() => withFresh(saved, run.results.filter((result) => chosen.inSet.some((entry) => entry.id === result.record.id)), removed), [saved, run.results, chosen.inSet, removed])
+  const everything = useMemo(() => isOpen ? withFresh(savedResults(library.attempts, library.algorithms), run.results, removed) : [], [isOpen, library.attempts, library.algorithms, run.results, removed])
   const cube = Boolean(link.handle)
   const { remote } = run
   const peek = () => setPeeked((current) => current === remote?.record.id ? undefined : remote?.record.id)
@@ -95,7 +98,14 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
     else if (key === 'h') peek()
     else return false
     return true
-  }, !picking && !looking && !isAsking)
+  }, !picking && !isOpen && !isAsking)
+
+  const last = results.at(-1)
+  const [closed, setClosed] = useState<string>()
+  const swipe = useSwipe((to) => run.go(to))
+  const closing = useSwipe(() => { if (last) setClosed(last.id) })
+  useCubeInUse(run.startedAt !== undefined || (run.run?.startedAt !== undefined && run.run.endedAt === undefined))
+  useStepAside(useTurning(cube && !isAsking), true)
 
   if (library.error && !library.loaded) return <div className={page}><p role="alert" className={css({ p: '8' })}>Local storage could not be opened: {library.error}. Close other tabs of this app and reload.</p></div>
 
@@ -103,73 +113,74 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
     setGiven(undefined)
     remember(patch)
   }
-  const practise = (caseIds: string[]) => {
-    setLooking(false)
-    change({ picked: { ...choice.picked, [choice.set]: caseIds }, ...(way === 'name' ? { way: 'drill' } : {}) })
+  const practise = (caseIds: string[], set: CaseSet) => {
+    setIsOpen(false)
+    change({ set, ...(set === choice.set ? {} : { subset: 'All', learning: 'All' }), picked: { ...choice.picked, [set]: caseIds }, ...(way === 'name' ? { way: 'drill' } : {}) })
   }
   const isEmpty = library.loaded && library.building !== choice.set && !pool.length
   const count = chosen.byHand.length ? `${pool.length} picked` : `all ${pool.length}`
-  const shelf = { set: choice.set, results, runs, onPractise: practise, onRemove: remove }
   const isOver = run.run?.endedAt !== undefined
+  const line = [`${choice.set}${chosen.byHand.length ? `, ${pool.length} picked` : ''}`, WAYS.find((entry) => entry.way === way)!.label, run.run?.startedAt !== undefined && !isOver ? `${Math.min(run.run.results.length + 1, run.run.cases)} of ${run.run.cases}` : ''].filter(Boolean).join('  ·  ')
+  const isAlgorithmShown = Boolean(remote && isShown(remote.record.id))
+  const lookCloser = () => {
+    if (isLive) upright()
+    if (way !== 'learn') peek()
+  }
   return (
     <div className={page}>
       <h1 className={css({ srOnly: true })}>Train</h1>
-      <div className={css({ display: 'grid', gridTemplateColumns: { base: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 19rem' }, w: 'full', maxW: '1360px', flex: '1', minH: '0' })}>
-        <div className={css({ minW: '0', minH: '0', display: 'flex', flexDirection: 'column', gap: '2', px: { base: '3', md: '6' }, pt: { base: '1', md: '5' }, pb: { base: '3', md: '6' } })}>
-          <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '2' })}>
-            <button ref={opener} type="button" aria-haspopup="dialog" className={plain} disabled={!library.loaded} onClick={() => setPicking(true)}>
-              <strong className={css({ fontSize: 'md', fontWeight: 'bold' })}>{choice.set}</strong>{' '}
-              <span className={css({ color: 'onBodyDim', fontWeight: 'medium' })}>{library.loaded ? count : 'Loading'}</span>
-              <span aria-hidden className={css({ w: '0', h: '0', borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderTop: '6px solid', borderTopColor: 'face' })} />
-            </button>
-            <button type="button" aria-haspopup="dialog" className={cx(plain, css({ ml: 'auto', lg: { display: 'none' } }))} disabled={!library.loaded} onClick={() => setLooking(true)}>Results</button>
-            <a href={routeHref({ section: 'train', detail: 'more' })} className={cx(quiet, css({ lg: { ml: 'auto' } }))}>More</a>
-            <div role="group" aria-label="Way to practise" className={css({ display: 'grid', gridAutoFlow: 'column', gridAutoColumns: '1fr', gap: '1.5', w: 'full', maxW: { md: '560px' }, mx: 'auto' })}>
-              {WAYS.filter((entry) => entry.way !== 'name' || canName(choice.set)).map((entry) => <button key={entry.way} type="button" aria-pressed={way === entry.way} className={cx(pill, css({ px: '1' }))} onClick={() => remember({ way: entry.way })}>{entry.label}</button>)}
-            </div>
+      <div className={css({ w: 'full', maxW: '960px', flex: '1', minH: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', px: { base: '3', md: '8' }, pt: { base: '4', md: '7' }, pb: '1' })}>
+        {isAsking && library.loaded && pool.length > 0 ? (
+          <div className={css({ flex: '1', w: 'full', overflowY: 'auto', borderRadius: 'card', bg: 'surface', color: 'ink', p: { base: '3', md: '5' } })}>
+            <RecognizeSession key={choice.set} pool={pool} available={chosen.inSet} attempts={library.attempts} rotation={rotation} onRecord={record} onEnd={() => remember({ way: 'drill' })} />
           </div>
-
-          {isAsking && library.loaded && pool.length > 0 ? (
-            <div className={css({ flex: '1', overflowY: 'auto', borderRadius: 'card', bg: 'surface', color: 'ink', p: { base: '3', md: '5' } })}>
-              <RecognizeSession key={choice.set} pool={pool} available={chosen.inSet} attempts={library.attempts} rotation={rotation} onRecord={record} onEnd={() => remember({ way: 'drill' })} />
+        ) : (
+          <>
+            <div className={css({ minH: { base: '72px', md: '88px' }, w: 'full', display: 'grid', placeItems: 'center', textAlign: 'center' })}>
+              {isAlgorithmShown && remote && <Algorithm steps={remote.steps} done={remote.done} back={remote.turns ? remote.wayBack : []} />}
             </div>
-          ) : (
-            <>
-              <div className={css({ flex: '1 1 200px', minH: '130px', containerType: 'size', display: 'grid', placeItems: 'center' })}>
-                {isOver && run.run ? <RunOver run={run.run} /> : (
-                  <div role={isEmpty ? undefined : 'img'} aria-label={isEmpty ? undefined : 'The case'} onClick={isLive ? upright : undefined} className={css({ w: 'min(100cqw, 100cqh)', aspectRatio: '1', maxW: '680px' })}>
-                    {isEmpty && <NothingLeft choice={choice} onAll={() => change({ subset: 'All', learning: 'All', picked: { ...choice.picked, [choice.set]: [] } })} />}
-                    {remote && pool.length > 0 && <CaseCube record={remote.record} turned={isLive ? remote.turned : remote.shown} rotation={rotation} lean={lean} />}
-                  </div>
-                )}
-              </div>
+            <div {...swipe} className={css({ flex: '1 1 200px', w: 'full', minH: '130px', containerType: 'size', display: 'grid', placeItems: 'center', touchAction: 'pan-y' })}>
+              {isOver && run.run ? <RunOver run={run.run} /> : isEmpty
+                ? <NothingLeft choice={choice} onAll={() => change({ subset: 'All', learning: 'All', picked: { ...choice.picked, [choice.set]: [] } })} />
+                : (
+                    <button type="button" aria-label={way === 'learn' ? 'The case' : 'The case, show its algorithm'} aria-pressed={isAlgorithmShown} onClick={lookCloser} className={css({ display: 'block', w: 'min(100cqw, 100cqh)', aspectRatio: '1', maxW: '680px', borderRadius: 'card', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })}>
+                      {remote && pool.length > 0 && <CaseCube record={remote.record} turned={isLive ? remote.turned : remote.shown} rotation={rotation} lean={lean} />}
+                    </button>
+                  )}
+            </div>
 
-              <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: { base: '2', md: '3' }, textAlign: 'center' })}>
-                <Clock startedAt={run.run ? run.run.startedAt : run.startedAt} endedAt={run.run?.endedAt} last={run.run ? undefined : results.at(-1)} byHand={!cube} canStart={Boolean(remote) || isOver} onPress={run.press} />
-                {run.run ? <RunSoFar run={run.run} /> : <LastFive results={results} />}
-                {run.error && <p role="alert" className={css({ fontSize: 'sm', color: 'stop' })}>{run.error}</p>}
-                {remote && isShown(remote.record.id) && <Algorithm steps={remote.steps} done={remote.done} back={remote.turns ? remote.wayBack : []} />}
-                {!isOver && (
-                  <div className={css({ display: 'flex', gap: '2', justifyContent: 'center' })}>
-                    <button type="button" className={plain} onClick={() => run.go('again')}>Again</button>
-                    {way !== 'learn' && <button type="button" className={plain} aria-pressed={Boolean(remote && isShown(remote.record.id))} onClick={peek}>Show algorithm</button>}
-                    <button type="button" className={plain} onClick={() => run.go('next')}>{run.run ? 'Skip' : 'Next'}</button>
-                  </div>
-                )}
-                {cube
-                  ? <p className={css({ fontSize: 'sm', color: 'onBodyDim', lineHeight: '1.4' })}>{isOver ? 'Any turn starts the next one.' : `Any side 4 times: ${run.run ? 'skip' : 'next'}. 4 times back: again.`}</p>
-                  : <button type="button" onClick={() => void connect()} disabled={link.connecting} className={connectKey}><BluetoothIcon size={16} />{link.connecting ? 'Connecting' : 'Connect your cube and turn'}</button>}
+            <div className={css({ flexShrink: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3', textAlign: 'center' })}>
+              <div {...closing} className={css({ position: 'relative', px: '12', touchAction: 'pan-y' })}>
+                <Clock startedAt={run.run ? run.run.startedAt : run.startedAt} endedAt={run.run?.endedAt} last={run.run || last?.id === closed ? undefined : last} byHand={!cube} canStart={Boolean(remote) || isOver} onPress={run.press} />
+                {last?.isBest && last.id !== closed && !run.run && run.startedAt === undefined && <strong className={css({ position: 'absolute', top: 'full', left: '0', right: '0', fontSize: 'sm', lineHeight: '1.2', color: 'go' })}>Your best</strong>}
+                {last && last.id !== closed && !run.run && run.startedAt === undefined && <button type="button" aria-label="Close the time" onClick={() => setClosed(last.id)} className={cx(step, css({ position: 'absolute', top: '0', right: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={16} strokeWidth={2.4} /></button>}
               </div>
-            </>
-          )}
-        </div>
-        <aside aria-label="Results" className={css({ display: { base: 'none', lg: 'block' }, minH: '0', overflowY: 'auto', p: '5', borderLeftWidth: '1px', borderColor: 'key' })}>{library.loaded && <Results {...shelf} />}</aside>
+              {run.error && <p role="alert" className={css({ fontSize: 'sm', color: 'stop' })}>{run.error}</p>}
+              {isOver && run.run && <p className={small}>{run.run.results.filter((result) => result.success).length} of {run.run.cases} solved. {cube ? 'Any turn starts the next one.' : 'Tap the time for the next one.'}</p>}
+              {cube && !isOver && !results.length && <p className={small}>Turn the algorithm. Any side four times: next.</p>}
+              {!cube && (
+                <div className={css({ display: 'flex', alignItems: 'center', gap: '2' })}>
+                  <button type="button" aria-label="Again" disabled={isOver} className={step} onClick={() => run.go('again')}><Icon d={IC.back} size={22} strokeWidth={2.4} /></button>
+                  <button type="button" onClick={() => void connect()} disabled={link.connecting} className={connectKey}><BluetoothIcon size={16} />{link.connecting ? 'Connecting' : 'Connect cube'}</button>
+                  <button type="button" aria-label={run.run ? 'Skip' : 'Next'} disabled={isOver} className={step} onClick={() => run.go('next')}><Icon d="M9 6l6 6-6 6" size={22} strokeWidth={2.4} /></button>
+                </div>
+              )}
+              {!cube && <p className={small}><CubeAway /></p>}
+            </div>
+          </>
+        )}
+        <button ref={opener} type="button" aria-haspopup="dialog" disabled={!library.loaded} onClick={() => setIsOpen(true)} className={css({ flexShrink: '0', mt: '3', minH: '44px', px: '4', display: 'inline-flex', alignItems: 'center', gap: '2', borderRadius: 'control', color: 'onBodyDim', fontSize: 'sm', fontWeight: 'medium', whiteSpace: 'pre', fontVariantNumeric: 'tabular-nums', cursor: 'pointer', _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })}>
+          {library.loaded ? line : 'Loading'}<Icon d="M6 15l6-6 6 6" size={16} strokeWidth={2.4} />
+        </button>
       </div>
+      {isOpen && <TrainShelf set={choice.set} way={way} count={count} results={everything} runs={runs} onWay={(next) => { remember({ way: next }); setIsOpen(false) }} onCases={() => { setIsOpen(false); setPicking(true) }} onPractise={practise} onRemove={remove} onClose={() => setIsOpen(false)} />}
       {picking && <CaseSheet choice={shownChoice} chosen={chosen} building={library.building === choice.set} onChange={change} onClose={() => setPicking(false)} opener={opener} />}
-      {looking && <ResultsSheet {...shelf} onClose={() => setLooking(false)} />}
     </div>
   )
 }
+
+const small = css({ fontSize: 'sm', lineHeight: '1.4', color: 'onBodyDim', fontVariantNumeric: 'tabular-nums' })
+const step = css({ w: '12', h: '12', display: 'grid', placeItems: 'center', borderRadius: 'control', color: 'onBodyDim', cursor: 'pointer', _hover: { color: 'onBody' }, _disabled: { opacity: '0.35', cursor: 'not-allowed' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })
 
 /** Practising changes what is learned, and with it what a filter finds. The cases in hand stay until something else is chosen. */
 function useSteadyPool(found: AlgorithmRecord[], algorithms: AlgorithmRecord[], choice: string) {
@@ -197,39 +208,15 @@ function CaseCube({ record, turned, rotation, lean }: { record: AlgorithmRecord;
   return <Cube3D setupAlg={setupAlg} lean={lean} mask={{ style, top: reportedSides(rotation).U }} from={record.orientations[0]?.endsWith('L') && record.set === 'F2L' ? 'left' : 'right'} />
 }
 
-const line = css({ minH: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3', fontSize: 'sm', color: 'onBodyDim', fontVariantNumeric: 'tabular-nums' })
-
 function Clock({ startedAt, endedAt, last, byHand, canStart, onPress }: { startedAt?: number; endedAt?: number; last?: RemoteResult; byHand: boolean; canStart: boolean; onPress: () => void }) {
   const running = startedAt !== undefined && endedAt === undefined
   const now = useNow(running)
   const rested = endedAt !== undefined && startedAt !== undefined ? seconds(endedAt - startedAt) : last ? (last.success ? seconds(last.turnMs) : 'Missed') : '0.00'
   const text = running ? seconds(Math.max(0, now - startedAt)) : rested
   const isGood = !running && (endedAt !== undefined || last?.success)
-  const look = cx(css({ fontSize: { base: '60px', md: '88px' }, lineHeight: '0.95', fontWeight: 'heavy', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' }), isGood ? css({ color: 'go' }) : !running && last ? css({ color: 'stop' }) : '')
+  const look = cx(css({ fontSize: { base: '72px', md: '104px' }, lineHeight: '0.95', fontWeight: 'heavy', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' }), isGood ? css({ color: 'go' }) : !running && last ? css({ color: 'stop' }) : '')
   if (byHand) return <button type="button" disabled={!canStart} aria-label={running ? 'Stop the clock' : 'Start the clock'} onClick={onPress} className={cx(look, css({ cursor: 'pointer', px: '6', borderRadius: 'control', _focusVisible: { outline: '3px solid', outlineColor: 'onBody' } }))}>{text}</button>
   return <p aria-label="Timer" className={look}>{text}</p>
-}
-
-/** What was just done, small, because the next case already asks for the eyes. */
-function LastFive({ results }: { results: RemoteResult[] }) {
-  const last = results.at(-1)
-  if (!last) return <p className={line}>The first turn starts the clock.</p>
-  const title = caseTitle(last.record.name)
-  return (
-    <p className={line}>
-      <span>Last</span>
-      <CasePicture record={last.record} size={32} silent={Boolean(title)} />
-      {title && <span className={css({ color: 'onBody', fontWeight: 'semibold' })}>{title}</span>}
-      {last.isBest && <strong className={css({ px: '2', py: '0.5', borderRadius: '6px', bg: 'go', color: 'body' })}>Your best</strong>}
-      {results.length > 1 && <span aria-label="Times before" className={css({ lg: { display: 'none' } })}>{results.slice(-5, -1).reverse().map((result) => (result.success ? seconds(result.turnMs) : 'missed')).join('  ')}</span>}
-    </p>
-  )
-}
-
-function RunSoFar({ run }: { run: RunInHand }) {
-  const solved = run.results.filter((result) => result.success).length
-  if (run.endedAt !== undefined) return <p className={line}>{solved} of {run.cases} solved</p>
-  return <p className={line}>{run.startedAt === undefined ? `${run.cases} cases against one clock. The first turn starts it.` : `Case ${Math.min(run.results.length + 1, run.cases)} of ${run.cases}`}</p>
 }
 
 /** What a run was made of, the longest first. */

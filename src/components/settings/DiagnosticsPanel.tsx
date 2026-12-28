@@ -1,3 +1,4 @@
+import { readConnectionLog } from '../../device/connectionLog'
 import { useEffect, useRef, useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import { secondaryButton } from '../ui/Page'
@@ -33,12 +34,14 @@ function Face({ label, stickers }: { label: string; stickers: string[] }) {
   )
 }
 
+const pastContact = () => readConnectionLog().slice(-30).map(({ at, what, during, afterMs }) => `[CONTACT] ${new Date(at).toLocaleString()} ${what}, ${during}${afterMs === undefined ? '' : `, after ${Math.round(afterMs / 1000)} s`}`)
+
 export function DiagnosticsPanel() {
   const cube = useCubeConnection()
   const [facelets, setFacelets] = useState<string>()
   const [quaternion, setQuaternion] = useState<{ x: number; y: number; z: number; w: number }>()
   const [velocity, setVelocity] = useState<{ x: number; y: number; z: number }>()
-  const [lines, setLines] = useState<string[]>([])
+  const [lines, setLines] = useState<string[]>(pastContact)
   const [capture, setCapture] = useState<CaptureSnapshot>()
   useEffect(() => subscribeCapture(setCapture), [])
   const logRef = useRef<HTMLDivElement>(null)

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Side } from '../domain/cubeHold'
 import { subscribeResolvedMoves, useOptionalCubeConnection } from './CubeConnection'
 
@@ -38,15 +38,35 @@ export function useAnyTurn(active: boolean, run: () => void) {
 }
 
 /** One side turned all the way round means skip, everywhere in the app. `scope` names the step, so turns of the step before never count. */
-export function useFullTurn(active: boolean, run: () => void, scope: string | number = '', needed = SKIP_TURNS) {
+export function useFullTurn(active: boolean, run: () => void, scope: string | number = '', needed = SKIP_TURNS, only?: Side) {
   const recent = useRef<string[]>([])
   useEffect(() => { recent.current = [] }, [active, scope])
-  useCubeTurns(active, (_side, move) => {
+  useCubeTurns(active, (side, move) => {
+    if (only && side !== only) {
+      recent.current = []
+      return
+    }
     recent.current = [...recent.current, move].slice(-needed)
     if (recent.current.length < needed || recent.current.some((entry) => entry !== move)) return
     recent.current = []
     run()
   }, 0)
+}
+
+/** True from a turn until the cube has been still for a while. */
+export function useTurning(active: boolean, stillMs = 10_000) {
+  const [isTurning, setIsTurning] = useState(false)
+  useEffect(() => {
+    if (!active) return setIsTurning(false)
+    let timer: number | undefined
+    const stop = subscribeResolvedMoves(() => {
+      setIsTurning(true)
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => setIsTurning(false), stillMs)
+    })
+    return () => { stop(); window.clearTimeout(timer) }
+  }, [active, stillMs])
+  return isTurning
 }
 
 export const useCubeOn = () => Boolean(useOptionalCubeConnection()?.handle)

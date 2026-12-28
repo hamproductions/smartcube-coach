@@ -18,7 +18,7 @@ One thing leads each screen: the start button on Coach, the clock on Solve, the 
 
 | Decision | Reason |
 |---|---|
-| Three parts in the menu | They match three moments: turning, a quick look, reading. On a phone they are the whole bottom bar, big enough for a thumb |
+| One bar with five pages and a menu | The same keys in the same order along the bottom of a phone and down the side of anything wider. Two rows and a second bar took a quarter of a phone from the cube |
 | Train has no band and no light ground | It is looked at while turning. The three trainers it follows are dark too, and stickers read fastest on black |
 | Six hues | They are the cube's own six, one per page. Settings is not a page to go to, so it is the grey plastic inside. A page shows its own hue plus the state colours and, on Stats, the chart lines. All six meet only on the cube, in pictograms and in the rail |
 | Nine-sticker signs in the rail | A cuber reads a face pattern faster than a generic icon, and they come from the same part as the trainer signs |
@@ -29,7 +29,7 @@ One thing leads each screen: the start button on Coach, the clock on Solve, the 
 
 ## Rules
 
-1. **Six pages, six faces.** Coach yellow, Solve green, Train orange, Stats blue, Sheets white, Browse red. Settings is grey, the colour of the plastic inside. The page colour (`face`, text on it `onFace`) fills the page band, the active key in the rail, the active choice in a group, the next turn to make and the one main button.
+1. **Six pages, six faces.** Coach yellow, Solve green, Train orange, Stats blue, Sheets white, Browse red. Settings is grey, the colour of the plastic inside. The page colour (`face`, text on it `onFace`) fills the page band, the active choice in a group, the next turn to make and the one main button.
 2. **Colour is read from the corner of an eye.** The solver looks at the cube, not the screen, so state fills an area: yellow (`cube.d`) is "your turn", green (`go`) is right or clean, orange (`stop`) is wrong or stopped, plain is setting up. It is always said in words too.
 3. **Black plastic groups things that belong together.** A `tray` (`body` ground, 4 to 6px gaps) holds stickers: the rail, segmented choices, the session tiles, the week, progress marks. No outlines around everything, no drop shadows, no hard offset shadows.
 4. **Read from arm's length.** Instructions and verdicts use `big` or `spoken`, the clock uses `clock`, turns are 26px or more. Body text is 15px or more.
@@ -56,13 +56,14 @@ One thing leads each screen: the start button on Coach, the clock on Solve, the 
 
 Radii: 18px cards, 13px stickers, 10px controls. All text pairs above pass WCAG AA.
 
-The look is light unless the solver picks dark (rail, or the moon on phones). It is kept in this browser (`smartcube.look`) and set before the first paint in `index.html`.
+The look is light unless the solver picks dark (menu). It is kept in this browser (`smartcube.look`) and set before the first paint in `index.html`.
 
 ## Parts
 
 | Part | File | Note |
 |---|---|---|
-| Shell: rail on desktop, black bar and bottom tray on phones | `src/components/shell/` | Holds connect, reset and battery. A connection failure is a line across the top of the page |
+| Shell: one bar | `src/components/shell/` | Keys without tiles: a sign and a word, the open page in its colour. The last key is the menu and shows the battery. It leaves while the hands are busy. A message is one small line over the page, so nothing under it moves |
+| Sheet | `src/components/ui/Sheet.tsx` | What a page keeps behind one tap: from below on a phone, at the side on anything wider |
 | `Band`, `PageHeader`, `pageFrame`, buttons | `src/components/ui/Page.tsx` | The band is full width; children of `pageFrame` sit in one centred column |
 | `SheetFrame` | `src/components/sheets/SheetFrame.tsx` | Title, print and the way back on every sheet |
 | `AlgText` | `src/components/ui/AlgText.tsx` | An algorithm to read, with a gap between the runs a hand does in one motion |
@@ -86,4 +87,4 @@ The coach says "you do this" only when at least 12 of the solver's recent solves
 
 ## Quality floor
 
-No horizontal scroll at 390px, targets 44px or more, chips that scroll instead of shrinking, a visible 3px focus ring (inside the tile on the rail, 6px in on the lit one), a visible label on every field, `prefers-reduced-motion` respected (the solve replay on Coach stands still at the stop), zero console errors. A button that has nothing left to do is `aria-disabled`, so it keeps the keyboard's place. During a coach session the phone's page bar gives its room to the cube.
+No horizontal scroll at 390px, targets 44px or more, chips that scroll instead of shrinking, a visible 3px focus ring (inside the tile on the rail, 6px in on the lit one), a visible label on every field, `prefers-reduced-motion` respected (the solve replay on Coach stands still at the stop), zero console errors. A button that has nothing left to do is `aria-disabled`, so it keeps the keyboard's place. During a coach session the phone's bar gives its room to the cube.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { css } from 'styled-system/css'
 import { useScreenCube } from '../../../device/screenCube'
 import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
+import { useCubeInUse } from '../../../device/restingCube'
 import { createId } from '../../../domain/ids'
 import { generateScramble, isSolvedPattern } from '../../../domain/scramble'
 import { repositories } from '../../../storage/database'
@@ -63,6 +64,7 @@ export function BlindSolve() {
   }, [put, go])
   useEffect(() => { void begin() }, [begin])
 
+  useCubeInUse(phase === 'memo' || phase === 'turning')
   useFullTurn(phase === 'turning', () => finish(false))
   useAnyTurn(phase === 'solved' || phase === 'failed', () => void begin())
 

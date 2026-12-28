@@ -1,16 +1,18 @@
-const reconnectWindowMs = 30_000
-const reconnectAttempts = 3
+const DROP_WINDOW_MS = 30_000
+const USUAL_DROPS = 3
+const LONGEST_DELAY_MS = 5000
 
 export function recordDrop(previous: number[], now: number) {
-  return [...previous.filter((time) => now - time < reconnectWindowMs), now]
+  return [...previous.filter((time) => now - time < DROP_WINDOW_MS), now]
 }
 
-export function reconnectDecision(drops: number[], connected: boolean) {
-  if (!connected) return { retry: false, status: 'Cube disconnected' as const }
-  if (drops.length <= reconnectAttempts) return { retry: true, status: 'Your cube is asleep or out of reach. Turn a side and it comes back.' as const }
-  return { retry: false, status: 'Your cube keeps losing contact. Check its battery, then press Connect cube.' as const }
+/** The cube is always looked for again. Dropping over and over only changes what is said about it. */
+export function dropStatus(drops: number[]) {
+  return drops.length <= USUAL_DROPS
+    ? 'Your cube is asleep or out of reach. Turn a side and it comes back.'
+    : 'Your cube keeps losing contact. Check its battery.'
 }
 
 export function reconnectDelayMs(drops: number[]) {
-  return 400 * Math.max(1, drops.length)
+  return Math.min(LONGEST_DELAY_MS, 400 * Math.max(1, drops.length))
 }

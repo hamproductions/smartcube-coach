@@ -9,7 +9,18 @@ import { CHOICE_KEY, FIRST_CHOICE } from './choice'
 import { RemoteTrainer } from './RemoteTrainer'
 
 const only = (...picked: string[]) => repositories.settings.put({ key: CHOICE_KEY, value: { ...FIRST_CHOICE, picked: { PLL: picked }, order: 'slow' } })
+/** Set and way, under the clock. */
+const LINE = /^(OLL|PLL|F2L)(, \d+ picked)?\s+·/
 const attempts = () => repositories.attempts.all()
+
+const openShelf = async (user: ReturnType<typeof userEvent.setup>) => {
+  await waitFor(() => expect(screen.getByRole('button', { name: LINE })).toBeEnabled(), { timeout: 20_000 })
+  await user.click(screen.getByRole('button', { name: LINE }))
+  return screen.getByRole('dialog', { name: 'Practice' })
+}
+const closeShelf = (user: ReturnType<typeof userEvent.setup>) => user.click(within(screen.getByRole('dialog', { name: 'Practice' })).getByRole('button', { name: 'Close' }))
+const pickWay = async (user: ReturnType<typeof userEvent.setup>, way: string) => user.click(within(await openShelf(user)).getByRole('button', { name: way }))
+const openCases = async (user: ReturnType<typeof userEvent.setup>) => user.click(within(await openShelf(user)).getByRole('button', { name: /Choose cases/ }))
 
 describe('Train', () => {
   beforeEach(async () => clearDatabase())
@@ -21,7 +32,7 @@ describe('Train', () => {
     await waitFor(() => expect(document.querySelector('[data-testid=cube-3d]')?.getAttribute('data-setup-alg')).toMatch(/^z2 /), { timeout: 20_000 })
     expect(screen.queryByText(/T perm/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Algorithm')).not.toBeInTheDocument()
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Show algorithm' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: /show its algorithm/ }))
     expect(screen.getByLabelText('Algorithm')).toBeInTheDocument()
   }, 60_000)
 
@@ -30,7 +41,7 @@ describe('Train', () => {
     const cube = fakeCube()
     renderWithCube(<RemoteTrainer />, cube.source)
     await waitFor(() => expect(document.querySelector('[data-testid=cube-3d]')).toBeInTheDocument(), { timeout: 20_000 })
-    await screen.findByText(/Any side 4 times/)
+    await screen.findByText(/Any side four times/)
 
     const turn = async (moves: string[]) => { for (const move of moves) await act(async () => cube.turn(move)) }
     const pause = () => act(async () => { await new Promise((resolve) => { setTimeout(resolve, 450) }) })
@@ -51,7 +62,9 @@ describe('Train', () => {
     expect(solved).toHaveLength(2)
     expect(new Set(solved.map((attempt) => attempt.caseId)).size).toBe(2)
     expect(solved.every((attempt) => attempt.input === 'smart-cube' && attempt.recognitionMs! > 0)).toBe(true)
-    expect(screen.getAllByText('Last')[0]).toBeInTheDocument()
+    expect(screen.getByLabelText('Timer')).toHaveTextContent(/\d\.\d\d/)
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close the time' }))
+    expect(screen.getByLabelText('Timer')).toHaveTextContent('0.00')
   }, 60_000)
 
   it('is timed by hand without a cube', async () => {
@@ -67,11 +80,11 @@ describe('Train', () => {
   it('practises exactly the cases picked by picture', async () => {
     const user = userEvent.setup()
     renderWithCube(<RemoteTrainer />)
-    await user.click(await screen.findByRole('button', { name: /^PLL all 21/ }, { timeout: 20_000 }))
+    await openCases(user)
     await user.click(await screen.findByRole('button', { name: /^Aa perm,/ }))
     await user.click(screen.getByRole('button', { name: /^T perm,/ }))
     await user.click(screen.getByRole('button', { name: 'Go, 2 cases' }))
-    expect(screen.getByRole('button', { name: /^PLL 2 picked/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^PLL, 2 picked/ })).toBeInTheDocument()
     await waitFor(async () => expect((await repositories.settings.get(CHOICE_KEY))?.value).toMatchObject({ picked: { PLL: ['pll-aa', 'pll-t'] } }))
   }, 60_000)
 
@@ -98,11 +111,12 @@ describe('Train', () => {
     const user = userEvent.setup()
     setPlanHandoff({ trainer: 'cases', caseIds: ['oll-21', 'oll-22', 'oll-27'] })
     renderWithCube(<RemoteTrainer wanted="OLL" />)
-    await user.click(await screen.findByRole('button', { name: /^OLL 3 picked/ }, { timeout: 20_000 }))
+    await screen.findByRole('button', { name: /^OLL, 3 picked/ }, { timeout: 20_000 })
+    await openCases(user)
     expect(screen.getByRole('button', { name: 'Go, 3 cases' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Clear' }))
     await user.click(screen.getByRole('button', { name: 'Go, all 57 cases' }))
-    expect(screen.getByRole('button', { name: /^OLL all 57/ })).toHaveFocus()
+    expect(screen.getByRole('button', { name: /^OLL\s+·/ })).toHaveFocus()
   }, 60_000)
 
   it('shows what was saved before, and forgets a result that is deleted', async () => {
@@ -110,7 +124,7 @@ describe('Train', () => {
     for (const [index, [id, ms]] of seeded.entries()) await repositories.attempts.put({ ...seededAttempt(id, ms, 1_000 * index), executionMs: ms, recognitionMs: 800, recordedAt: 1_000 * index })
     const user = userEvent.setup()
     renderWithCube(<RemoteTrainer />)
-    const shelf = await screen.findByRole('complementary', { name: 'Results' }, { timeout: 20_000 })
+    const shelf = await openShelf(user)
     await waitFor(() => expect(within(shelf).getByText('5 of 5 solved')).toBeInTheDocument())
     expect(within(shelf).getByRole('row', { name: /^Average of 5 1\.77 1\.77/ })).toBeInTheDocument()
     expect(within(shelf).getByRole('row', { name: /^Time 2\.50 1\.20/ })).toBeInTheDocument()
@@ -118,35 +132,45 @@ describe('Train', () => {
     await user.click(within(shelf).getByRole('button', { name: 'Delete this result' }))
     await waitFor(async () => expect(await attempts()).toHaveLength(4))
     expect(within(shelf).getByText('4 of 4 solved')).toBeInTheDocument()
-    await user.click(within(shelf).getByRole('button', { name: 'Slowest cases' }))
-    expect(within(shelf).getAllByRole('listitem')[0]).toHaveTextContent('Y perm')
+
+    await user.click(within(shelf).getAllByRole('button', { name: 'Only T perm' })[0])
+    expect(within(shelf).getByText('3 PLL cases, T perm')).toBeInTheDocument()
+    expect(within(shelf).getByRole('row', { name: /^Time 1\.30 1\.20/ })).toBeInTheDocument()
+    await user.click(within(shelf).getByRole('button', { name: 'All' }))
+    await user.click(within(shelf).getByRole('button', { name: 'Missed' }))
+    expect(within(shelf).getByText('0 PLL cases, missed')).toBeInTheDocument()
+    await user.click(within(shelf).getByRole('button', { name: 'Missed' }))
+    expect(within(shelf).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+
+    await user.click(within(shelf).getByRole('button', { name: 'Slowest' }))
+    expect(within(within(shelf).getByRole('list', { name: 'Slowest cases' })).getAllByRole('listitem')[0]).toHaveTextContent('Y perm')
     await user.click(within(shelf).getByRole('button', { name: 'Practise Y perm' }))
-    expect(screen.getByRole('button', { name: /^PLL 1 picked/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^PLL, 1 picked/ })).toBeInTheDocument()
   }, 60_000)
 
   it('runs all picked cases once against one clock and keeps the run', async () => {
     await only('pll-t', 'pll-y', 'pll-ja')
     const user = userEvent.setup()
     renderWithCube(<RemoteTrainer />)
-    await user.click(await screen.findByRole('button', { name: 'Time attack' }, { timeout: 20_000 }))
-    await screen.findByText(/^3 cases against one clock/)
+    await pickWay(user, 'Time attack')
     await user.click(screen.getByRole('button', { name: 'Start the clock' }))
-    expect(screen.getByText('Case 1 of 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /1 of 3$/ })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Stop the clock' }))
     await user.click(screen.getByRole('button', { name: 'Skip' }))
     await user.click(screen.getByRole('button', { name: 'Stop the clock' }))
     expect(screen.getByRole('list', { name: 'Cases of this run, longest first' }).children).toHaveLength(3)
     await waitFor(async () => expect((await attempts()).map((attempt) => attempt.family)).toEqual(['time-attack', 'time-attack', 'time-attack']))
-    const shelf = screen.getByRole('complementary', { name: 'Results' })
+    const shelf = await openShelf(user)
     expect(within(within(shelf).getByRole('region', { name: 'Time attacks' })).getByText('2 of 3')).toBeInTheDocument()
+    await closeShelf(user)
     await user.click(screen.getByRole('button', { name: 'Start the clock' }))
-    expect(screen.getByText(/^3 cases against one clock/)).toBeInTheDocument()
+    expect(screen.queryByRole('list', { name: 'Cases of this run, longest first' })).not.toBeInTheDocument()
   }, 60_000)
 
   it('asks for the name from two sides, and remembers the way that was chosen', async () => {
     const user = userEvent.setup()
     const { unmount } = renderWithCube(<RemoteTrainer />)
-    await user.click(await screen.findByRole('button', { name: 'Name it' }, { timeout: 20_000 }))
+    await pickWay(user, 'Name it')
     expect(await screen.findByRole('heading', { name: 'Which case is this?' })).toBeInTheDocument()
     for (const side of ['Front', 'Right']) expect(within(await screen.findByRole('group', { name: `${side} stickers` }, { timeout: 15_000 })).getAllByRole('img')).toHaveLength(3)
     await user.keyboard('1')
@@ -161,8 +185,8 @@ describe('Train', () => {
     await repositories.settings.put({ key: CHOICE_KEY, value: { ...FIRST_CHOICE, way: 'run', picked: { PLL: ['pll-t', 'pll-y'] } } })
     const cube = fakeCube()
     renderWithCube(<RemoteTrainer />, cube.source)
-    await screen.findByText(/^2 cases against one clock/, {}, { timeout: 20_000 })
-    await screen.findByText(/Any side 4 times: skip/)
+    await screen.findByText(/Any side four times/, {}, { timeout: 20_000 })
+    await waitFor(() => expect(document.querySelector('[data-testid=cube-3d]')).toBeInTheDocument(), { timeout: 20_000 })
     const pause = (ms: number) => act(async () => { await new Promise((resolve) => { setTimeout(resolve, ms) }) })
     for (const count of [1, 2]) {
       const shown = document.querySelector('[data-testid=cube-3d]')!.getAttribute('data-setup-alg')
@@ -171,11 +195,10 @@ describe('Train', () => {
       await waitFor(async () => expect(await attempts()).toHaveLength(count))
       await pause(450)
     }
-    expect(screen.getByText('Any turn starts the next one.')).toBeInTheDocument()
-    expect(within(screen.getByRole('region', { name: 'Time attacks' })).getByText('2 of 2')).toBeInTheDocument()
+    expect(screen.getByText(/Any turn starts the next one\.$/)).toBeInTheDocument()
     await pause(1_100)
     await act(async () => cube.turn('U'))
-    expect(await screen.findByText(/^2 cases against one clock/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText(/Any turn starts the next one/)).not.toBeInTheDocument())
   }, 60_000)
 
   const withHand = async (way: string, ...picked: string[]) => {
@@ -183,7 +206,7 @@ describe('Train', () => {
     const user = userEvent.setup()
     renderWithCube(<RemoteTrainer />)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Start the clock' })).toBeEnabled(), { timeout: 20_000 })
-    return { user, press: async (name: string) => user.click(screen.getByRole('button', { name })), shelf: () => screen.getByRole('complementary', { name: 'Results' }), clock: () => screen.getByRole('button', { name: 'Start the clock' }).textContent }
+    return { user, press: async (name: string) => user.click(screen.getByRole('button', { name })), shelf: () => openShelf(user), clock: () => screen.getByRole('button', { name: 'Start the clock' }).textContent }
   }
   const wait = (ms: number) => act(async () => { await new Promise((resolve) => { setTimeout(resolve, ms) }) })
   const runsOn = (shelf: HTMLElement) => within(within(shelf).getByRole('region', { name: 'Time attacks' })).getAllByRole('listitem').map((item) => item.textContent)
@@ -193,19 +216,19 @@ describe('Train', () => {
     await press('Start the clock')
     await press('Stop the clock')
     await waitFor(async () => expect((await repositories.algorithms.get('pll-t'))?.mastery).toBeCloseTo(0.18))
-    await press('Name it')
+    await pickWay(user, 'Name it')
     await screen.findByRole('group', { name: 'Front stickers' }, { timeout: 15_000 })
     await user.click(screen.getByRole('button', { name: /T perm/ }))
     await waitFor(async () => expect((await repositories.algorithms.get('pll-t'))?.mastery).toBeGreaterThan(0.25))
     const before = (await repositories.algorithms.get('pll-t'))!.mastery
-    await press('Drill')
+    await pickWay(user, 'Drill')
     await press('Start the clock')
     await press('Stop the clock')
     await waitFor(async () => expect((await repositories.algorithms.get('pll-t'))?.mastery).toBeCloseTo(before + 0.18))
   }, 60_000)
 
   it('saves the time attack the clock showed, through "again" on the first case, and outlives its cases', async () => {
-    const { press, shelf, clock } = await withHand('run', 'pll-t', 'pll-y')
+    const { user, press, shelf, clock } = await withHand('run', 'pll-t', 'pll-y')
     await press('Start the clock')
     await wait(500)
     await press('Again')
@@ -213,26 +236,25 @@ describe('Train', () => {
     await press('Stop the clock')
     const shown = clock()!
     expect(Number(shown)).toBeGreaterThan(0.5)
-    await waitFor(() => expect(runsOn(shelf())[0]).toMatch(new RegExp(`^${shown.replace('.', '\\.')}2 of 2`)))
+    const open = await shelf()
+    await waitFor(() => expect(runsOn(open)[0]).toMatch(new RegExp(`^${shown.replace('.', '\\.')}2 of 2`)))
     expect((await attempts()).map((attempt) => attempt.recognitionMs)).toEqual([undefined, undefined])
-    for (let left = 1; left >= 1; left -= 1) {
-      await userEvent.setup().click(within(shelf()).getAllByRole('button', { name: /, delete$/ })[0])
-      await userEvent.setup().click(within(shelf()).getByRole('button', { name: 'Delete this result' }))
-      await waitFor(async () => expect(await attempts()).toHaveLength(left))
-      expect(runsOn(shelf())[0]).toMatch(/2 of 2/)
-    }
+    await user.click(within(open).getAllByRole('button', { name: /, delete$/ })[0])
+    await user.click(within(open).getByRole('button', { name: 'Delete this result' }))
+    await waitFor(async () => expect(await attempts()).toHaveLength(1))
+    expect(runsOn(open)[0]).toMatch(/2 of 2/)
   }, 60_000)
 
   it('goes on with a time attack after the results were looked at, and has no case when none is left', async () => {
     const { user, press } = await withHand('run', 'pll-t', 'pll-y', 'pll-ja')
     await press('Start the clock')
     await press('Stop the clock')
-    expect(screen.getByText('Case 2 of 3')).toBeInTheDocument()
-    await press('Results')
-    await user.click(screen.getByRole('button', { name: 'Close' }))
-    expect(screen.getByText('Case 2 of 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /2 of 3$/ })).toBeInTheDocument()
+    await openShelf(user)
+    await closeShelf(user)
+    expect(screen.getByRole('button', { name: /2 of 3$/ })).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /^PLL 3 picked/ }))
+    await openCases(user)
     await user.click(await screen.findByRole('button', { name: 'Filter' }))
     await user.click(screen.getByRole('button', { name: 'Learned' }))
     await user.keyboard('{Escape}')
@@ -250,9 +272,11 @@ describe('Train', () => {
     await waitFor(async () => expect(await attempts()).toHaveLength(2))
     await wait(100)
     expect(screen.getByText('Your best')).toBeInTheDocument()
-    await user.click(within(shelf()).getAllByRole('button', { name: /, delete$/ })[0])
-    await user.click(within(shelf()).getByRole('button', { name: 'Delete this result' }))
+    const open = await shelf()
+    await user.click(within(open).getAllByRole('button', { name: /, delete$/ })[0])
+    await user.click(within(open).getByRole('button', { name: 'Delete this result' }))
     await waitFor(async () => expect(await attempts()).toHaveLength(1))
+    await closeShelf(user)
     await press('Start the clock')
     await wait(300)
     await press('Stop the clock')
@@ -263,9 +287,8 @@ describe('Train', () => {
     const known = globalThis.HTMLDialogElement
     Reflect.deleteProperty(globalThis, 'HTMLDialogElement')
     try {
-      const { press } = await withHand('drill', 'pll-t')
-      await press('Results')
-      expect(screen.getAllByText(/^Nothing done in PLL yet/)).toHaveLength(2)
+      const { shelf } = await withHand('drill', 'pll-t')
+      expect(within(await shelf()).getByText(/^Nothing done in PLL yet/)).toBeInTheDocument()
     } finally {
       globalThis.HTMLDialogElement = known
     }

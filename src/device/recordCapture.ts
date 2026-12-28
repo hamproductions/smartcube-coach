@@ -68,9 +68,14 @@ export function moveOffsets(events: Array<{ timestamp: number }>): number[] | un
 }
 
 /** Saves the solve at once. Its stages follow after `rearmed`, so the next scramble never waits for them. */
+/** More than a few missed turns are a way there, not the turns that were made: the time counts, but there is nothing to learn from them. */
+const FEW_MISSED = 3
+
 export async function recordCompletedCapture(completed: CompletedCapture, rearmed?: Promise<unknown>) {
   const ready = rearmed?.catch(() => undefined)
   const { startedAt, endedAt } = toWallClock(completed.startedAt, completed.endedAt)
+  const missed = completed.missedTurns ?? 0
+  const isReadable = missed <= FEW_MISSED
   const record: SolveRecord = {
     id: createId(),
     sessionId: kindForSolve(),
@@ -80,22 +85,26 @@ export async function recordCompletedCapture(completed: CompletedCapture, rearme
     startedAt,
     endedAt,
     penalty: completed.penalty,
-    analysisVersion: PENDING_ANALYSIS,
+    analysisVersion: isReadable ? PENDING_ANALYSIS : ANALYSIS_VERSION,
     rawEventIds: [],
     moves: completed.moves,
     // The rhythm of the solve, kept as offsets from the first move so playback can run at
     // the speed it was actually turned. Raw events are not persisted, so without this the
     // real timing is gone the moment the capture ends.
-    moveOffsetsMs: moveOffsets(completed.events),
+    moveOffsetsMs: isReadable ? moveOffsets(completed.events) : undefined,
     gyro: completed.gyro,
     gyroReference: completed.gyroReference,
     deviceId: completed.deviceName,
     source: 'cube',
     stateVerified: true,
-    verificationDetail: 'state-verified capture'
+    verificationDetail: missed ? `state-verified capture, ${missed} turns missed while contact was lost` : 'state-verified capture'
   }
   await saveSolve(record)
   await ready
+  if (!isReadable) {
+    announceSolveUpdated(record)
+    return record
+  }
   try {
     const stages = await analyseSolve(completed.scramble, completed.events, record.id)
     await Promise.all(stages.map((stage) => repositories.stages.put(stage)))

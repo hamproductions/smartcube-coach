@@ -2,8 +2,13 @@ import { useEffect, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
 import { navigate, routeHref } from '../../app/route'
 import { suspendSolveCapture } from '../../device/CubeConnection'
+import { useTurning } from '../../device/cubeRemote'
+import { useCubeInUse } from '../../device/restingCube'
 import { sheetById } from '../../sheets/sheets'
 import type { TrainerInfo } from './trainers'
+
+/** A drill counts as started for this long after a turn. */
+const JUST_TURNED_MS = 30_000
 
 const backLink = css({ display: 'inline-flex', alignItems: 'center', minH: '44px', minW: '44px', px: '3', borderRadius: 'control', bg: 'container', color: 'ink', fontSize: 'sm', fontWeight: 'semibold', textDecoration: 'none', _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' } })
 
@@ -14,6 +19,8 @@ export function TrainerPage({ trainer, children }: { trainer: TrainerInfo; child
     void suspendSolveCapture(true)
     return () => { void suspendSolveCapture(false) }
   }, [])
+
+  useCubeInUse(useTurning(true, JUST_TURNED_MS))
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
