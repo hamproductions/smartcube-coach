@@ -48,13 +48,15 @@ function readHand(word: string): Pick<Motion, 'hand' | 'parts' | 'text' | 'isAny
   return { hand, parts, text: `${sentence(hand)} ${parts.join(isAnyOrder ? ' and ' : ', then ')}`, ...(isAnyOrder ? { isAnyOrder } : {}) }
 }
 
-/** Fingers pull a layer towards their own hand. The slice is flicked up from behind. */
-function goesBack(move: string, hand: Hand | undefined, wristTurn = 0) {
+/**
+ * Fingers pull a layer towards their own hand. With the wrist turned, the front or the back is what the top is otherwise, or
+ * the bottom when it is flicked from below. The slice is flicked up from behind.
+ */
+function goesBack(move: string, hand: Hand | undefined, wristTurn = 0, isFromBelow = /^[Dd]/.test(move)) {
   if (!move.includes('2')) return false
   if (wristTurn) return /^[Ll]/.test(move) ? wristTurn > 0 : wristTurn < 0
   if (/^M/.test(move)) return true
-  if (/^[Uu]/.test(move)) return hand === 'left'
-  return /^[Dd]/.test(move) && hand === 'right'
+  return hand === (isFromBelow ? 'right' : 'left')
 }
 
 /**
@@ -89,6 +91,9 @@ export function fingerTricks(algorithm: string): Motion[] {
     }
     const names = fingers.map(({ name }) => name)
     let hand: Hand = names[0].startsWith('l') ? 'left' : 'right'
+    // The model works middle and ring together for a double flick from below, and only notes where the ring finger ends.
+    const isFromBelow = move.includes('2') && fingers.length === 1 && fingers[0].left === 'dflick'
+    if (isFromBelow) return { move, hand, ...readHand(`${hand[0]}rm?`), grip: note, thumbs, isBackwards: goesBack(move, hand, 0, true) }
     const parts = partsOf(move, names)
     const left = fingers.find(({ name }) => name.endsWith('Index'))?.left
     let push = move === 'M' || (left === 'home' && parts[0] === 'index')

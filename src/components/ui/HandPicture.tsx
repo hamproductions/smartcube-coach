@@ -49,6 +49,7 @@ function layerOf(move: string) {
 }
 
 const middle = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
+const RADIUS = 15.5
 const CENTRE = { x: LEFT + SIDE / 2, y: TOP + SIDE / 2 }
 
 function Arrow({ move, isBackwards = false }: Pick<Motion, 'move' | 'isBackwards'>) {
@@ -60,15 +61,16 @@ function Arrow({ move, isBackwards = false }: Pick<Motion, 'move' | 'isBackwards
   const turns = (at: { x: number; y: number }, angle: number) => (
     <g transform={`translate(${at.x} ${at.y}) rotate(${angle})`}>
       <path d={`M-15 0H${heads === 2 ? 6 : 10}`} stroke="var(--line)" strokeWidth="4" strokeLinecap="round" fill="none" />
-      {Array.from({ length: heads }, (_, index) => <path key={index} d="M0 -6.5L9 0L0 6.5Z" transform={`translate(${8 - index * 9} 0)`} fill="var(--line)" />)}
+      {Array.from({ length: heads }, (_, index) => <path key={index} data-head d="M0 -6.5L9 0L0 6.5Z" transform={`translate(${8 - index * 9} 0)`} fill="var(--line)" />)}
     </g>
   )
   if ('FBSZ'.includes(letter)) {
     const isClockwise = isBack === (letter === 'B')
+    const at = (angle: number) => `${RADIUS * Math.cos(angle * Math.PI / 180)} ${RADIUS * Math.sin(angle * Math.PI / 180)}`
     return (
       <g transform={`translate(${CENTRE.x} ${CENTRE.y}) scale(${isClockwise ? 1 : -1} 1)`}>
-        <path d="M-12 8A14.5 14.5 0 1 1 11 9.5" stroke="var(--line)" strokeWidth="4" strokeLinecap="round" fill="none" />
-        {Array.from({ length: heads }, (_, index) => <path key={index} d="M-6.5 0L0 9L6.5 0Z" transform={index ? 'translate(14.5 -4) rotate(8)' : 'translate(12 7) rotate(42)'} fill="var(--line)" />)}
+        <path d={`M${at(150)}A${RADIUS} ${RADIUS} 0 1 1 ${at(2)}`} stroke="var(--line)" strokeWidth="4" strokeLinecap="round" fill="none" />
+        {Array.from({ length: heads }, (_, index) => <path key={index} data-head d="M-1 -5.6L11 0L-1 5.6Z" transform={`translate(${at(6 - index * 48)}) rotate(${112 - index * 48})`} fill="var(--line)" />)}
       </g>
     )
   }
@@ -103,8 +105,8 @@ export function HandPicture({ motions, width = 140 }: { motions: Motion[]; width
       <HandShape side="right" motion={by('right')} />
       {ALL.flatMap((row) => ALL.map((column) => <polygon key={`t${row}${column}`} points={top(row, column)} fill={paint(isTurning(undefined, column, 2 - row))} stroke="var(--line)" strokeWidth="1.6" strokeLinejoin="round" />))}
       {ALL.flatMap((row) => ALL.map((column) => <polygon key={`f${row}${column}`} points={front(row, column)} fill={paint(isTurning(row, column, undefined))} stroke="var(--line)" strokeWidth="1.6" strokeLinejoin="round" />))}
-      {motions.map(({ move, isBackwards }) => <Arrow key={move} move={move} isBackwards={isBackwards} />)}
       {!isRotation && (['left', 'right'] as const).map((side) => <Thumb key={side} side={side} place={motions[0].thumbs[side]} isLit={Boolean(by(side)?.parts.includes('thumb'))} isNew={Boolean(motions[0].grip?.includes(side))} />)}
+      {motions.map(({ move, isBackwards }) => <Arrow key={move} move={move} isBackwards={isBackwards} />)}
     </svg>
   )
 }

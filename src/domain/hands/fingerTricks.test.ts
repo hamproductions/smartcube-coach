@@ -65,6 +65,7 @@ describe('finger tricks', () => {
     expect(doubles("R' U' R U D' R2 U R' U R U' R U' R2 D")).toEqual(['R2', "R2'"])
     expect(doubles("M2 U M U2 M' U M2")).toEqual(["M2'", 'U2', "M2'"])
     for (const { algorithm } of [...ollCases, ...pllCases]) for (const { move, hand, isBackwards, parts } of handsFor(algorithm).motions) {
+      if (/^[FB]2/.test(move)) expect(Boolean(isBackwards), algorithm).toBe(hand === (parts.includes('ring') ? 'right' : 'left'))
       if (move === 'U2') expect(Boolean(isBackwards)).toBe(hand === 'left')
       if (move === 'R2' && parts[0] === 'wrist') expect(typeof isBackwards).toBe('boolean')
     }

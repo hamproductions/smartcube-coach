@@ -27,6 +27,8 @@ The thumb positions follow from the start and the turns of the wrist. For all fo
 | Gd | 12 of 15 |
 | Gc | 11 of 15 |
 
+A double flick from below (D2, F2 and B2 with the thumb on the other side) is made by the middle and the ring finger together in the model; the port noted the ring finger only, until 28 December. Which of the two comes first is not said there, so the picture shows both without an order.
+
 So the model is a fair guess and no more, and the page now says which of the two it shows.
 
 ## Algorithms: kept and changed
