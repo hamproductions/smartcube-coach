@@ -5,7 +5,7 @@ import { subscribeResolvedMoves } from '../../../device/CubeConnection'
 import { createId } from '../../../domain/ids'
 import type { TrainerAttempt } from '../../../domain/models'
 import { solverMove } from '../cases/caseState'
-import { PairsRun, type PairsEnd } from './pairsRun'
+import { PairsRun, type PairsEnd, type PairsStep } from './pairsRun'
 import type { Pose } from './pose'
 
 type Options = {
@@ -17,6 +17,8 @@ type Options = {
   onShown: () => void
   onRecord: (attempt: TrainerAttempt) => Promise<void>
 }
+
+const NOT_MADE = 'No cube could be made. Reload the page.'
 
 /** The position before a stuck pair was taken while an easy one was open, and the two pieces of the easy one. */
 export type Passed = { setup: string; pieces: [string, string] }
@@ -31,15 +33,17 @@ export function usePairs(options: Options) {
   const ready = useRef<Promise<PairsStart>>(undefined)
   const request = useRef(0)
   const [fresh, setFresh] = useState<PairsResult[]>([])
-  const [passed, setPassed] = useState<Passed[]>([])
+  /** The cube done last, for as long as it is not deleted. */
+  const [last, setLast] = useState<PairsResult & { moments: Passed[] }>()
   const [seen, setSeen] = useState(0)
+  /** Which of its moments was looked at last, while turns close the view again. */
+  const lookedAt = useRef(0)
   const [error, setError] = useState('')
   const [, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion((version) => version + 1), [])
 
   const show = useCallback((start: PairsStart) => {
     run.current?.show(start, performance.now())
-    setSeen(0)
     latest.current.onShown()
     refresh()
   }, [refresh])
@@ -51,26 +55,40 @@ export function usePairs(options: Options) {
       if (mine !== request.current) return
       ready.current = pairsStart()
       ready.current.catch(() => { ready.current = undefined })
+      setSeen(0)
+      lookedAt.current = 0
+      setError((known) => (known === NOT_MADE ? '' : known))
       show(start)
     } catch {
       ready.current = undefined
-      if (mine === request.current) setError('No cube could be made. Reload the page.')
+      if (mine === request.current) setError(NOT_MADE)
     }
   }, [show])
 
   const record = useCallback((end: PairsEnd | undefined) => {
     if (!end) return
     const id = createId()
-    setFresh((known) => [...known, { ...end.result, id, at: Date.now() }])
-    setPassed(passedIn(end))
-    latest.current.onRecord(pairsAttempt(id, end.start, end.result, end.moves, end.shownAt)).catch(() => setError('These pairs could not be saved. Local storage is unavailable.'))
+    const result = { ...end.result, id, at: Date.now() }
+    setFresh((known) => [...known, result])
+    setLast({ ...result, moments: passedIn(end) })
+    latest.current.onRecord(pairsAttempt(id, end.start, end.result, end.moves, end.shownAt)).then(() => setError(''), () => setError('These pairs could not be saved. Local storage is unavailable.'))
   }, [])
 
-  const leave = useCallback((to: 'next' | 'again') => {
+  const moments = last?.moments.length ?? 0
+  /** One after the other, and then the cube in hand again. */
+  const look = useCallback(() => {
+    if (run.current?.startedAt !== undefined) return
+    lookedAt.current = (lookedAt.current + 1) % (moments + 1)
+    setSeen(lookedAt.current)
+  }, [moments])
+
+  const leave = useCallback((to: PairsStep) => {
     const start = run.current?.start
-    if (to === 'again' && start) show(start)
-    else void takeNext()
-  }, [show, takeNext])
+    if (to === 'next' || !start) return void takeNext()
+    request.current += 1
+    show(start)
+    if (to === 'look') look()
+  }, [look, show, takeNext])
 
   useEffect(() => subscribeResolvedMoves((resolved) => {
     const { current } = run
@@ -95,18 +113,23 @@ export function usePairs(options: Options) {
   /** What was turned before a sheet was opened over the cube is forgotten. */
   useEffect(() => {
     const start = run.current?.start
+    if (!active) record(run.current?.giveUp())
     if (active && start) show(start)
-  }, [active, show])
+  }, [active, record, show])
+
+  useEffect(() => () => record(run.current?.giveUp()), [record])
 
   const go = useCallback((to: 'next' | 'again') => {
     record(run.current?.giveUp())
     leave(to)
   }, [leave, record])
 
-  const forget = useCallback((id: string) => setFresh((known) => known.filter((entry) => entry.id !== id)), [])
-  /** One after the other, and then the cube in hand again. */
-  const look = useCallback(() => { if (run.current?.startedAt === undefined) setSeen((count) => (count + 1) % (passed.length + 1)) }, [passed])
+  const forget = useCallback((id: string) => {
+    setFresh((known) => known.filter((entry) => entry.id !== id))
+    setLast((known) => (known?.id === id ? undefined : known))
+    setSeen(0)
+  }, [])
 
   const { current } = run
-  return { remote: current?.remote, start: current?.start, startedAt: current?.startedAt, fresh, passed: seen ? passed[seen - 1] : undefined, error, go, look, forget }
+  return { turned: current?.turned ?? [], start: current?.start, startedAt: current?.startedAt, fresh, last, passed: seen ? last?.moments[seen - 1] : undefined, error, go, look, forget }
 }

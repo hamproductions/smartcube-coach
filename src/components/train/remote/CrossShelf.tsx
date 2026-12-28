@@ -51,7 +51,7 @@ export function CrossShelf({ turns, withPair, results, onTurns, onGoal, onRemove
       <section aria-label="With the cube" className={css({ fontSize: 'sm', lineHeight: '1.5', color: 'onBodyDim' })}>
         <p>{withPair ? 'Three in one go and straight into the pair: the next cross takes a turn more.' : 'Three in one go in a row: the next one takes a turn more.'}</p>
         {withPair && <p>The cube shows itself once the cross is in.</p>}
-        <p>Any side four times: next. Four times back: again, or the one before while this one is untouched.</p>
+        <p>Any side four times: next. Four times back: again. On an untouched cross: the one before, and then its shortest way.</p>
         <p>Tap the cube to see the shortest way. Drag it, or press up, down, comma or period, to see its back.</p>
       </section>
       <a href={routeHref({ section: 'train', detail: 'more' })} className={plain}>Other trainers</a>

@@ -19,7 +19,7 @@ function groupBy<T>(items: T[], key: (item: T) => string) {
 
 /** The last case of a run also carries what the clock showed and how many were solved, so the run outlives any of its cases. */
 export const asPartOfRun = (attempt: TrainerAttempt, runId: string, cases: number, finish?: { totalMs: number; solved: number }): TrainerAttempt => ({
-  ...attempt, family: 'time-attack', setup: { ...attempt.setup, seed: runId, generatorId: RUN, constraintHash: [cases, ...(finish ? [Math.round(finish.totalMs), finish.solved] : [])].join(':') }
+  ...attempt, family: 'time-attack', setup: { ...attempt.setup, seed: runId, generatorId: RUN, constraintHash: [cases, ...(finish ? [finish.totalMs, finish.solved] : [])].join(':') }
 })
 
 const finishOf = (attempt: TrainerAttempt) => {

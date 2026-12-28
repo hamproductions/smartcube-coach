@@ -17,17 +17,15 @@ export function PairsDrill() {
   const opener = useRef<HTMLButtonElement>(null)
   const { rotation, isOpen, setIsOpen, pose, lean, isLive, place, tip, drag } = useDrillScreen()
   const pairs = usePairs({ puzzle, rotation, pose, active: !isOpen, onShown: place, onRecord: library.saveAttempt })
-  const { remote, start, passed } = pairs
+  const { turned, start, passed, last } = pairs
   const saved = useMemo(() => savedPairs(library.attempts), [library.attempts])
   const results = useMemo(() => [...saved, ...pairs.fresh.filter((result) => !saved.some(({ id }) => id === result.id))], [saved, pairs.fresh])
-  const last = pairs.fresh.at(-1)
   const [closed, setClosed] = useState<string>()
   const isShown = last && last.id !== closed && pairs.startedAt === undefined
   useDrillKeys(!isOpen, pairs.startedAt !== undefined, tip, pairs.go, pairs.look)
   if (library.error && !library.loaded) return <NoStorage reason={library.error} />
 
   const sides = reportedSides(rotation)
-  const turned = remote ? isLive ? remote.turned : remote.shown : []
   const alg = passed ? [rotation, passed.setup] : start && [rotation, start.setup, ...turned]
   const words = passed ? 'Here this pair was open, with both pieces on top.' : isShown ? sayPairs(last) : last ? '' : `Solve the four pairs. Take the ones with both pieces on top first.${isLive ? '' : ' Drag the cube to see its back.'}`
   return (

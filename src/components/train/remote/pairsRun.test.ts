@@ -63,6 +63,40 @@ describe('four pairs', () => {
     expect(isEasyFirst(end!.result)).toBe(expected.length === 0)
   })
 
+  const quick = (run: PairsRun, moves: string, gap = 100) => moves.split(' ').map((move) => run.turn(move, (clock += gap)))
+
+  it('is not led astray by a cross and a pair that show up in another hold by chance', () => {
+    const run = new PairsRun(puzzle)
+    for (let cube = 0; cube < 2; cube += 1) {
+      run.show(START, (clock += 5000))
+      expect(play(run, WAYS).to).toBe('next')
+    }
+    run.show({ setup: "L' U' L U' L U L' U' R U R' U' L U L' U R' U' R U' L U' L' U" }, (clock += 5000))
+    const turns = "U' L U L' U R' U R U' L U' L' U R U' R' U L U' L' U L' U L"
+    const { to, end } = quick(run, turns).at(-1)!
+    expect(to).toBe('next')
+    expect(end?.moves.join(' ')).toBe(turns)
+    expect(end?.result.pairs).toHaveLength(4)
+  })
+
+  it('does not blame the solver for an easy pair that came in with the same turn', () => {
+    const run = new PairsRun(puzzle)
+    run.show({ setup: "L U L' U' L U' L' U R U R' U' D R U' R' U' R' U' R U L U' L' U D'" }, (clock += 5000))
+    quick(run, "D U' L U L' U' R' U R U R U R' D'")
+    const left = run.giveUp()!.result
+    expect(left.pairs.length).toBeGreaterThan(1)
+    expect(passedBy(left)).toBe(0)
+    expect(left.pairs[0]).toMatchObject({ isStuck: false })
+  })
+
+  it('takes four turns back on an untouched cube as the wish to see, and after a turn as again', () => {
+    const run = new PairsRun(puzzle)
+    run.show(START, (clock += 5000))
+    expect(quick(run, "R' R' R' R'").at(-1)).toEqual({ to: 'look', end: undefined })
+    run.show(START, (clock += 5000))
+    expect(quick(run, "R U L' L' L' L'").at(-1)).toMatchObject({ to: 'again', end: { result: { isDone: false } } })
+  })
+
   it('counts a cube that was left, once, and not one stray turn', () => {
     const run = new PairsRun(puzzle)
     run.show(START, (clock += 5000))
@@ -80,6 +114,6 @@ describe('four pairs', () => {
     const [saved] = savedPairs([pairsAttempt('id', START, result, [], 0)])
     expect(saved).toMatchObject({ isDone: true, lookMs: 2000, ms: 9000, pairs: [pair, { turns: 7, isStuck: true }] })
     expect(passedBy(saved)).toBe(1)
-    expect(sayPairs(result)).toBe('Once an easy pair was open and you took a stuck one. Tap the cube to see it. 1.8 s before the pairs.')
+    expect(sayPairs(result)).toBe('One time you took a stuck pair while an easy one was open. Tap the cube, or turn a side four times back, to see it. 1.8 s before the pairs.')
   })
 })

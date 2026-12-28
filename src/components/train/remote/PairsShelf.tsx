@@ -32,7 +32,7 @@ export function PairsShelf({ results, onRemove, onClose }: { results: PairsResul
       <section aria-label="Results"><ResultList results={results} nouns={['cube', 'cubes']} read={read} sums={sums} line={line} onRemove={onRemove} /></section>
       <section aria-label="With the cube" className={css({ fontSize: 'sm', lineHeight: '1.5', color: 'onBodyDim' })}>
         <p>A pair is easy when its corner and its edge are both on top. A stuck piece often comes free while you do the easy ones.</p>
-        <p>Any side four times: next. Four times back: again.</p>
+        <p>Any side four times: next. Four times back: again, or the easy pair you passed by while this cube is untouched.</p>
         <p>Drag the cube, or press up, down, comma or period, to see its back.</p>
       </section>
       <a href={routeHref({ section: 'train', detail: 'more' })} className={plain}>Other trainers</a>

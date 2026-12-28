@@ -24,6 +24,8 @@ type Options = {
   onRecord: (attempt: TrainerAttempt) => Promise<void>
 }
 
+const NOT_MADE = 'No cross could be made. Reload the page.'
+
 /** One cross after another on the screen's cube, moved by the turns of the real one. */
 export function useCrosses(options: Options) {
   const latest = useRef(options)
@@ -35,6 +37,8 @@ export function useCrosses(options: Options) {
   const still = useRef<number>(undefined)
   const [fresh, setFresh] = useState<CrossResult[]>([])
   const done = useRef<CrossResult[]>([])
+  /** The one done last, for as long as it is not deleted. */
+  const [lastId, setLastId] = useState<string>()
   const [error, setError] = useState('')
   const [, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion((version) => version + 1), [])
@@ -62,11 +66,12 @@ export function useCrosses(options: Options) {
       const start = await prepared(need)
       if (mine !== request.current) return
       ready.current.delete(need)
+      setError((known) => (known === NOT_MADE ? '' : known))
       before.current = run.current?.start
       show(start)
       for (const near of [need, need + 1, need - 1]) if (CROSS_TURNS.some((turns) => turns === near)) await prepared(near)
     } catch {
-      if (mine === request.current) setError('No cross could be made. Reload the page.')
+      if (mine === request.current) setError(NOT_MADE)
     }
   }, [needed, prepared, show])
 
@@ -76,12 +81,20 @@ export function useCrosses(options: Options) {
     const result = { ...end.result, isPicked: latest.current.turns !== undefined, id, at: Date.now() }
     done.current = [...done.current, result]
     setFresh(done.current)
-    latest.current.onRecord(crossAttempt(id, end.start, result, end.moves, end.shownAt)).catch(() => setError('This cross could not be saved. Local storage is unavailable.'))
+    setLastId(id)
+    latest.current.onRecord(crossAttempt(id, end.start, result, end.moves, end.shownAt)).then(() => setError(''), () => setError('This cross could not be saved. Local storage is unavailable.'))
   }, [])
 
   const leave = useCallback((to: CrossStep) => {
     const start = run.current?.start
     if (to === 'next' || !start) return void takeNext()
+    request.current += 1
+    if (to === 'answer') {
+      show(start)
+      run.current?.answer(performance.now())
+      latest.current.onShown()
+      return refresh()
+    }
     if (to === 'again' || !before.current) return show(start)
     ready.current.set(start.need, Promise.resolve(start))
     run.current?.showSolved(before.current, performance.now())
@@ -148,5 +161,6 @@ export function useCrosses(options: Options) {
   }, [])
 
   const { current } = run
-  return { remote: current?.remote, start: current?.start, phase: current?.phase ?? 'look', isAnswered: current?.isAnswered ?? false, isCrossIn: current?.isCrossIn ?? false, startedAt: current?.startedAt, need: isReady ? needed() : undefined, fresh, error, answer, go, forget }
+  const newest = fresh.at(-1)
+  return { last: newest?.id === lastId ? newest : undefined, remote: current?.remote, start: current?.start, phase: current?.phase ?? 'look', isAnswered: current?.isAnswered ?? false, isCrossIn: current?.isCrossIn ?? false, startedAt: current?.startedAt, need: isReady ? needed() : undefined, fresh, error, answer, go, forget }
 }

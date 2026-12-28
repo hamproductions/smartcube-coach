@@ -229,7 +229,7 @@ export const cmllCases: CatalogueCase[] = cmllAlgorithms.map(([id, name, algorit
 // so they inherit a comparable target rather than a made-up one.
 const targetMs: Record<AlgorithmRecord['set'], number> = {
   F2L: 900, OLL: 1300, PLL: 1500, BLD: 3000, COLL: 1600, CMLL: 1600,
-  WVLS: 1300, OLLCP: 1600, VHLS: 1300, ZBLL: 1600, ZBLS: 1300, 'L6E-EO': 1300, 'L6E-EOLR': 1300, Cross: 3000, Pairs: 12000
+  WVLS: 1300, OLLCP: 1600, VHLS: 1300, ZBLL: 1600, ZBLS: 1300, 'L6E-EO': 1300, 'L6E-EOLR': 1300, Cross: 3000
 }
 
 export function toAlgorithmRecord(entry: CatalogueCase, timestamp = Date.now()): AlgorithmRecord {

@@ -26,7 +26,7 @@ export function CrossDrill({ goal }: { goal?: 'cross' | 'pair' } = {}) {
   const crosses = useCrosses({ puzzle, rotation, pose, history: ready && library.loaded ? saved : undefined, turns: CROSS_TURNS.find((turns) => turns === choice.turns), withPair, active: !isOpen, onShown: place, onRecord: library.saveAttempt })
   const { remote, phase, isAnswered, start } = crosses
   const results = useMemo(() => [...saved, ...crosses.fresh.filter((result) => !saved.some(({ id }) => id === result.id))], [saved, crosses.fresh])
-  const last = crosses.fresh.at(-1)
+  const { last } = crosses
   const [closed, setClosed] = useState<string>()
   const isShown = last && last.id !== closed && crosses.startedAt === undefined
   const ask = () => {

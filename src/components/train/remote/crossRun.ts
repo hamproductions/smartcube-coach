@@ -12,7 +12,7 @@ export const TRIED = 2
 
 /** `look`: plan it. `turning`: covered. `pair`: the cross is in, everything is in sight and the clock runs on. `open`: the plan ran out or the answer was asked for, so everything can be seen and nothing counts. */
 export type CrossPhase = 'look' | 'turning' | 'pair' | 'open'
-export type CrossStep = 'next' | 'again' | 'before'
+export type CrossStep = 'next' | 'again' | 'before' | 'answer'
 export type CrossEnd = { start: CrossStart; result: CrossTry; moves: string[]; shownAt: number }
 
 /** One cross on the screen's cube. The cube is covered from the first turn on, so only what was planned gets done. */
@@ -26,6 +26,8 @@ export class CrossRun {
   /** Its answer has been seen, or it was solved before: whatever is turned now is no plan. */
   private isKnown = false
   private isOver = false
+  /** Shown again after it was tried or answered. */
+  private isRepeat = false
   private moves: Array<{ move: string; at: number }> = []
   /** The finished cross, while its first pair is being made. `at` is how many turns it took, `pairs` how many came in with it. */
   private cross?: { end?: CrossEnd; at: number; pairs: number }
@@ -44,7 +46,8 @@ export class CrossRun {
   get startedAt() { return this.phase === 'turning' || this.phase === 'pair' ? this.moves[0]?.at : undefined }
 
   show(start: CrossStart | undefined, at: number) {
-    if (start !== this.start) this.isKnown = false
+    this.isRepeat = start !== undefined && start === this.start
+    if (!this.isRepeat) this.isKnown = false
     else if (this.cross) this.isKnown = true
     this.start = start
     this.isOver = false
@@ -113,8 +116,8 @@ export class CrossRun {
     return { ...cross.end, moves, result: { ...cross.end.result, pair: readPair(after, this.moves[cross.at - 1].at, isDone) } }
   }
 
-  /** Again, or the cross before while this one has not been touched. */
-  get back(): CrossStep { return this.hands.isTried || this.isKnown ? 'again' : 'before' }
+  /** Again. While it is untouched: the cross before, and once it has been shown again its answer. */
+  get back(): CrossStep { return this.hands.isTried || this.isAnswered ? 'again' : this.isRepeat || this.isKnown ? 'answer' : 'before' }
 
   /** Leaves the cross. It counts when it was tried. */
   giveUp() {

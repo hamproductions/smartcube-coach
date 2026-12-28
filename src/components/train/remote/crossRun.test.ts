@@ -76,6 +76,14 @@ describe('a covered cross', () => {
     expect(turn(quarters(start.shortest))).toEqual({ to: 'next', end: undefined })
   })
 
+  it('shows the answer on four turns back once a cross was shown again', () => {
+    const again = { ...start }
+    run.show(again, (clock += 1000))
+    expect(turn(["L'", "L'", "L'", "L'"]).to).toBe('before')
+    run.show(again, (clock += 1000))
+    expect(turn(["L'", "L'", "L'", "L'"]).to).toBe('answer')
+  })
+
   it('takes one stray turn for no try, and goes back to the cross before from an untouched one', () => {
     run.show({ ...start }, (clock += 1000))
     expect(turn(['R', 'L', 'L', 'L', 'L'])).toEqual({ to: 'next', end: undefined })

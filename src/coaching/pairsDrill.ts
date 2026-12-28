@@ -1,6 +1,6 @@
 import type { KPattern } from 'cubing/kpuzzle'
 import { crossFaceSpecs } from '../domain/crossF2lPractice'
-import type { AlgorithmRecord, TrainerAttempt } from '../domain/models'
+import type { TrainerAttempt } from '../domain/models'
 import { generateScramble } from '../domain/scramble'
 import { oldestFirst } from '../domain/statistics'
 import { countTurns } from '../domain/turnCount'
@@ -33,20 +33,17 @@ export async function pairsStart(scramble: () => Promise<string> = generateScram
   }
 }
 
-/** Followed like a case, whatever way the cube is held, until the first pair is in. */
-export const pairsRecord = ({ setup }: PairsStart): AlgorithmRecord => ({ id: 'pairs', set: 'Pairs', name: 'Pairs', algorithm: '', setup, targetMs: 0, mastery: 0, dueAt: 0, orientations: [] })
-
 export type Turned = { move: string; at: number }
 /** One pair as it was made: what was open when it was begun, and how long the hands stood before its first side. */
 export type PairMade = { turns: number; waitMs: number; sideMs: number; isStuck: boolean; /** An easy one that was open instead, and how many turns had been made by then. */ passed?: { pieces: [string, string]; after: number } }
 export type PairsTry = { pairs: PairMade[]; isDone: boolean; lookMs: number; ms: number }
 export type PairsResult = PairsTry & { id: string; at?: number }
 
-export function readMade(slot: string | undefined, open: OpenPair[], moves: Turned[], startedAt: number, after: number): PairMade {
-  const taken = open.find((pair) => pair.slot === slot)
-  const easy = open.find(({ isEasy }) => isEasy)
+/** `others` are the pairs that stayed open. One that came in with the same turn was not passed by. */
+export function readMade(taken: OpenPair, others: OpenPair[], moves: Turned[], startedAt: number, after: number): PairMade {
+  const easy = others.find(({ isEasy }) => isEasy)
   const { waitMs, sideMs } = readPair(moves, startedAt, true)
-  const isStuck = taken !== undefined && !taken.isEasy
+  const isStuck = !taken.isEasy
   return { turns: countTurns(moves.map(({ move }) => move)), waitMs, sideMs, isStuck, ...(isStuck && easy ? { passed: { pieces: easy.pieces, after } } : {}) }
 }
 
@@ -59,7 +56,7 @@ const seconds = (ms: number) => (ms / 1000).toFixed(1)
 export function sayPairs(result: PairsTry) {
   if (!result.isDone) return `${result.pairs.length} of 4 pairs in.`
   const missed = passedBy(result)
-  const order = missed ? `${missed === 1 ? 'Once' : `${missed} times`} an easy pair was open and you took a stuck one. Tap the cube to see it.` : 'Easy pairs first.'
+  const order = missed ? `${missed === 1 ? 'One time' : `${missed} times`} you took a stuck pair while an easy one was open. Tap the cube, or turn a side four times back, to see it.` : 'Easy pairs first.'
   return `${order} ${seconds(result.pairs.reduce((sum, { sideMs }) => sum + sideMs, 0))} s before the pairs.`
 }
 

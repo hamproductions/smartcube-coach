@@ -22,7 +22,7 @@ export function ResultList<T extends { id: string }>({ results, nouns, read, sum
   const [filter, setFilter] = useState(NO_FILTER)
   const [asked, setAsked] = useState<string>()
   const found = useMemo(() => narrow(results, read, filter, Date.now()), [results, read, filter])
-  if (!results.length) return <p className={css({ color: 'onBodyDim', fontSize: 'sm', lineHeight: '1.5' })}>Nothing done yet. Everything you turn is saved and shown here.</p>
+  if (!results.length) return <p className={css({ color: 'onBodyDim', fontSize: 'sm', lineHeight: '1.5' })}>Nothing done yet. Every {nouns[0]} you try is saved and shown here.</p>
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', fontVariantNumeric: 'tabular-nums' })}>
       <FilterBar filter={filter} none={NO_FILTER} words={inWords(found.length, nouns, filter)} isBlack quick={QUICK} onChange={setFilter} />
