@@ -125,11 +125,12 @@ it('goes on noting what changes while the device is signed out', async () => {
   await next.open()
   await vi.waitFor(() => expect(next.isConnected()).toBe(false))
   const follow = vi.fn()
-  posts.length = 0
-  await account().open(follow)
+  /** Its own line to the account: the two before may still be sending. */
+  const sent = vi.fn(post)
+  await createPhoneAccount({ app: 'smartcube-coach', server: SERVER, phone: { ...phone, post: sent }, collections, reload }).open(follow)
   await settle()
   expect(follow).toHaveBeenCalledOnce()
-  expect(posts).toEqual([])
+  expect(sent).not.toHaveBeenCalled()
 })
 
 it('stays connected when the refusal of the old token comes after the new one', async () => {
