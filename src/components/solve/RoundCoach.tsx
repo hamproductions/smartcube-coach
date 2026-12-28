@@ -2,8 +2,9 @@ import { useMemo } from 'react'
 import { css, cx } from 'styled-system/css'
 import { dearestIn, sayDearest, type DearStage } from '../../coaching/costs'
 import { caseRecords } from '../../coaching/run/caseRecords'
+import { navigate } from '../../app/route'
 import { composeSpot, type CoachData } from '../../coaching/compose'
-import { drillFor, ROUND } from '../../coaching/round'
+import { drillFor, isAboutOrder, ROUND } from '../../coaching/round'
 import { openOtherExercise } from '../../coaching/otherExercise'
 import { ROUND_DRILL, startRun } from '../../coaching/run/savedRun'
 import type { RoundView } from '../../coaching/useRound'
@@ -26,6 +27,10 @@ const WHY_OTHER = {
 async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
   if (!view.loss) return
   const reason = { kind: view.loss.kind, shown: view.loss.shown, of: view.marks.length }
+  if (isAboutOrder(view.loss)) {
+    await repositories.settings.put({ key: ROUND_DRILL, value: { ...reason, at: Date.now() } })
+    return navigate({ section: 'train', detail: 'pairs' })
+  }
   const instead = otherFor(view)
   if (instead?.other) {
     await repositories.settings.put({ key: ROUND_DRILL, value: { ...reason, at: Date.now() } })
@@ -35,12 +40,16 @@ async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
   await startRun({ ...composeSpot({ ...data, attempts }, drillFor(view.loss)), reason })
 }
 
+/** The right side four times opens the drill. The page listens, because the coach itself steps aside with the first turn. */
+export function useDrillByTurning(view: RoundView | undefined, data: Omit<CoachData, 'attempts'>, isListening: boolean) {
+  const right = reportedSides(useHoldRotation()).R
+  useFullTurn(isListening && view?.step === 'round' && view.loss !== undefined, () => { if (view) void drill(view, data).catch(() => undefined) }, '', undefined, right)
+}
+
 /** The coach on the page where the solving happens. In sight without scrolling, because both hands are on the cube. */
 export function RoundCoach({ view, data, listening }: { view: RoundView; data: Omit<CoachData, 'attempts'>; listening: boolean }) {
   const dear = useMemo(() => view.step === 'solve' && view.clean && data.solves[0] ? dearestIn(data.solves[0], data.solves, data.stages) : undefined, [view, data.solves, data.stages])
   const start = () => { void drill(view, data).catch(() => undefined) }
-  const right = reportedSides(useHoldRotation()).R
-  useFullTurn(listening && view.step === 'round' && view.loss !== undefined, start, '', undefined, right)
   const switched = otherFor(view)
   const instead = switched?.other
   const isBack = view.weeks?.some((entry) => entry.kind === view.loss?.kind && entry.outcome === 'same' && !entry.other)

@@ -6,6 +6,7 @@ import { recognizeF2l } from './f2lRecognition'
 import { SLOT_TURNED_OVER, framePattern, optimalCrossMovesInFrame, turnedOver } from './crossSolver'
 import { optimalCrossPlusPairSolution } from './pairSolver'
 import { betterSlotThan, scoreSlots } from './betterSlot'
+import { openPairs } from './openPairs'
 import { reorientToSolvedCenters } from './lastLayer'
 import type { AlgorithmRecord, StageRecord } from './models'
 import { recoveredNotation } from './sliceRecovery'
@@ -476,6 +477,8 @@ export async function segmentCfop(
         const betterSlot = heldSlot && heldEntry && freeSlots.length > 1
           ? betterSlotThan(heldSlot, await scoreSlots(heldEntry, [...freeSlots]))
           : undefined
+        const open = heldEntry ? openPairs(heldEntry) : []
+        const passedEasy = open.some(({ slot, isEasy }) => slot === heldSlot && !isEasy) ? open.find(({ isEasy }) => isEasy)?.slot : undefined
         const optimalMoveCount = stage.name === 'Cross'
           ? await optimalCrossMovesInFrame(startPattern, progress.frame, stageRotations, isCrossOnTop)
           : newSlot
@@ -516,6 +519,8 @@ export async function segmentCfop(
           optimalMoves: optimalPair?.moves,
           betterSlot: betterSlot && { slot: betterSlot.best.slot, moves: betterSlot.best.moves, saved: betterSlot.saved },
           betterSlotColours: betterSlot ? slotColoursFromPattern(pattern, asHeld(betterSlot.best.slot)) : undefined,
+          passedEasy,
+          passedEasyColours: passedEasy && slotColoursFromPattern(pattern, asHeld(passedEasy)),
           frame: progress.frame,
           confidence: 1,
           notation: recoveredNotation(segment.map((entry) => entry.move))

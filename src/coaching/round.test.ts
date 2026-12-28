@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { composeSpot } from './compose'
 import { pickDemo } from './demo'
-import { drillFor, goodLevel, judgeSolve, losses, readSitting, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
+import { drillFor, goodLevel, isAboutOrder, judgeSolve, losses, readSitting, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
 import { readRound } from './useRound'
 
 const NAMES = ['Cross', 'F2L 1', 'F2L 2', 'F2L 3', 'F2L 4', 'OLL', 'PLL']
@@ -53,6 +53,29 @@ describe('what cost most in five solves', () => {
     const good = goodLevel(solves.map(costsOf))
     expect(good.pairs).toBe(2100)
     expect(losses([costsOf(solve(60, { 3: 1750 }))], good)).toEqual([])
+  })
+
+  it('gives long pairs their reason when a stuck pair keeps coming before an easy one, and sends them to the drill for it', () => {
+    const passBy = (record: SolveRecord, pair: number, easy: StageRecord['passedEasy']) => { stages.find((stage) => stage.id === `${record.id}-F2L ${pair}`)!.passedEasy = easy }
+    const five = [0, 1, 2, 3, 4].map((minute) => solve(minute))
+    passBy(five[0], 2, 'FR')
+    const long = { ...goodLevel([]), long: 0 }
+    expect(losses(five.map(costsOf), long)[0]).toMatchObject({ kind: 'long', stuckFirst: undefined })
+    expect(isAboutOrder(losses(five.map(costsOf), long)[0])).toBe(false)
+    passBy(five[3], 1, 'BL')
+    const [top] = losses(five.map(costsOf), long)
+    expect(top).toMatchObject({ kind: 'long', stuckFirst: 2 })
+    expect(sayLoss(top, 5).cue).toContain('In 2 of 5 you took a stuck pair')
+    expect(isAboutOrder(top)).toBe(true)
+  })
+
+  it('does not count an easy pair as passed by when it came in with the same turn', () => {
+    const record = solve(0)
+    const pair = (number: number) => stages.find((stage) => stage.id === `${record.id}-F2L ${number}`)!
+    Object.assign(pair(2), { passedEasy: 'BL' })
+    expect(costsOf(record).costs.order).toBe(700)
+    Object.assign(pair(3), { moveCount: 0, slot: 'BL' })
+    expect(costsOf(record).costs.order).toBe(0)
   })
 
   it('judges a solve on one thing and mentions the rest', () => {

@@ -1,6 +1,7 @@
 import type { KPattern, KPuzzle } from 'cubing/kpuzzle'
 import { isCrossDone } from '../../../coaching/crossDrill'
-import { openPairs, readMade, type OpenPair, type PairMade, type PairsStart, type PairsTry, type Turned } from '../../../coaching/pairsDrill'
+import { readMade, type PairMade, type PairsStart, type PairsTry, type Turned } from '../../../coaching/pairsDrill'
+import { openPairs, type OpenPair } from '../../../domain/openPairs'
 import { TRAILING_MS } from '../../../device/screenCube'
 import { GRIPS, STRAIGHT, throughGrip, type Grip } from './grips'
 import type { Pose } from './pose'

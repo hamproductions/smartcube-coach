@@ -19,7 +19,7 @@ import { useConnectAction } from '../shell/CubeStatus'
 import { BreakdownDialog } from './BreakdownDialog'
 import { Cube3D } from './Cube3D'
 import { KindOfferCard, KindPicker } from './KindPicker'
-import { RoundCoach } from './RoundCoach'
+import { RoundCoach, useDrillByTurning } from './RoundCoach'
 import { SolveAnalysis } from './SolveAnalysis'
 import { SolveCockpit, type SolveMoment } from './SolveCockpit'
 import { averageRows, splitsOf, timeOf } from './solveRows'
@@ -145,6 +145,7 @@ export function SolveRoute() {
   const closeDetail = useCallback(() => setDetailId(undefined), [])
 
   const isListening = connected && capture.status === 'scrambling' && new Set(capture.scrambleMoves.map((move) => move[0])).size < 2
+  useDrillByTurning(round, { solves, stages }, isListening && !isTimeClosed)
   return (
     <>
       <SolveCockpit

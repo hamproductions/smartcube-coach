@@ -1,8 +1,9 @@
 import type { KPuzzle } from 'cubing/kpuzzle'
 import { puzzles } from 'cubing/puzzles'
 import { beforeAll, describe, expect, it } from 'vitest'
-import { isEasyFirst, openPairs, pairsAttempt, pairsStart, passedBy, savedPairs, sayPairs, type PairsStart } from '../../../coaching/pairsDrill'
+import { isEasyFirst, pairsAttempt, pairsStart, passedBy, savedPairs, sayPairs, type PairsStart } from '../../../coaching/pairsDrill'
 import { isCrossDone, mixedCube } from '../../../coaching/crossDrill'
+import { openPairs } from '../../../domain/openPairs'
 import { GRIPS, throughGrip, type Grip } from './grips'
 import { PairsRun } from './pairsRun'
 

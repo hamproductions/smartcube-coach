@@ -2,7 +2,7 @@ import { act, cleanup, render, screen, waitFor, within } from '@testing-library/
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { currentTargetScramble, ensureSharedCapture, resetTrackedCubeToSolved } from '../../device/CubeConnection'
-import type { SolveRecord } from '../../domain/models'
+import { ANALYSIS_VERSION, type SolveRecord } from '../../domain/models'
 import { setInspection } from '../../storage/inspection'
 import { clearDatabase, repositories } from '../../storage/database'
 import { fakeCube, renderWithCube } from '../train/cases/testing'
@@ -40,6 +40,25 @@ describe('the Solve page', () => {
     await user.click(screen.getByRole('button', { name: 'Close the time' }))
     expect(screen.queryByLabelText('Timer')).not.toBeInTheDocument()
     expect(screen.getByTestId('cube-3d')).toBeInTheDocument()
+  }, 60_000)
+
+  it('opens the drill for the loss of the last five by four turns of the right side, although the coach steps aside with the first one', async () => {
+    window.location.hash = '#/solve'
+    const names = ['Cross', 'F2L 1', 'F2L 2', 'F2L 3', 'F2L 4', 'OLL', 'PLL']
+    for (const minute of [1, 2, 3, 4, 5]) {
+      const moveOffsetsMs = names.flatMap((_, stage) => [0, 1, 2, 3].map((turn) => stage * 2600 + turn * 100))
+      const endedAt = Date.now() - minute * 60_000
+      await repositories.solves.put({ id: `s${minute}`, sessionId: 'default', puzzle: '3x3x3', scramble: 'R', scrambleGenerator: '', startedAt: endedAt - 16_000, endedAt, penalty: 'none', analysisVersion: ANALYSIS_VERSION, rawEventIds: [], source: 'cube', moves: moveOffsetsMs.map((_, index) => 'RUFL'[index % 4]), moveOffsetsMs })
+      for (const [stage, name] of names.entries()) await repositories.stages.put({ id: `s${minute}-${name}`, solveId: `s${minute}`, method: 'CFOP', name, startEvent: stage * 4, firstMoveEvent: stage * 4, endEvent: stage * 4 + 3, moveCount: 4, rotationCount: 0, confidence: 1 })
+    }
+    const cube = fakeCube()
+    renderWithCube(<SolveRoute />, cube.source)
+    await waitFor(() => expect(currentTargetScramble()).not.toBe(''), { timeout: 20_000 })
+    await act(async () => resetTrackedCubeToSolved())
+    await screen.findByText('Or turn the right side four times.', {}, { timeout: 20_000 })
+    for (let turn = 0; turn < 4; turn += 1) await act(async () => cube.turn('L'))
+    await waitFor(() => expect(window.location.hash).not.toBe('#/solve'), { timeout: 10_000 })
+    window.location.hash = ''
   }, 60_000)
 
   it('counts inspection down once it is switched on, remembers it, and gives a penalty only when asked to', async () => {

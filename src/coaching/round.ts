@@ -6,14 +6,14 @@ import type { SpotTarget } from './compose'
 import type { Verdict } from './feedback'
 import { STOP_MS, readSolve } from './reading'
 
-/** Where time goes in a solve: the plan of the cross, the way into the first pair, between the pairs, inside a pair, before the last layer, inside its algorithm, too many turns. */
-export type LossKind = 'cross' | 'first' | 'pairs' | 'inside' | 'look' | 'case' | 'long'
-export const LOSS_KINDS: LossKind[] = ['cross', 'first', 'pairs', 'inside', 'look', 'case', 'long']
+/** Where time goes in a solve: the plan of the cross, the way into the first pair, between the pairs, inside a pair, before the last layer, inside its algorithm, too many turns, a stuck pair before an easy one. */
+export type LossKind = 'cross' | 'first' | 'pairs' | 'inside' | 'look' | 'case' | 'long' | 'order'
+export const LOSS_KINDS: LossKind[] = ['cross', 'first', 'pairs', 'inside', 'look', 'case', 'long', 'order']
 
 type Costs = Record<LossKind, number>
 export type SolveCosts = { solveId: string; costs: Costs; worstPair?: number; lookAt?: 'OLL' | 'PLL'; brokenCase?: { id: string; name?: string } }
 
-export type Loss = { kind: LossKind; ms: number; shown: number; pair?: number; caseId?: string; caseName?: string; lookAt?: 'OLL' | 'PLL' }
+export type Loss = { kind: LossKind; ms: number; shown: number; pair?: number; caseId?: string; caseName?: string; lookAt?: 'OLL' | 'PLL'; /** Of long pairs: in how many solves a stuck one came before an easy one, once that is more than chance, or in the one solve looked at. */ stuckFirst?: number }
 
 export const ROUND = 5
 const SITTING_GAP_MS = 45 * 60_000
@@ -21,10 +21,15 @@ const BASELINE = 1000
 const BASELINE_ENOUGH = 25
 const SHOWS_MS = 500
 const TURN_MS = 250
+/** What a stuck pair before an easy one costs up to the end of the pairs, over 496 of them (docs/research/pairs-2026-12-28.md). */
+const ORDER_MS = 700
 /** What a good solve still needs, until the solver has enough solves of their own to say it better. */
-const FIRST_GUESS: Costs = { cross: 0, first: 300, pairs: 900, inside: 400, look: 1300, case: 0, long: 32 * TURN_MS }
+const FIRST_GUESS: Costs = { cross: 0, first: 300, pairs: 900, inside: 400, look: 1300, case: 0, long: 32 * TURN_MS, order: 0 }
 
 const order = (left: StageRecord, right: StageRecord) => left.startEvent - right.startEvent
+
+/** How often a stuck pair was begun while an easy one was open. One that came in with the same turn was not passed by. */
+const stuckFirst = (pairs: StageRecord[]) => pairs.filter((stage, index) => stage.passedEasy && !(pairs[index + 1]?.moveCount === 0 && pairs[index + 1].slot === stage.passedEasy)).length
 
 export function solveCosts(solve: SolveRecord, stages: StageRecord[]): SolveCosts | undefined {
   const offsets = solve.moveOffsetsMs
@@ -36,6 +41,7 @@ export function solveCosts(solve: SolveRecord, stages: StageRecord[]): SolveCost
     return total
   }
   const pairs = stages.filter((stage) => stage.name.startsWith('F2L') && stage.moveCount > 0).sort(order)
+  const allPairs = stages.filter((stage) => stage.name.startsWith('F2L')).sort(order)
   const cross = stages.find((stage) => stage.name === 'Cross')!
   const waits = reading.pairWaits
   const between = waits.slice(1)
@@ -51,7 +57,8 @@ export function solveCosts(solve: SolveRecord, stages: StageRecord[]): SolveCost
       inside: pairs.reduce((sum, stage) => sum + stops(stage), 0) - reading.lookedMs,
       look: looks.reduce((sum, look) => sum + look.ms, 0),
       case: broken.reduce((sum, entry) => sum + entry.ms, 0),
-      long: pairs.reduce((sum, stage) => sum + countTurns(solve.moves.slice(stage.startEvent, stage.endEvent + 1)), 0) * TURN_MS
+      long: pairs.reduce((sum, stage) => sum + countTurns(solve.moves.slice(stage.startEvent, stage.endEvent + 1)), 0) * TURN_MS,
+      order: stuckFirst(allPairs) * ORDER_MS
     },
     worstPair: between.length ? longest + 2 : undefined,
     lookAt: looks.sort((left, right) => right.ms - left.ms)[0]?.name,
@@ -74,6 +81,7 @@ const mostOften = <Value,>(values: Value[]) => [...new Set(values)].map((value) 
 
 /** Largest first. One bad solve is bad luck, so what showed in more than one of the five comes before what did not. */
 export function losses(round: SolveCosts[], good: Costs): Loss[] {
+  const stuck = round.filter(({ costs }) => costs.order > 0).length
   const all = LOSS_KINDS.map((kind): Loss => {
     const showing = round.filter((entry) => shows(entry, good, kind))
     const broken = showing.flatMap((entry) => (kind === 'case' && entry.brokenCase ? [entry.brokenCase] : []))
@@ -81,6 +89,7 @@ export function losses(round: SolveCosts[], good: Costs): Loss[] {
     return {
       kind, ms: round.reduce((sum, entry) => sum + over(entry, good, kind), 0), shown: showing.length,
       pair: kind === 'pairs' ? mostOften(showing.map((entry) => entry.worstPair)) : undefined,
+      stuckFirst: kind === 'long' && (stuck > 1 || (stuck === 1 && round.length === 1)) ? stuck : undefined,
       lookAt: kind === 'look' ? mostOften(showing.map((entry) => entry.lookAt)) : undefined,
       caseId, caseName: broken.find((entry) => entry.id === caseId)?.name
     }
@@ -101,9 +110,13 @@ export function sayLoss(loss: Loss, of: number): { headline: string; cue: string
     case 'inside': return { headline: `You stopped in the middle of a pair${often}.`, cue: 'Choose one way in and finish it, even when you see a shorter one halfway.' }
     case 'look': return { headline: `You waited before the ${loss.lookAt ?? 'last layer'}${often}.`, cue: loss.lookAt === 'PLL' ? 'Watch the side stickers while the OLL finishes.' : 'Look at the top while the last pair goes in.' }
     case 'case': return { headline: `${sentence(caseLabel(loss.caseId ?? '', loss.caseName))} broke in the middle.`, cue: 'Your hands do not have it yet. Slower, in one piece.' }
-    case 'long': return { headline: `Your pairs went the long way${often}.`, cue: 'Bring corner and edge together on top before you go for the slot.' }
+    case 'order': return { headline: `You took a stuck pair while an easy one was open${often}.`, cue: 'Corner and edge both on top: that pair goes first. The stuck one often comes free on the way.' }
+    case 'long': return { headline: `Your pairs went the long way${often}.`, cue: loss.stuckFirst ? `${of === 1 ? 'You' : `In ${loss.stuckFirst} of ${of} you`} took a stuck pair while an easy one was open. Corner and edge both on top goes first.` : 'Bring corner and edge together on top before you go for the slot.' }
   }
 }
+
+/** The pairs have a drill of their own on Train, where there is something to choose. */
+export const isAboutOrder = (loss: Loss) => loss.kind === 'order' || Boolean(loss.stuckFirst)
 
 export const drillFor = (loss: Loss): SpotTarget => {
   if (loss.kind === 'cross') return { skill: 'cross' }
@@ -117,7 +130,7 @@ export const drillFor = (loss: Loss): SpotTarget => {
 
 const GOOD_NEWS: Record<LossKind, string> = {
   cross: 'Cross in one go.', first: 'Straight into the first pair.', pairs: 'No long wait between pairs.', inside: 'No stop inside a pair.',
-  look: 'You saw the last layer in time.', case: 'No algorithm broke.', long: 'Short pairs.'
+  look: 'You saw the last layer in time.', case: 'No algorithm broke.', long: 'Short pairs.', order: 'Easy pairs first.'
 }
 
 /** One solve, judged on the one thing being worked on. What cost most elsewhere is only the second sentence. */
@@ -177,7 +190,7 @@ export function sayChange(before: Focus, round: SolveCosts[], good: Costs): { go
   const now = round.filter((entry) => shows(entry, good, before.kind)).length
   const what: Record<LossKind, string> = {
     cross: 'Your cross ran out of plan', first: 'You stopped after the cross', pairs: 'You waited between pairs', inside: 'You stopped inside a pair',
-    look: 'You waited before the last layer', case: 'An algorithm broke', long: 'Your pairs went the long way'
+    look: 'You waited before the last layer', case: 'An algorithm broke', long: 'Your pairs went the long way', order: 'You took a stuck pair before an easy one'
   }
   const text = `${what[before.kind]} in ${now} of ${round.length}. Before the drill: ${before.shown} of ${before.of}.`
   const [share, wasShare] = [now / round.length, before.shown / before.of]

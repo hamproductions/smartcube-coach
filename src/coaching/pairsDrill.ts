@@ -1,24 +1,11 @@
-import type { KPattern } from 'cubing/kpuzzle'
-import { crossFaceSpecs } from '../domain/crossF2lPractice'
 import type { TrainerAttempt } from '../domain/models'
+import { openPairs, type OpenPair } from '../domain/openPairs'
 import { generateScramble } from '../domain/scramble'
 import { oldestFirst } from '../domain/statistics'
 import { countTurns } from '../domain/turnCount'
 import { mixedCube, readPair, shortestCross } from './crossDrill'
 
-const SLOTS = crossFaceSpecs.D.slots
-const LAST_LAYER = 4
-export type OpenPair = { slot: string; /** The names of its corner and its edge, where they belong. */ pieces: [corner: string, edge: string]; isEasy: boolean }
-
-/** The pairs that are not in yet. Easy is one with both pieces on top: nothing has to be dug out first. */
-export function openPairs(pattern: KPattern): OpenPair[] {
-  const { CORNERS, EDGES } = pattern.patternData
-  return SLOTS.flatMap(({ name, corner, edge }) => {
-    const [cornerAt, edgeAt] = [CORNERS.pieces.indexOf(corner), EDGES.pieces.indexOf(edge)]
-    if (cornerAt === corner && edgeAt === edge && CORNERS.orientation[corner] === 0 && EDGES.orientation[edge] === 0) return []
-    return [{ slot: name, pieces: [`D${name}`, name], isEasy: cornerAt < LAST_LAYER && edgeAt < LAST_LAYER }]
-  })
-}
+const PAIRS = 4
 
 export type PairsStart = { setup: string }
 
@@ -29,7 +16,7 @@ export async function pairsStart(scramble: () => Promise<string> = generateScram
     const cross = await shortestCross(await mixedCube(mixed))
     const setup = [mixed, ...cross].join(' ')
     const open = openPairs(await mixedCube(setup))
-    if (open.length === SLOTS.length && open.some(({ isEasy }) => isEasy) && open.some(({ isEasy }) => !isEasy)) return { setup }
+    if (open.length === PAIRS && open.some(({ isEasy }) => isEasy) && open.some(({ isEasy }) => !isEasy)) return { setup }
   }
 }
 

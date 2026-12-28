@@ -12,6 +12,12 @@ export function stageAdvice(stage: StageRecord, all: StageRecord[]): string | un
   const ms = total(stage)
   if (ms === 0) return undefined
 
+  // Chosen by what can be seen at once, so it comes before the count of turns.
+  if (stage.passedEasy) {
+    const colours = stage.passedEasyColours?.map(({ name }) => name).join('/')
+    return `The ${colours ? `${colours} ` : ''}pair was open here with both pieces on top. This one had a stuck piece.`
+  }
+
   // The better pair outranks everything: choosing the wrong slot costs more than executing
   // the right one badly, and it is the one thing the solver can change on the very next solve.
   if (stage.betterSlot) {

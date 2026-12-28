@@ -4,7 +4,7 @@
  * reach solves that were recorded before them. Bump it when `segmentCfop` records something
  * new. This is the record's version, not the backup envelope's `analysisVersion`.
  */
-export const ANALYSIS_VERSION = '8'
+export const ANALYSIS_VERSION = '9'
 
 /**
  * Imported history keeps the splits it came with. The analyser takes over a second a solve, so an
@@ -96,6 +96,9 @@ export type StageRecord = {
   betterSlotColours?: Array<{ name: string; hex: string }>
   /** The pair that was cheaper than the one taken, when there was one. */
   betterSlot?: { slot: 'FR' | 'FL' | 'BR' | 'BL'; moves: string[]; saved: number }
+  /** A pair with a stuck piece was begun here while this one lay open with both pieces on top. */
+  passedEasy?: 'FR' | 'FL' | 'BR' | 'BL'
+  passedEasyColours?: Array<{ name: string; hex: string }>
   frame?: string
   longestPauseMs?: number
   longestPauseAfter?: string

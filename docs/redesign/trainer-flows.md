@@ -70,6 +70,10 @@ Code: `src/coaching/round.ts` (what cost most), `src/coaching/useRound.ts` (what
 
 Seven things are told apart: the plan of the cross, the way into the first pair, waits between pairs, stops inside a pair, the look before the last layer, an algorithm that breaks, and pairs with too many turns. Each is measured against the solver's own better solves (the best quarter of the last thousand). What shows in more than one of the five comes before a single accident. Checked on the November export: 218 fives had five of the seven as their top finding (long pairs 104, cross 57, stops inside a pair 45, a broken algorithm 8, waits between pairs 4), and solves with any of the seven were 0.7 to 2.0 s slower than solves without it.
 
+A stuck pair begun while an easy one was open is noted with every solve (`passedEasy`, analysis 9). It is a reason, not a loss that competes by itself: when long pairs cost most and it happened in at least two of the five, or in the one solve looked at, the coach says so and leads to "Easy pairs first" on Train instead of its own repetitions. The solve's own page names the open pair by its colours.
+
+The right side four times starts the drill. The page listens for it, because the coach steps aside with the first turn.
+
 The road to sub-10 (`road.ts`) reads the last hundred solves as pauses, turns and turning speed, and compares them with the next step on the way. What costs most time there decides the first case of the session and, for turns, the habit. The steps are arithmetic on the solver's own analysis (`docs/coaching/acubemy-1000-2026-11-20.md`, section 3), not a forecast.
 
 Home replays the solver's own latest solve that shows today's habit going wrong (`demo.ts`), at the speed it was turned. With a cube connected the live cube is there instead.

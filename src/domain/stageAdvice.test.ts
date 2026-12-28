@@ -14,6 +14,11 @@ describe('stageAdvice', () => {
     expect(stageAdvice(one, [one])).toBeUndefined()
   })
 
+  it('names the easy pair that was open before it counts anything', () => {
+    const one = stage({ recognitionMs: 1_400, executionMs: 900, passedEasy: 'BL', passedEasyColours: [{ name: 'green', hex: '#0f0' }, { name: 'orange', hex: '#f80' }] })
+    expect(stageAdvice(one, [one])).toBe('The green/orange pair was open here with both pieces on top. This one had a stuck piece.')
+  })
+
   it('calls out recognition when the pause is most of the stage', () => {
     const one = stage({ recognitionMs: 1_400, executionMs: 900 })
     expect(stageAdvice(one, [one])).toMatch(/Recognition took 1\.40s/)

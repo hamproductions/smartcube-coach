@@ -24,7 +24,7 @@ const RULED_OUT = 1.6
 /** Every half of the time since has to be better than every half of the time before, so that no good stretch counts as a habit. */
 const HALVES_APART = 0.05
 
-export type Habit = Exclude<LossKind, 'case' | 'long'>
+export type Habit = Exclude<LossKind, 'case' | 'long' | 'order'>
 const HABITS: Record<Habit, { does: string; other: { trainer: string; name: string } }> = {
   cross: { does: 'stop in the cross', other: { trainer: 'cross-plan', name: 'Cross in one go' } },
   first: { does: 'stop after the cross', other: { trainer: 'cross-plan', name: 'Cross and first pair' } },
@@ -135,7 +135,8 @@ export function readWeeks(solves: SolveRecord[], stages: StageRecord[], attempts
     if (!known.has(solve.id)) known.set(solve.id, solveCosts(solve, grouped.get(solve.id) ?? []))
     return known.get(solve.id) ?? []
   })
-  const untouched = LOSS_KINDS.filter((kind) => !drilled.some(({ habit }) => habit === kind) && !settled.some((entry) => entry.kind === kind))
+  // A stuck pair before an easy one is a reason for long pairs, not a habit of its own here.
+  const untouched = LOSS_KINDS.filter((kind) => kind !== 'order' && !drilled.some(({ habit }) => habit === kind) && !settled.some((entry) => entry.kind === kind))
 
   const judge = ({ habit, isOther, days, since }: (typeof drilled)[number]): Weeks | undefined => {
     if (days < DRILL_DAYS) return undefined

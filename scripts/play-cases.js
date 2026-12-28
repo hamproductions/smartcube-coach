@@ -80,7 +80,7 @@
   }
   P.pairs = async (count, { gap = 60, look = 600, stuck = false } = {}) => {
     const { mixedCube } = await load('/src/coaching/crossDrill.ts')
-    const { openPairs } = await load('/src/coaching/pairsDrill.ts')
+    const { openPairs } = await load('/src/domain/openPairs.ts')
     const { buildF2lCases } = await load('/src/domain/f2lCases.ts')
     const { f2lCatalogueRecords } = await load('/src/domain/training.ts')
     const { optimalCrossPlusPairSolution } = await load('/src/domain/pairSolver.ts')
