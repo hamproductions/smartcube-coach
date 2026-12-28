@@ -2,6 +2,7 @@ import { navigate } from '../../app/route'
 import { repositories } from '../../storage/database'
 import type { SessionPlan } from '../compose'
 import { dayOf } from '../mastery'
+import { SITTING_GAP_MS, type Focus } from '../round'
 import type { RunProgress } from './engine'
 
 export type RunKind = 'session' | 'drill'
@@ -9,7 +10,7 @@ export type SavedRun = { id: string; plan: SessionPlan; progress?: RunProgress; 
 
 const KEYS: Record<RunKind, string> = { session: 'coach.run', drill: 'coach.drill' }
 const DONE = 'coach.done'
-export const ROUND_DRILL = 'coach.round.drill'
+const ROUND_DRILL = 'coach.round.drill'
 const kindOf = (plan: SessionPlan): RunKind => (plan.size === 'spot' ? 'drill' : 'session')
 
 let paused = false
@@ -29,7 +30,7 @@ export const isResumable = (run: SavedRun | undefined, now = Date.now()): run is
 
 export async function saveRun(run: SavedRun) {
   await repositories.settings.put({ key: KEYS[kindOf(run.plan)], value: { ...run, savedAt: Date.now() } })
-  if (run.finished && run.plan.reason && run.progress?.results.length) await repositories.settings.put({ key: ROUND_DRILL, value: { ...run.plan.reason, at: Date.now() } })
+  if (run.finished && run.plan.reason && run.progress?.results.length) await tellDrill(run.plan.reason)
   if (run.finished && kindOf(run.plan) === 'session' && run.progress?.results.length) await repositories.settings.put({ key: DONE, value: Date.now() })
 }
 
@@ -56,12 +57,29 @@ export async function startRun(plan: SessionPlan) {
 
 /** The drill for the order of pairs is on Train. It counts as done with the first cube tried there, not with opening it. */
 const ORDER_WANTED = 'coach.round.order'
+type Reason = Omit<Focus, 'at'>
+const listeners = new Set<() => void>()
 
-export const wantOrderDrill = (reason: { shown: number; of: number }) => repositories.settings.put({ key: ORDER_WANTED, value: reason })
+/** The drill that was done for what the coach saw. Solve may be open already when it is written. */
+export async function tellDrill(reason: Reason) {
+  await repositories.settings.put({ key: ROUND_DRILL, value: { ...reason, at: Date.now() } })
+  await repositories.settings.remove(ORDER_WANTED)
+  for (const listener of listeners) listener()
+}
 
+export const lastDrill = async () => (await repositories.settings.get(ROUND_DRILL))?.value as Focus | undefined
+
+export function subscribeDrill(listener: () => void) {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
+
+export const wantOrderDrill = (reason: Omit<Reason, 'kind'>) => repositories.settings.put({ key: ORDER_WANTED, value: { ...reason, kind: 'order', at: Date.now() } satisfies Focus })
+
+/** A wish is good for the same sitting. After that the pairs are practised for their own sake. */
 export async function orderDrillDone() {
-  const wanted = (await repositories.settings.get(ORDER_WANTED))?.value as { shown: number; of: number } | undefined
+  const wanted = (await repositories.settings.get(ORDER_WANTED))?.value as Focus | undefined
   if (!wanted) return
-  await repositories.settings.put({ key: ROUND_DRILL, value: { kind: 'order', ...wanted, at: Date.now() } })
+  if (Date.now() - wanted.at < SITTING_GAP_MS) return tellDrill(wanted)
   await repositories.settings.remove(ORDER_WANTED)
 }

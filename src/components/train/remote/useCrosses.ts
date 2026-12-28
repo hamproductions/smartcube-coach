@@ -25,6 +25,7 @@ type Options = {
 }
 
 const NOT_MADE = 'No cross could be made. Reload the page.'
+const NOT_SAVED = 'This cross could not be saved. Local storage is unavailable.'
 
 /** One cross after another on the screen's cube, moved by the turns of the real one. */
 export function useCrosses(options: Options) {
@@ -52,9 +53,9 @@ export function useCrosses(options: Options) {
     return known
   }, [])
 
-  const show = useCallback((start: CrossStart) => {
+  const show = useCallback((start: CrossStart, isAskedFor = false) => {
     if (run.current) run.current.isWithPair = latest.current.withPair
-    run.current?.show(start, performance.now())
+    run.current?.show(start, performance.now(), isAskedFor)
     latest.current.onShown()
     refresh()
   }, [refresh])
@@ -82,7 +83,7 @@ export function useCrosses(options: Options) {
     done.current = [...done.current, result]
     setFresh(done.current)
     setLastId(id)
-    latest.current.onRecord(crossAttempt(id, end.start, result, end.moves, end.shownAt)).then(() => setError(''), () => setError('This cross could not be saved. Local storage is unavailable.'))
+    latest.current.onRecord(crossAttempt(id, end.start, result, end.moves, end.shownAt)).then(() => setError((known) => (known === NOT_SAVED ? '' : known)), () => setError(NOT_SAVED))
   }, [])
 
   const leave = useCallback((to: CrossStep) => {
@@ -95,7 +96,7 @@ export function useCrosses(options: Options) {
       latest.current.onShown()
       return refresh()
     }
-    if (to === 'again' || !before.current) return show(start)
+    if (to === 'again' || !before.current) return show(start, true)
     ready.current.set(start.need, Promise.resolve(start))
     run.current?.showSolved(before.current, performance.now())
     before.current = undefined
@@ -140,6 +141,8 @@ export function useCrosses(options: Options) {
     if (!active && run.current?.isCrossIn) record(run.current.giveUp())
     if (active && start) show(start)
   }, [active, record, show])
+
+  useEffect(() => () => { if (run.current?.isCrossIn) record(run.current.giveUp()) }, [record])
 
   const answer = useCallback(() => {
     if (run.current?.isCrossIn) record(run.current.giveUp())

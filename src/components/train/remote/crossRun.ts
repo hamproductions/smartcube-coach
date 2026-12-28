@@ -26,7 +26,7 @@ export class CrossRun {
   /** Its answer has been seen, or it was solved before: whatever is turned now is no plan. */
   private isKnown = false
   private isOver = false
-  /** Shown again after it was tried or answered. */
+  /** Shown again after it was tried, answered or asked for. A sheet over it or a stray turn is none of these. */
   private isRepeat = false
   private moves: Array<{ move: string; at: number }> = []
   /** The finished cross, while its first pair is being made. `at` is how many turns it took, `pairs` how many came in with it. */
@@ -45,9 +45,10 @@ export class CrossRun {
   get patienceMs() { return this.phase === 'pair' ? PAIR_PATIENCE_MS : OUT_OF_PLAN_MS }
   get startedAt() { return this.phase === 'turning' || this.phase === 'pair' ? this.moves[0]?.at : undefined }
 
-  show(start: CrossStart | undefined, at: number) {
-    this.isRepeat = start !== undefined && start === this.start
-    if (!this.isRepeat) this.isKnown = false
+  show(start: CrossStart | undefined, at: number, isAskedFor = false) {
+    const isSame = start !== undefined && start === this.start
+    this.isRepeat = isSame && (isAskedFor || this.isRepeat || this.isAnswered || this.isCrossIn || this.hands.tried >= TRIED)
+    if (!isSame) this.isKnown = false
     else if (this.cross) this.isKnown = true
     this.start = start
     this.isOver = false

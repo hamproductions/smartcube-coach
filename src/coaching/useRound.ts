@@ -3,7 +3,7 @@ import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { bestAverageOf } from '../domain/statistics'
 import { repositories } from '../storage/database'
 import { solveTrace, type Trace, type Verdict } from './feedback'
-import { ROUND_DRILL } from './run/savedRun'
+import { lastDrill, subscribeDrill } from './run/savedRun'
 import { ROUND, baselineCosts, goodLevel, isOwn, judgeSolve, losses, readSitting, sayChange, sayLoss, shows, solveCosts, stagesBySolve, type Focus, type Loss, type SolveCosts, ruleOf, tookStuck } from './round'
 import { readOtherExercise, useOtherVerdicts } from './otherExercise'
 import { readWeeks, type OtherExercise, type Weeks } from './weeks'
@@ -90,7 +90,11 @@ export function useRound(solves: SolveRecord[], stages: StageRecord[]) {
     void repositories.attempts.all().then(setAttempts).catch(() => undefined)
     void readOtherExercise().then(setOthers).catch(() => setOthers({}))
   }, [])
-  useEffect(() => { void repositories.settings.get(ROUND_DRILL).then((stored) => setDrill(stored?.value as Focus | undefined)).catch(() => undefined) }, [])
+  useEffect(() => {
+    const read = () => void lastDrill().then(setDrill).catch(() => undefined)
+    read()
+    return subscribeDrill(read)
+  }, [])
   const weeks = useMemo(() => (others ? readWeeks(solves, stages, attempts, others) : []), [solves, stages, attempts, others])
   useOtherVerdicts(weeks)
   return useMemo(() => {

@@ -1,10 +1,10 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { composeSpot } from './compose'
 import { pickDemo } from './demo'
 import { drillFor, goodLevel, isAboutOrder, judgeSolve, losses, readSitting, ruleOf, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
-import { ROUND_DRILL, orderDrillDone, wantOrderDrill } from './run/savedRun'
+import { lastDrill, orderDrillDone, subscribeDrill, tellDrill, wantOrderDrill } from './run/savedRun'
 import { readRound } from './useRound'
 import { clearDatabase, repositories } from '../storage/database'
 
@@ -166,12 +166,37 @@ describe('the drill for the order of pairs', () => {
   it('counts as done with the first cube tried, not with being opened', async () => {
     await clearDatabase()
     await wantOrderDrill({ shown: 3, of: 5 })
-    expect(await repositories.settings.get(ROUND_DRILL)).toBeUndefined()
+    expect(await lastDrill()).toBeUndefined()
     await orderDrillDone()
-    const first = (await repositories.settings.get(ROUND_DRILL))?.value
+    const first = await lastDrill()
     expect(first).toMatchObject({ kind: 'order', shown: 3, of: 5 })
     await orderDrillDone()
-    expect((await repositories.settings.get(ROUND_DRILL))?.value).toEqual(first)
+    expect(await lastDrill()).toEqual(first)
+  })
+
+  it('is no longer wanted after the sitting, or once another drill was done', async () => {
+    await clearDatabase()
+    const today = Date.now()
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(today - 60 * 60_000)
+    await wantOrderDrill({ shown: 3, of: 5 })
+    clock.mockRestore()
+    await orderDrillDone()
+    expect(await lastDrill()).toBeUndefined()
+    await wantOrderDrill({ shown: 3, of: 5 })
+    await tellDrill({ kind: 'cross', shown: 2, of: 5 })
+    await orderDrillDone()
+    expect(await lastDrill()).toMatchObject({ kind: 'cross', shown: 2 })
+  })
+
+  it('tells the coach that is already in sight', async () => {
+    await clearDatabase()
+    const heard: unknown[] = []
+    const stop = subscribeDrill(() => { void lastDrill().then((drill) => heard.push(drill?.kind)) })
+    await wantOrderDrill({ shown: 3, of: 5 })
+    await orderDrillDone()
+    stop()
+    await tellDrill({ kind: 'cross', shown: 2, of: 5 })
+    expect(heard).toEqual(['order'])
   })
 
   it('trains what the words about the last solve say', () => {

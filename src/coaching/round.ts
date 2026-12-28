@@ -16,7 +16,7 @@ export type SolveCosts = { solveId: string; costs: Costs; worstPair?: number; lo
 export type Loss = { kind: LossKind; ms: number; shown: number; pair?: number; caseId?: string; caseName?: string; lookAt?: 'OLL' | 'PLL'; /** Of long pairs: in how many of the solves they showed in a stuck one came before an easy one, once that is more than chance. */ stuckFirst?: number }
 
 export const ROUND = 5
-const SITTING_GAP_MS = 45 * 60_000
+export const SITTING_GAP_MS = 45 * 60_000
 const BASELINE = 1000
 const BASELINE_ENOUGH = 25
 const SHOWS_MS = 500

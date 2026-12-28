@@ -80,8 +80,26 @@ describe('a covered cross', () => {
     const again = { ...start }
     run.show(again, (clock += 1000))
     expect(turn(["L'", "L'", "L'", "L'"]).to).toBe('before')
-    run.show(again, (clock += 1000))
+    run.show(again, (clock += 1000), true)
     expect(turn(["L'", "L'", "L'", "L'"]).to).toBe('answer')
+  })
+
+  it('keeps the answer back after a sheet was opened over a new cross, or after one stray turn', () => {
+    const fresh = { ...start }
+    run.show(fresh, (clock += 1000))
+    run.show(fresh, (clock += 1000))
+    expect(run.back).toBe('before')
+    turn(['R'])
+    expect(run.stoodStill((clock += 3000))).toBeUndefined()
+    expect(turn(["L'", "L'", "L'", "L'"]).to).toBe('before')
+  })
+
+  it('knows a cross again that was tried before the sheet was opened', () => {
+    const tried = { ...start }
+    run.show(tried, (clock += 1000))
+    turn(['R', 'F'])
+    run.show(tried, (clock += 1000))
+    expect(run.back).toBe('answer')
   })
 
   it('takes one stray turn for no try, and goes back to the cross before from an untouched one', () => {

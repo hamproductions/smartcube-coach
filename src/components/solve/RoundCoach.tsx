@@ -6,7 +6,7 @@ import { navigate } from '../../app/route'
 import { composeSpot, type CoachData } from '../../coaching/compose'
 import { drillFor, isAboutOrder, ROUND } from '../../coaching/round'
 import { openOtherExercise } from '../../coaching/otherExercise'
-import { ROUND_DRILL, startRun, wantOrderDrill } from '../../coaching/run/savedRun'
+import { startRun, tellDrill, wantOrderDrill } from '../../coaching/run/savedRun'
 import type { RoundView } from '../../coaching/useRound'
 import { useFullTurn } from '../../device/cubeRemote'
 import { repositories } from '../../storage/database'
@@ -33,7 +33,7 @@ async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
   }
   const instead = otherFor(view)
   if (instead?.other) {
-    await repositories.settings.put({ key: ROUND_DRILL, value: { ...reason, at: Date.now() } })
+    await tellDrill(reason)
     return openOtherExercise(instead.kind, instead.other.trainer)
   }
   const attempts = await repositories.attempts.all()

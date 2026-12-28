@@ -90,6 +90,27 @@ describe('four pairs', () => {
     expect(left.pairs[0]).toMatchObject({ isStuck: false })
   })
 
+  it('blames nobody for a stuck pair that came in together with the easy one', () => {
+    const run = new PairsRun(puzzle)
+    run.show({ setup: "R U R' U D L' U L R U' R' D'" }, (clock += 5000))
+    quick(run, "D R U R' L' U' L D'")
+    const { result } = run.giveUp()!
+    expect(result.pairs).toMatchObject([{ isStuck: false }, { isStuck: true }])
+    expect(passedBy(result)).toBe(0)
+  })
+
+  it('keeps a hold that is known when a pair shows up in another one on leaving', () => {
+    const run = new PairsRun(puzzle)
+    run.show(START, (clock += 5000))
+    expect(play(run, WAYS).to).toBe('next')
+    run.show(START, (clock += 5000))
+    play(run, WAYS.slice(0, 1), GRIPS[2])
+    expect(run.giveUp()?.result.pairs).toEqual([])
+    run.show(START, (clock += 1000))
+    quick(run, "R U R'")
+    expect(run.turned).toEqual(['R', 'U', "R'"])
+  })
+
   it('takes four turns back on an untouched cube as the wish to see, and after a turn as again', () => {
     const run = new PairsRun(puzzle)
     run.show(START, (clock += 5000))

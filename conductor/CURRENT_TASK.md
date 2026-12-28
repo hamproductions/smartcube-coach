@@ -3,7 +3,7 @@
 Live since 2026-12-28, 23:07: `8148d88`, version 1.0.12 (Train with the solver's own dearest cases, the cross that is covered, the way "Covered", one look for every page, pairs of a white cross read the right way up). Website, Android and iPhone have the same version. Way back: `4cca394` (1.0.9). The version is the run number of `apps.yml`; builds made by hand for the iPad count too, so check the number before a release.
 
 ## First next action
-On `coach-next-2` and on the owner's iPad as 1.0.15 since 29 December 2026, not public: the covered cross that goes on into the first pair, finger tricks from solvers as pictures, four pairs with the easy ones first, the coach that sees a stuck pair in real solves, and the repair of the four turns that start the coach's drill (broken in the public 1.0.12). Public only after the owner's word; 13, 14 and 15 are used up on the iPad, so the public build has to be 1.0.16 or higher. The owner's first solves and drills with the real cube decide what comes next; numbers and reasons are in `docs/research/cross-2026-12-28.md`, `pairs-2026-12-28.md` and `finger-tricks-2026-12-28.md`. A dropped cube, a wrong reset or a vanished time comes first.
+On `coach-next-2` and on the owner's iPad as 1.0.15 since 29 December 2026, not public: the covered cross that goes on into the first pair, finger tricks from solvers as pictures, four pairs with the easy ones first, the coach that sees a stuck pair in real solves, and the repair of the four turns that start the coach's drill (broken in the public 1.0.12). 1.0.16 is prepared from this branch and waits for the owner's word: notes and the two ways out in `docs/releases/1.0.16.md`, files outside the repository under `data/releases/1.0.16/` in the main checkout. It also holds eight repairs that 1.0.15 on the iPad does not have. 13, 14 and 15 are used up on the iPad. The owner's first solves and drills with the real cube decide what comes next; numbers and reasons are in `docs/research/cross-2026-12-28.md`, `pairs-2026-12-28.md` and `finger-tricks-2026-12-28.md`. A dropped cube, a wrong reset or a vanished time comes first.
 
 After a day of use read the connection log from the iPad (`smartcube-coach:connection-log`, or Settings, Diagnostics): `dropped` entries are faults, and `rested` entries followed at once by `connected` ones mean that the cube does not go to sleep. By 22:53 on 28 December the owner had not opened the app since 1.0.9.
 
@@ -15,7 +15,7 @@ Phone app: `phone/`, built by GitHub on every push to `main` and then started in
 1. `git fetch`; merge `origin/main` if it moved, then the full tests again. The last commit must not say `[skip ci]`.
 2. `git push origin coach-next-2:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
 3. Look at the public page at 390 px: old solves still there, one simulated solve, then with the test account against a local copy of the account service.
-4. Way back: `8148d88`.
+4. Way back: `8148d88`. How, for the website and for phones: `docs/releases/1.0.16.md`.
 
 An update keeps the data of an installed app: the iPad's app (its own app id, `phone/install-ios.sh`) still had its solves after several installs over it, and the Android file has the same key and id as before. Installing on a device needs the owner's word each time.
 

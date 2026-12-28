@@ -30,7 +30,7 @@ class Track {
 
   constructor(readonly grip: Grip, private position: KPattern, private open: OpenPair[]) {}
 
-  /** A pair is in when the cross is whole again and fewer are open than before. Several can come in with the same turn. */
+  /** A pair is in when the cross is whole again and fewer are open than before. Several can come in with the same turn, and only the first of them was chosen. */
   follow(turns: Turned[]) {
     this.position = this.position.applyMove(throughGrip(turns.at(-1)!.move, this.grip))
     const wasWhole = this.isWhole
@@ -44,7 +44,7 @@ class Track {
     const others = this.open.filter((pair) => !isIn(pair))
     const own = turns.slice(this.from).map(({ move, at }) => ({ move: throughGrip(move, this.grip), at }))
     const begunAt = turns[Math.max(0, this.from - 1)].at
-    arrived.forEach((pair, index) => this.made.push(readMade(pair, others, index ? [] : own, begunAt, this.from)))
+    arrived.forEach((pair, index) => this.made.push(index ? readMade(pair, [], [], begunAt, this.from) : readMade(pair, others, own, begunAt, this.from)))
     this.open = left
     this.from = turns.length
   }
@@ -79,7 +79,7 @@ export class PairsRun {
   private get tried() { return this.moves.length - this.spin.count }
 
   /** What the cube on the screen has done, as the hands make it. */
-  get turned() { return this.moves.map(({ move }) => throughGrip(move, this.grip)) }
+  get turned() { return this.turnedIn(this.grip) }
   get startedAt() { return this.isOver ? undefined : this.moves[0]?.at }
 
   show(start: PairsStart, at: number) {
@@ -127,14 +127,19 @@ export class PairsRun {
     return { to, end: this.giveUp() }
   }
 
-  /** Leaves the cube. It counts when it was tried. */
+  /** Leaves the cube. It counts when it was tried, in the hold that tells most about it. The next cube needs better proof than that. */
   giveUp() {
     if (this.isOver || this.tried < TRIED) return undefined
     const most = Math.max(...this.tracks.map(({ made }) => made.length))
     const best = this.tracks.filter(({ made }) => made.length === most)
-    if (best.length === 1 && most > this.track!.made.length) this.grip = best[0].grip
-    return this.end(false)
+    const isBetter = best.length === 1 && most >= this.track!.made.length + this.proof
+    return this.end(false, isBetter ? best[0] : this.track)
   }
+
+  /** How many pairs more another hold has to show. */
+  private get proof() { return this.isSure ? MORE_THAN_CHANCE : 1 }
+
+  private turnedIn(grip: Grip) { return this.moves.map(({ move }) => throughGrip(move, grip)) }
 
   private holdBest() {
     const now = this.track!
@@ -143,12 +148,12 @@ export class PairsRun {
     if (all || !this.tracks.some((track) => track.isWhole && track.made.length > 0)) return
     const likely = this.tracks.filter((track) => track !== now && track.isWhole && track.returns >= Math.max(BELIEVED, now.returns))
     const best = likely.reduce<Track | undefined>((most, track) => (track.made.length > (most?.made.length ?? 0) ? track : most), undefined)
-    if (best && best.made.length >= now.made.length + (this.isSure ? MORE_THAN_CHANCE : 1)) this.grip = best.grip
+    if (best && best.made.length >= now.made.length + this.proof) this.grip = best.grip
   }
 
-  private end(isDone: boolean): PairsEnd {
+  private end(isDone: boolean, { made, grip } = this.track!): PairsEnd {
     this.isOver = true
     const [first, last] = [this.moves[0].at, this.moves.at(-1)!.at]
-    return { start: this.start!, moves: this.turned, shownAt: this.shownAt, result: { pairs: this.track!.made, isDone, lookMs: first - this.shownAt, ms: last - first } }
+    return { start: this.start!, moves: this.turnedIn(grip), shownAt: this.shownAt, result: { pairs: made, isDone, lookMs: first - this.shownAt, ms: last - first } }
   }
 }

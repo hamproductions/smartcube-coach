@@ -20,6 +20,7 @@ type Options = {
 }
 
 const NOT_MADE = 'No cube could be made. Reload the page.'
+const NOT_SAVED = 'These pairs could not be saved. Local storage is unavailable.'
 
 /** The position before a stuck pair was taken while an easy one was open, and the two pieces of the easy one. */
 export type Passed = { setup: string; pieces: [string, string] }
@@ -43,6 +44,11 @@ export function usePairs(options: Options) {
   const [, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion((version) => version + 1), [])
 
+  const closeView = useCallback(() => {
+    setSeen(0)
+    lookedAt.current = 0
+  }, [])
+
   const show = useCallback((start: PairsStart) => {
     run.current?.show(start, performance.now())
     latest.current.onShown()
@@ -56,15 +62,14 @@ export function usePairs(options: Options) {
       if (mine !== request.current) return
       ready.current = pairsStart()
       ready.current.catch(() => { ready.current = undefined })
-      setSeen(0)
-      lookedAt.current = 0
+      closeView()
       setError((known) => (known === NOT_MADE ? '' : known))
       show(start)
     } catch {
       ready.current = undefined
       if (mine === request.current) setError(NOT_MADE)
     }
-  }, [show])
+  }, [closeView, show])
 
   const record = useCallback((end: PairsEnd | undefined) => {
     if (!end) return
@@ -74,7 +79,7 @@ export function usePairs(options: Options) {
     setLast({ ...result, moments: passedIn(end) })
     lookedAt.current = 0
     void orderDrillDone().catch(() => undefined)
-    latest.current.onRecord(pairsAttempt(id, end.start, end.result, end.moves, end.shownAt)).then(() => setError(''), () => setError('These pairs could not be saved. Local storage is unavailable.'))
+    latest.current.onRecord(pairsAttempt(id, end.start, end.result, end.moves, end.shownAt)).then(() => setError((known) => (known === NOT_SAVED ? '' : known)), () => setError(NOT_SAVED))
   }, [])
 
   const moments = last?.moments.length ?? 0
@@ -91,7 +96,8 @@ export function usePairs(options: Options) {
     request.current += 1
     show(start)
     if (to === 'look') look()
-  }, [look, show, takeNext])
+    else closeView()
+  }, [closeView, look, show, takeNext])
 
   useEffect(() => subscribeResolvedMoves((resolved) => {
     const { current } = run
@@ -130,8 +136,8 @@ export function usePairs(options: Options) {
   const forget = useCallback((id: string) => {
     setFresh((known) => known.filter((entry) => entry.id !== id))
     setLast((known) => (known?.id === id ? undefined : known))
-    setSeen(0)
-  }, [])
+    closeView()
+  }, [closeView])
 
   const { current } = run
   return { turned: current?.turned ?? [], start: current?.start, startedAt: current?.startedAt, fresh, last, passed: seen ? last?.moments[seen - 1] : undefined, error, go, look, forget }
