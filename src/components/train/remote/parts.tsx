@@ -22,6 +22,8 @@ export function usePractising() {
   }, [])
 }
 
+export const NoStorage = ({ reason }: { reason: string }) => <div className={page}><p role="alert" className={css({ p: '8' })}>Local storage could not be opened: {reason}. Close other tabs of this app and reload.</p></div>
+
 /** What is being practised, in one line. Everything about it opens from here. */
 export function Line({ ref, disabled, onClick, children }: { ref: Ref<HTMLButtonElement>; disabled: boolean; onClick: () => void; children: ReactNode }) {
   return (

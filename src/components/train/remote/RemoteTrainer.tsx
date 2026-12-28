@@ -21,7 +21,7 @@ import { RecognizeSession } from '../cases/RecognizeSession'
 import { CaseSheet } from './CaseSheet'
 import { CHOICE_KEY, FIRST_CHOICE, WAYS, chosenCases, wayOf, type Choice, type Way } from './choice'
 import { connect as connectKey, main } from './look'
-import { Algorithm, Clock, Line, page, small, step, usePractising } from './parts'
+import { Algorithm, Clock, Line, NoStorage, page, small, step, usePractising } from './parts'
 import { savedResults, savedRuns, withFresh, type RemoteResult } from './savedResults'
 import { TrainShelf } from './TrainShelf'
 import { useLean } from './useLean'
@@ -126,7 +126,7 @@ export function RemoteTrainer({ wanted, isForYours = false, isCovered = false }:
   useCubeInUse(run.startedAt !== undefined || (run.run?.startedAt !== undefined && run.run.endedAt === undefined))
   useStepAside(useTurning(cube && !isAsking), true)
 
-  if (library.error && !library.loaded) return <div className={page}><p role="alert" className={css({ p: '8' })}>Local storage could not be opened: {library.error}. Close other tabs of this app and reload.</p></div>
+  if (library.error && !library.loaded) return <NoStorage reason={library.error} />
 
   const change = (patch: Partial<Choice>) => {
     const isAnotherChoice = ['set', 'subset', 'learning', 'picked', 'yours'].some((key) => key in patch)

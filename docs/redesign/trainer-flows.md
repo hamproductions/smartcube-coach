@@ -128,6 +128,7 @@ The address `#/train/more` holds the other trainers.
 | Your plan | `plan` | With the cube |
 | Cross to pairs | `cross-goal` | With the cube |
 | Cross in one go | `cross-plan` | Train itself, behind the line |
+| Easy pairs first | `pairs` | Train itself, behind the line |
 | Write down a cross | `cross-write` | Looking and memory |
 | Free pair | `free-pair` | With the cube |
 | Target times | `time-attack` | With the cube |
@@ -182,6 +183,13 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 - The plan ran out: after 2.5 s without a turn the case shows again with its algorithm and the place in it. It counts as missed, and can be finished or taken again with four turns back. A single turn is taken back instead.
 - Address: `#/train/f2l-cube/covered`. The coach offers it as the other exercise for waits between pairs and stops inside one.
 
+### Easy pairs first (`pairs`, on Train under "Pairs")
+- Prompt: a mixed cube with its cross done and four pairs to go, at least one easy and one stuck. Easy: corner and edge both on top. Stuck: one of them sits in a slot.
+- Answer: solve the four pairs, in sight all the time. The clock starts with the first turn. How the cube is held is read from the first pair that goes in.
+- Judged at the end, never in between: whether a stuck pair was begun while an easy one was open, and how much time passed before the first side of each pair.
+- When one was passed by, a tap on the cube shows that moment with the two pieces of the easy pair lit; the next tap the next moment, and then the cube in hand again. Any turn goes on with the cube in hand.
+- Any side four times: next. Four times back: the same cube again. A cube that was left counts as missed once two turns were made.
+
 ### Cross in one go (`cross-plan`, on Train under "Cross")
 - Prompt: a mixed cube on the screen whose cross takes a known number of turns. With a gyroscope it follows the hands, without one it is dragged, or turned with the keys, to see its back.
 - Answer: plan the whole cross, then turn it. The first turn starts the clock and covers the cube, only the centres stay. How the cube is held does not matter.
@@ -190,7 +198,7 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 - Any side four times: next. Four times back: the same cross again, or the one before while this one is untouched, so its shortest way can still be looked up. A tap on the cube starts it over with the shortest way beside it. A cross whose answer was seen, or that was solved before, does not count any more.
 - **And first pair** (behind the line, `#/train/cross-plan/pair`): the cube is covered until the cross is in, then everything shows and the clock runs on until a pair is in. What counts is the standing between the last turn of the cross and the first turn of a side; turning the top or the bottom is still looking. Standing still for ten seconds leaves the pair, and the cross counts by itself. These crosses have a length of their own, which grows only when the pair followed without a stop.
 - How long: starts at four turns, one more after three in one go in a row, one less after two that ran out of plan. Or a number picked behind the line; those crosses change nothing about the length that comes by itself.
-- Behind the line: Cases or Cross, turns, results with the filters of the other lists, how it is used with the cube. Train opens with whichever was practised last.
+- Behind the line: Cases, Cross or Pairs, turns, results with the filters of the other lists, how it is used with the cube. Train opens with whichever was practised last.
 - The coach's own repetitions of a cross without a stop are covered in the same way.
 
 ### Write down a cross (`cross-write`)

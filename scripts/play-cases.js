@@ -6,6 +6,7 @@
 //   await __play.tumble(20, { lean: 30 })   the same with a gyroscope, turned round in the hands between two cases
 //   await __play.crosses(5, { only: 3 })   the shortest way of each cross under "Cross", or only its first turns. With { pair: 700 } the first pair follows after that many ms
 //   await __play.covered(10)           the cases of the way "Covered", known by their position alone
+//   await __play.pairs(3, { stuck: false })   four pairs each, easy ones first, or a stuck one first
 //   await __play.undo()                solves the cube on the screen, whichever page shows it
 //   await __play.real(30, recorded, { speed: 3 })   turns recorded from a real cube
 // `grip` names the sides as they lie in the hands, `wrong` is the share of cases with two wrong turns that are taken back.
@@ -76,6 +77,41 @@
       P.solved++
     }
     return P.report()
+  }
+  P.pairs = async (count, { gap = 60, look = 600, stuck = false } = {}) => {
+    const { mixedCube } = await load('/src/coaching/crossDrill.ts')
+    const { openPairs } = await load('/src/coaching/pairsDrill.ts')
+    const { buildF2lCases } = await load('/src/domain/f2lCases.ts')
+    const { f2lCatalogueRecords } = await load('/src/domain/training.ts')
+    const { optimalCrossPlusPairSolution } = await load('/src/domain/pairSolver.ts')
+    const known = P.f2l ??= f2lCatalogueRecords(await buildF2lCases(['FR', 'FL', 'BL', 'BR'])).map(({ algorithm }) => faceTurnsOnly(algorithm.replace(/[()]/g, ' ').replace(/2'/g, '2'))).filter(({ rotation }) => !rotation).map(({ moves }) => moves.join(' '))
+    const dig = ["R U R'", "L' U' L", "R' U R", "L U' L'"]
+    const isWhole = (cube) => [4, 5, 6, 7].every((edge) => cube.patternData.EDGES.pieces[edge] === edge && cube.patternData.EDGES.orientation[edge] === 0)
+    for (let i = 0; i < count; i++) {
+      await wait(look)
+      const before = P.shown()
+      let at = await mixedCube(before.replace(/^([xyz][2']? ?)+/, ''))
+      const ways = []
+      for (let open = openPairs(at); open.length && ways.length < 40; open = openPairs(at)) {
+        const names = open.map(({ slot }) => slot)
+        const found = []
+        for (const top of ['', 'U ', 'U2 ', "U' "]) for (const way of known) {
+          const next = at.applyAlg(top + way)
+          const left = isWhole(next) ? openPairs(next).map(({ slot }) => slot) : names
+          if (left.length < names.length && left.every((slot) => names.includes(slot))) found.push({ moves: (top + way).split(' '), isEasy: open.find(({ slot }) => !left.includes(slot)).isEasy })
+        }
+        const best = found.filter(({ isEasy }) => isEasy !== stuck).sort((one, other) => one.moves.length - other.moves.length)[0] ?? found[0]
+        const free = dig.filter((way) => openPairs(at.applyAlg(way)).length === open.length && isWhole(at.applyAlg(way)))
+        const dug = stuck && open.length === 4 && await optimalCrossPlusPairSolution(at, open.find(({ isEasy }) => !isEasy).slot, 11)
+        const moves = (dug || best)?.moves ?? free[Math.floor(Math.random() * free.length)].split(' ')
+        ways.push(moves)
+        at = at.applyAlg(moves.join(' '))
+      }
+      for (const moves of ways) for (const move of quarters(moves)) await __cube.turn(held[move[0]] + move.slice(1), gap)
+      if (await until(() => !P.shown().startsWith(before), 2500) === undefined) { P.missed.push([i, ways.join('|'), P.shown(), P.clock()]); return P.report() }
+      P.solved++
+    }
+    return P.report() + ' ' + document.querySelector('[role=status]').textContent
   }
   P.crosses = async (count, { gap = 90, look = 450, grip = 'URFDLB', only = 99, pair } = {}) => {
     const { optimalCrossPlusPairSolution } = await load('/src/domain/pairSolver.ts')

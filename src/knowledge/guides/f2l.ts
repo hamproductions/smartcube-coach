@@ -17,7 +17,7 @@ export const f2lGuides: Guide[] = [
       { kind: 'text', text: 'Filling the back first is advice, not a law. A quick front pair beats a slow back pair. When both are close, take the back.' },
       { kind: 'rule', text: 'The best next pair is the one you can start now.' }
     ],
-    sheets: ['f2l'], drills: [{ trainer: 'cross-goal', preset: { kind: 'cross-goal', pairs: 2 } }], related: ['no-cube-turns', 'where-eyes-go'],
+    sheets: ['f2l'], drills: [{ trainer: 'pairs' }], related: ['no-cube-turns', 'where-eyes-go'],
     sources: [SOURCES.slots, SOURCES.edgesAo1k]
   },
   {

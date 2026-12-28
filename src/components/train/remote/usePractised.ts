@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { repositories } from '../../../storage/database'
 
-export type Practised = { what: 'cases' | 'cross' }
+export type Practised = { what: 'cases' | 'cross' | 'pairs' }
 export const PRACTISED_KEY = 'trainer-practised'
 export const FIRST_PRACTISED: Practised = { what: 'cases' }
 

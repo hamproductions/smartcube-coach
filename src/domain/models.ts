@@ -180,7 +180,7 @@ export type TrainerAttempt = {
 
 export type AlgorithmRecord = {
   id: string
-  set: 'F2L' | 'OLL' | 'PLL' | 'BLD' | 'COLL' | 'CMLL' | 'WVLS' | 'OLLCP' | 'VHLS' | 'ZBLL' | 'ZBLS' | 'L6E-EO' | 'L6E-EOLR' | 'Cross'
+  set: 'F2L' | 'OLL' | 'PLL' | 'BLD' | 'COLL' | 'CMLL' | 'WVLS' | 'OLLCP' | 'VHLS' | 'ZBLL' | 'ZBLS' | 'L6E-EO' | 'L6E-EOLR' | 'Cross' | 'Pairs'
   name: string
   algorithm: string
   setup: string

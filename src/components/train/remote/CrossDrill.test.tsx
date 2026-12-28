@@ -77,7 +77,7 @@ describe('Cross in one go', () => {
     await waitFor(async () => expect(await crosses()).toHaveLength(1))
     await user.click(screen.getByRole('button', { name: /3 turns/ }))
     await user.click(screen.getByRole('button', { name: /, delete$/ }))
-    await user.click(screen.getByRole('button', { name: 'Delete this cross' }))
+    await user.click(screen.getByRole('button', { name: 'Delete this one' }))
     await waitFor(async () => expect(await crosses()).toHaveLength(0))
   }, 60_000)
 })
