@@ -23,6 +23,8 @@ gh release upload app cube-coach.ipa --clobber
 
 Before the upload, cancel waiting runs and compare `Payload/App.app/public` with `assets/public` in the released Android file: they must be identical.
 
+Without GitHub, `build-here.sh <build number> <published cube-coach.apk> <out folder>` makes the website and both files on a Mac and publishes nothing. It uses no Gradle: `repack-android.py` puts the new web part into the published Android file, raises its version and signs it with the release key in `~/.android`. That is only right while nothing on the native side of `phone/` has changed since the published file.
+
 `ios/` and `android/` are written new each time by `prepare.ts` and are not in git. `install-ios.sh <team id> <device id>` signs a build for one connected device and installs it, which needs no SideStore. It keeps the app id of the first test app, so solves made there stay.
 
 ## Signing in
