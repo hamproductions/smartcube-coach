@@ -41,8 +41,8 @@ describe('RecoStudy', () => {
     vi.stubGlobal('fetch', fetcher)
     render(<RecoStudy />)
 
-    await user.clear(screen.getByRole('textbox', { name: 'reco.nz solve URL' }))
-    await user.type(screen.getByRole('textbox', { name: 'reco.nz solve URL' }), imported.sourceUrl)
+    await user.clear(screen.getByRole('textbox', { name: 'Address of a solve on reco.nz' }))
+    await user.type(screen.getByRole('textbox', { name: 'Address of a solve on reco.nz' }), imported.sourceUrl)
     await user.click(screen.getByRole('button', { name: 'Import reconstruction' }))
 
     expect(await screen.findByRole('heading', { name: 'Yiheng Wang, 3.45' })).toBeInTheDocument()

@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { css } from 'styled-system/css'
+import { css, cx } from 'styled-system/css'
 import { useRoute } from '../../../app/route'
 import type { Slot } from '../../../domain/caseArt'
 import type { AlgorithmRecord } from '../../../domain/models'
 import type { AlgorithmGroup, AlgorithmSheetId } from '../../../sheets/algorithmGroups'
 import { sheetById } from '../../../sheets/sheets'
 import { readChoice, writeChoice } from '../../train/f2l/remember'
-import { bandPrimary, bandSecondary, secondaryButton } from '../../ui/Page'
+import { footKey, primaryButton, secondaryButton } from '../../ui/Page'
 import { useColourScheme } from '../../ui/useColourScheme'
 import { SheetFrame } from '../SheetFrame'
 import { CaseEntry } from './CaseEntry'
@@ -77,16 +77,13 @@ export function AlgorithmSheet({ id }: { id: AlgorithmSheetId }) {
   }
 
   return (
-    <SheetFrame sheet={sheet} wide actions={<>
-      {costly.length > 0 && <button type="button" className={bandPrimary} aria-disabled={Boolean(opening) || undefined} onClick={() => drill('costly', costly)}>{opening === 'costly' ? 'Opening' : `Drill the ${costly.length} orange ones`}</button>}
-      <button type="button" className={bandSecondary} onClick={cover}>{covered ? 'Show the algorithms' : 'Cover the algorithms'}</button>
-    </>}>
+    <SheetFrame sheet={sheet} wide actions={<button type="button" aria-pressed={covered} className={footKey} onClick={cover}>{covered ? 'Show the turns' : 'Cover the turns'}</button>}>
       {id === 'f2l' && <SlotSwitch slot={slot} onSlot={pickSlot} />}
+      {costly.length > 0 && <button type="button" className={cx(primaryButton, css({ justifySelf: 'start', _print: { display: 'none' } }))} aria-disabled={Boolean(opening) || undefined} onClick={() => drill('costly', costly)}>{opening === 'costly' ? 'Opening' : `Drill the ${costly.length} that cost you most`}</button>}
       {groups && groups.length > 4 && !dense && <JumpLinks sheet={id} groups={groups} />}
       {failed && <p role="alert" className={css({ color: 'error', fontSize: 'md' })}>The cases could not be drawn. <button type="button" className={secondaryButton} onClick={() => window.location.reload()}>Reload the page</button></p>}
       {!groups && !failed && <p className={css({ py: '8', color: 'inkVariant' })}>Drawing the cases.</p>}
       {groups && <div className={css(dense ? columns : rows)}>{groups.map(renderGroup)}</div>}
-      {costly.length > 0 && <p className={css({ fontSize: 'sm', color: 'inkVariant', _print: { display: 'none' } })}>Orange cases cost you the most time in your recorded solves.</p>}
       {id === 'f2l' && slot !== 'FR' && <p className={css({ fontSize: 'sm', color: 'inkVariant', _print: { display: 'none' } })}>An edge stuck in another slot is worked out for the front right only.</p>}
     </SheetFrame>
   )

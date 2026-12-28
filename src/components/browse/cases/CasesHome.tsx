@@ -25,13 +25,10 @@ function SetCard({ set }: { set: CaseSet }) {
   const info = SET_INFO[set]
   const picture = useMemo(() => setPicture(set), [set])
   return (
-    <a href={routeHref({ section: 'browse', detail: 'cases', item: placeItem(set) })} className={css(linkCardRaw, { alignItems: 'center', gap: '4', p: '3.5', h: 'full' })}>
-      <WhenSeen size={72}>{picture && <span aria-hidden><CasePreview setup={picture.setup} set={picture.set} size={72} /></span>}</WhenSeen>
-      <span className={css({ display: 'flex', flexDirection: 'column', gap: '0.5', minW: '0' })}>
-        <span className={css({ fontSize: 'lg', fontWeight: 'bold', lineHeight: '1.2' })}>{info.title}</span>
-        <span className={css({ fontSize: 'sm', color: 'inkVariant', lineHeight: '1.4' })}>{info.line}</span>
-        <span className={css({ fontSize: 'xs', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>{setSize(set)} cases</span>
-      </span>
+    <a href={routeHref({ section: 'browse', detail: 'cases', item: placeItem(set) })} aria-label={`${info.title}, ${setSize(set)} cases`} className={css(linkCardRaw, { flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '1', p: '3', h: 'full' })}>
+      <WhenSeen size={64}>{picture && <span aria-hidden><CasePreview setup={picture.setup} set={picture.set} size={64} /></span>}</WhenSeen>
+      <span className={css({ mt: '1', fontSize: 'md', fontWeight: 'bold', lineHeight: '1.2' })}>{info.title}</span>
+      <span className={css({ fontSize: 'xs', color: 'inkVariant', fontVariantNumeric: 'tabular-nums' })}>{setSize(set)}</span>
     </a>
   )
 }
@@ -48,7 +45,7 @@ function Costly() {
   }, [data, stored])
   if (!records.length) return null
   return (
-    <Section id="costly-cases" title="Costing you the most" description="Counted from your own recorded solves.">
+    <Section id="costly-cases" title="Costing you the most">
       <CaseTiles label="Cases that cost you the most" records={records} notes={notes} />
     </Section>
   )
@@ -60,7 +57,7 @@ export function CasesHome() {
       <Costly />
       {PARTS.map((part) => (
         <Section key={part.title} id={`sets-${part.title.toLowerCase().replaceAll(' ', '-')}`} title={part.title}>
-          <ul className={css(plainList, { display: 'grid', gap: '3', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))', xl: 'repeat(3, minmax(0, 1fr))' } })}>
+          <ul className={css(plainList, { display: 'grid', gap: '2', gridTemplateColumns: { base: 'repeat(3, minmax(0, 1fr))', md: 'repeat(6, minmax(0, 1fr))' } })}>
             {part.sets.map((set) => <li key={set}><SetCard set={set} /></li>)}
           </ul>
         </Section>

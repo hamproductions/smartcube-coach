@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { css, cx } from 'styled-system/css'
+import { css } from 'styled-system/css'
 import { routeHref } from '../../../app/route'
 import type { Word } from '../../../knowledge/types'
 import { sheetById } from '../../../sheets/sheets'
-import { card, fieldLabel, sectionTitle, textInputRaw } from '../../ui/Page'
+import { card, sectionTitle, textInputRaw } from '../../ui/Page'
 import { WORDS, guideById, wordById } from '../content'
 import { guideHref } from '../guides/GuidePage'
 import { noPrint, plainList, quiet, textLinkRaw } from '../look'
@@ -15,7 +15,7 @@ const letterOf = (word: Word) => (/^[a-z]/i.test(word.word) ? word.word[0].toUpp
 const linkRow = css(textLinkRaw, noPrint, { fontSize: 'sm' })
 
 function Entry({ word, wanted }: { word: Word; wanted: boolean }) {
-  const row = useRef<HTMLDivElement>(null)
+  const row = useRef<HTMLDetailsElement>(null)
   useEffect(() => {
     if (!wanted) return
     row.current?.scrollIntoView?.({ block: 'center' })
@@ -24,21 +24,18 @@ function Entry({ word, wanted }: { word: Word; wanted: boolean }) {
   const guide = guideById(word.guide)
   const sheet = sheetById(word.sheet)
   return (
-    <div ref={row} data-wanted={wanted || undefined} className={css({ display: 'grid', gridTemplateColumns: { base: 'minmax(0, 1fr)', md: '200px minmax(0, 1fr)' }, columnGap: '6', rowGap: '1', px: { base: '4', md: '5' }, py: '3.5', borderTopWidth: '1px', borderColor: 'floating', _first: { borderTopWidth: '0' }, '&[data-wanted]': { boxShadow: 'inset 0 0 0 3px {colors.ink}', borderRadius: 'card' } })}>
-      <dt className={css({ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', minW: '0' })}>
-        <a href={wordHref(word.id)} aria-current={wanted ? 'true' : undefined} className={css(textLinkRaw, { fontSize: 'md', fontWeight: 'bold', lineHeight: '1.25', textDecorationColor: 'transparent' })}>{word.word}</a>
-        {word.also && word.also.length > 0 && <span className={css({ fontSize: 'xs', color: 'inkVariant', lineHeight: '1.4' })}>also {word.also.join(', ')}</span>}
-      </dt>
-      <dd className={css({ m: '0', fontSize: { base: 'sm', md: 'md' }, lineHeight: '1.55', maxW: '66ch', pt: { md: '2.5' } })}>
+    <details ref={row} open={wanted || undefined} className={css({ borderTopWidth: '1px', borderColor: 'floating', _first: { borderTopWidth: '0' }, '&[open] summary': { fontWeight: 'bold' } })}>
+      <summary className={css({ display: 'flex', alignItems: 'center', minH: '48px', px: '4', fontSize: 'md', fontWeight: 'medium', cursor: 'pointer', listStyle: 'none', '&::-webkit-details-marker': { display: 'none' }, _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' } })}>{word.word}</summary>
+      <div className={css({ px: '4', pb: '3', fontSize: 'md', lineHeight: '1.5', maxW: '66ch' })}>
         {word.meaning}
-        {(guide || sheet) && (
-          <span className={css({ display: 'flex', flexWrap: 'wrap', columnGap: '5' })}>
-            {guide && <a href={guideHref(guide.id)} className={linkRow}>Guide: {guide.title}</a>}
-            {sheet && <a href={routeHref({ section: 'sheets', detail: sheet.id })} className={linkRow}>Sheet: {sheet.title}</a>}
-          </span>
-        )}
-      </dd>
-    </div>
+        <span className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: '5', fontSize: 'sm', color: 'inkVariant' })}>
+          {word.also && word.also.length > 0 && <span>also {word.also.join(', ')}</span>}
+          {guide && <a href={guideHref(guide.id)} className={linkRow}>Guide: {guide.title}</a>}
+          {sheet && <a href={routeHref({ section: 'sheets', detail: sheet.id })} className={linkRow}>Sheet: {sheet.title}</a>}
+          <a href={wordHref(word.id)} aria-label={word.word} aria-current={wanted ? 'true' : undefined} className={linkRow}>Link</a>
+        </span>
+      </div>
+    </details>
   )
 }
 
@@ -55,12 +52,12 @@ export function WordsPage({ id }: { id?: string }) {
   const missing = id !== undefined && !wordById(id)
 
   if (!WORDS.length) return <p className={quiet}>No words have been written yet.</p>
-  const list = (words: Word[]) => <dl className={cx(card, css({ m: '0' }))}>{words.map((word) => <Entry key={word.id} word={word} wanted={word.id === id} />)}</dl>
+  const list = (words: Word[]) => <div className={card}>{words.map((word) => <Entry key={word.id} word={word} wanted={word.id === id} />)}</div>
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', gap: '7' })}>
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
       {missing && <p role="status" className={quiet}>That word is not in the list. Here are all of them.</p>}
-      <label className={cx(fieldLabel, css(noPrint, { maxW: '420px', fontWeight: 'medium' }))}>
-        Find a word
+      <label className={css(noPrint, { maxW: '420px' })}>
+        <span className={css({ srOnly: true })}>Find a word</span>
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder={`${WORDS.length} words`} className={css(textInputRaw)} />
       </label>
       {searched && (shown.length ? list(shown) : <p className={quiet}>No word matches "{query.trim()}".</p>)}

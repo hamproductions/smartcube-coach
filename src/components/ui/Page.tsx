@@ -1,36 +1,52 @@
 import type { ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
+import { Icon, IC } from './Icon'
 
 const GUTTER = { base: '16px', md: '40px' }
 const column = (gutter: string) => `minmax(${gutter}, 1fr) minmax(0, 1160px) minmax(${gutter}, 1fr)`
 
 export const pageFrameRaw = css.raw({
   w: 'full', display: 'grid', gridTemplateColumns: { base: column(GUTTER.base), md: column(GUTTER.md) }, alignContent: 'start',
-  gap: '0', rowGap: { base: '10', md: '14' }, pb: { base: '10', md: '16' },
-  '& > *': { gridColumn: '2', minW: '0' }, '& > [data-band]': { gridColumn: '1 / -1' }, '& > :first-child:not([data-band])': { mt: { base: '8', md: '10' } }
+  gap: '0', rowGap: { base: '6', md: '10' }, pb: { base: '10', md: '16' },
+  '& > *': { gridColumn: '2', minW: '0' }, '& > :first-child': { mt: { base: '3', md: '6' } }
 })
 export const pageFrame = css(pageFrameRaw)
 
-export function Band({ children, className }: { children: ReactNode; className?: string }) {
+export const pageTitle = css({ fontSize: { base: '26px', md: '34px' }, lineHeight: '1.05', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })
+
+const backKey = css({ display: 'grid', placeItems: 'center', w: '11', h: '11', ml: '-3', flexShrink: '0', borderRadius: 'control', color: 'ink', _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' }, _print: { display: 'none' } })
+
+export function BackKey({ href, label }: { href: string; label: string }) {
+  return <a href={href} aria-label={label} className={backKey}><Icon d={IC.back} size={22} strokeWidth={2.4} /></a>
+}
+
+/** A page that is not Solve or Train says its name once, small, and where it came from. What it is for shows itself. */
+export function PageHeader({ title, line, back, children }: { title: string; line?: string; back?: { href: string; label: string }; children?: ReactNode }) {
   return (
-    <div data-band="" className={cx(css({ bg: 'face', color: 'onFace', display: 'grid', gridTemplateColumns: { base: column(GUTTER.base), md: column(GUTTER.md) }, '& > *': { gridColumn: '2', minW: '0' } }), className)}>{children}</div>
+    <header className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
+      <div className={css({ display: 'flex', alignItems: 'center', gap: '1', minH: '11' })}>
+        {back && <BackKey {...back} />}
+        <h1 className={cx(pageTitle, css({ minW: '0', overflowWrap: 'anywhere' }))}>{title}</h1>
+        {children && <div className={css({ ml: 'auto', display: 'flex', gap: '2', _print: { display: 'none' } })}>{children}</div>}
+      </div>
+      {line && <p className={css({ fontSize: 'md', lineHeight: '1.45', color: 'inkVariant', maxW: '62ch' })}>{line}</p>}
+    </header>
   )
 }
 
-export const bandTitle = css({ fontSize: { base: '34px', md: '52px' }, lineHeight: '1.02', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })
-
-export function PageHeader({ title, description, back, children }: { title: string; description: string; back?: ReactNode; children?: ReactNode }) {
+/** One screen with one thing on it, like Solve. `foot` is the line that holds the rest. */
+export function OneThing({ label, foot, children }: { label: string; foot?: ReactNode; children: ReactNode }) {
   return (
-    <Band>
-      <header className={css({ display: 'flex', flexDirection: 'column', gap: '2', pt: { base: '5', md: '9' }, pb: { base: '6', md: '9' } })}>
-        {back}
-        <h1 className={bandTitle}>{title}</h1>
-        <p className={css({ fontSize: { base: 'sm', md: 'md' }, lineHeight: '1.45', maxW: '62ch' })}>{description}</p>
-        {children}
-      </header>
-    </Band>
+    <section aria-label={label} className={css({ flex: '1', display: 'flex', flexDirection: 'column', alignItems: 'center', px: { base: '4', md: '8' }, pt: { base: '6', md: '10' }, pb: '1' })}>
+      <div className={css({ flex: '1', w: 'full', maxW: '40rem', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' })}>{children}</div>
+      {foot && <div className={css({ minH: '44px', mt: '4', display: 'flex', alignItems: 'center', justifyContent: 'center' })}>{foot}</div>}
+    </section>
   )
 }
+
+/** Dim text that opens what the page keeps back. */
+export const footKey = css({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '2', minW: '44px', minH: '44px', px: '3', borderRadius: 'control', color: 'inkVariant', fontSize: 'sm', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums', cursor: 'pointer', _hover: { color: 'ink' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' } })
+export const Up = () => <Icon d="M6 15l6-6 6 6" size={16} strokeWidth={2.4} />
 
 export function Section({ title, description, action, children, id }: { title: string; description?: ReactNode; action?: ReactNode; children: ReactNode; id?: string }) {
   const headingId = id ? `${id}-heading` : undefined
@@ -66,15 +82,10 @@ const buttonBase = {
 export const primaryRaw = css.raw(buttonBase, { borderWidth: '4px', borderRadius: 'sticker', bg: 'face', borderColor: 'body', color: 'onFace', fontWeight: 'bold', _hover: { filter: 'brightness(1.07)' }, _disabled: { _hover: { filter: 'none' } } })
 export const secondaryRaw = css.raw(buttonBase, { bg: 'container', borderColor: 'outline', color: 'ink', _hover: { borderColor: 'ink' }, _disabled: { _hover: { borderColor: 'outline' } } })
 export const dangerRaw = css.raw(buttonBase, { bg: 'transparent', borderColor: 'error', color: 'error', _hover: { bg: 'floating' } })
-/** On a flooded face: solid plastic for the main action, an outline for the other one. */
-export const bandPrimaryRaw = css.raw(buttonBase, { borderRadius: 'sticker', bg: 'body', borderColor: 'body', color: 'onBody', fontWeight: 'bold', _hover: { bg: 'key', borderColor: 'key' }, _focusVisible: { outlineColor: 'onFace' } })
-export const bandSecondaryRaw = css.raw(buttonBase, { bg: 'transparent', borderColor: 'onFace', color: 'onFace', _hover: { bg: 'rgba(16,17,20,0.1)' }, _focusVisible: { outlineColor: 'onFace' } })
 
 export const primaryButton = css(primaryRaw)
 export const secondaryButton = css(secondaryRaw)
 export const dangerButton = css(dangerRaw)
-export const bandPrimary = css(bandPrimaryRaw)
-export const bandSecondary = css(bandSecondaryRaw)
 
 export const textInputRaw = css.raw({
   w: 'full', minH: '48px', px: '3', py: '2', borderRadius: 'control',

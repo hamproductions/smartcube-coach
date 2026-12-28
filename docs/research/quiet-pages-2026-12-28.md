@@ -60,3 +60,52 @@ The app:
 |---|---|
 | A row of settings, a row of four pages and a bar of three parts | One bar with five pages and the menu, the same on every screen |
 | Battery, Disconnect, "My cube is solved", Stats, Settings, light or dark, Install | The menu, the last key of the bar. With a cube the key shows the battery |
+
+## The other pages
+
+Second round on the same day, counted on a phone (390x844).
+
+| Page | Screens long before | Now | Things to tap before | Now |
+|---|---|---|---|---|
+| Coach | 5.9 | 1 | 30 | 9 |
+| Stats | 7.7 | 1 | 45 | 9 |
+| Sheets | 2.4 | 1 | 15 | 15 |
+| Browse | 4.8 | 1 | 41 | 15 |
+| Words | 19.1 | 5.9 | 162 | 69 words to open |
+| Cases | 3.2 | 1.5 | 28 | 22 |
+
+Six of them are the bar.
+
+| Element | Now |
+|---|---|
+| Coloured banners, a sentence under every title | Gone. Guides keep theirs |
+| Coach: today's parts, long session, week, habits, road, drills over the weeks, cases, single drill, import of old solves | Behind the line with the small pictures |
+| Coach: Pause and Play of the replay | A tap on the cube |
+| Stats: solve history, kinds of solves and the question about them | Behind "32 solves" |
+| Stats: solve times, split against the goal, stages, turn speed, all findings with their plans | Behind "Charts" |
+| Stats: replay of the worst solve | On the finding, behind "Charts" |
+| Sheets: the walls of small pictures | One picture for each sheet |
+| Sheets: "Cover the algorithms", Print, the orange cases | "Cover the turns", a printer sign (at the end of the page on a phone), "Drill the 4 that cost you most" |
+| Browse: seven tabs over every page | Seven tiles, and a way back on every page |
+| Browse: the guide that fits the solver | One line at the foot |
+| Browse: a sentence under every guide in the list | On the guide itself |
+| Words: the meaning of every word | A tap on the word |
+| Settings: one page of 3.9 screens | Eight rows, each opens its part. Every part has an address (`#/settings/data`) |
+| Name it: a light card with a counter row and "End session" | Stickers, time and four answers on black. Another way to practise is behind the line, results are in Results |
+| Maps: the second bar | One line, "What do you see?" |
+| Saved solves: the form, the average number of moves | Behind "Paste a solve"; the average is gone |
+| Read a solve without the Bun server: an address that could not be used | "Open the example solve" |
+| Coach: "A case closes after it holds together on three different days" | "A case is done after three good days", over those cases |
+| Stage analysis: "7 moves against an optimal 5" | Turns against the way the app shows |
+
+## What the solves say
+
+508 solves of one solver (average about 18.6 s), read with the repaired analysis:
+
+- Pairs cost 2.4 s of a solve over the solver's own usual look and the known algorithm at the solver's own pace. OLL costs 0.2 s, PLL 0.3 s.
+- 9.8 turns a solve are over the shortest known algorithm for each pair.
+- Eight cases picked from any 32 solves cost 0.85 s in each of the 120 solves that followed. Eight at random cost 0.24 s, the best possible eight 1.27 s, eight of the last layer 0.17 s. Nine windows, one solver.
+
+## A cross on white
+
+A cube reports white on top however it is held. The pair solver, the shortest cross and the catalogue of pairs know a cross at the bottom only, and were asked about the wrong side for everyone who crosses on white. Of 128 pairs on one device 25 had a case, and the shortest ways belonged to a yellow cross. The position is now turned over first (`turnedOver` in `src/domain/crossSolver.ts`): 126 of 128 have their case. `src/domain/crossOnTop.test.ts` reads one solve both ways and expects the same answer. Stored solves are read again once (analysis 8), the newest first.

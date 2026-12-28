@@ -2,7 +2,7 @@ import { css, cx } from 'styled-system/css'
 import { composeSpot, type CoachData } from '../../coaching/compose'
 import type { Lever, Road as RoadData } from '../../coaching/road'
 import { startRun } from '../../coaching/run/savedRun'
-import { bandPrimary, secondaryButton } from '../ui/Page'
+import { primaryButton, secondaryButton } from '../ui/Page'
 import { tile, tray } from './pieces'
 
 const LEVER: Record<Lever, { title: string; how: string; drill: string }> = {
@@ -28,13 +28,13 @@ export function Road({ road, data }: { road: RoadData; data: CoachData }) {
         ))}
       </ol>
       {next && (
-        <div className={css({ display: 'grid', gap: '4', gridTemplateColumns: { base: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' } })}>
+        <div className={css({ display: 'grid', gap: '4', gridTemplateColumns: 'minmax(0, 1fr)' })}>
           {main && (
-            <section aria-label="What holds you back most" className={css({ bg: 'face', color: 'onFace', borderRadius: 'card', p: { base: '5', md: '7' }, display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4' })}>
+            <section aria-label="What holds you back most" className={css({ bg: 'container', borderRadius: 'card', p: '5', display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '4' })}>
               <Meter filled={main.filled} parts={main.parts} label={`${main.filled} of ${main.parts} of the way`} />
-              <h3 className={css({ fontSize: { base: '30px', md: '44px' }, lineHeight: '1', fontWeight: 'heavy', letterSpacing: '-0.035em' })}>{LEVER[main.lever].title}</h3>
+              <h3 className={css({ fontSize: '26px', lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.035em' })}>{LEVER[main.lever].title}</h3>
               <p className={css({ fontSize: { base: 'md', md: 'lg' }, lineHeight: '1.45', maxW: '36ch', flex: '1' })}>{LEVER[main.lever].how} This is the largest gap between you and sub-{next.seconds}.</p>
-              <button type="button" className={bandPrimary} onClick={() => drill(main.lever)}>{LEVER[main.lever].drill}</button>
+              <button type="button" className={primaryButton} onClick={() => drill(main.lever)}>{LEVER[main.lever].drill}</button>
             </section>
           )}
           <ul className={css({ listStyle: 'none', p: '0', m: '0', display: 'grid', gap: '4', alignContent: 'start' })}>

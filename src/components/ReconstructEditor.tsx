@@ -9,7 +9,7 @@ import type { RecoStage } from '../integrations/reco'
 import { ANALYSIS_VERSION, type AlgorithmRecord, type StageRecord } from '../domain/models'
 import { CubePlayback } from './CubePlayback'
 import { css, cx } from 'styled-system/css'
-import { Section, card, fieldLabel, mono, primaryButton, secondaryButton, textInput } from './ui/Page'
+import { card, fieldLabel, mono, primaryButton, secondaryButton, textInput } from './ui/Page'
 import { createId } from '../domain/ids'
 import AlgSuggester from '../domain/algSuggester'
 import AlgSpeedEstimator from '../domain/ergonomics'
@@ -204,7 +204,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
   const chipName = css({ fontFamily: 'sans', fontWeight: 'semibold', fontSize: 'sm' })
 
   return (
-    <Section id="reconstruct" title="Fix a reconstruction" description="Type or correct the moves of a solve, one stage per line with a // label. Tab accepts the first suggestion.">
+    <div>
       <div className={css({ display: 'grid', gap: '8', gridTemplateColumns: { base: '1fr', lg: !parsed.error && moves.length > 0 ? 'minmax(0, 7fr) minmax(0, 5fr)' : '1fr' }, alignItems: 'start' })}>
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', minW: '0' })}>
           {needsAttachment && (
@@ -265,6 +265,6 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
         </div>
         {!parsed.error && moves.length > 0 && <CubePlayback title="Replay" scramble={scramble} moves={moves} stages={parsed.stages} />}
       </div>
-    </Section>
+    </div>
   )
 }

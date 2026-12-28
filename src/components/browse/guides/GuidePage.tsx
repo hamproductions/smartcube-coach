@@ -9,7 +9,7 @@ import { Face } from '../../ui/Face'
 import { PageHeader, pageFrameRaw, primaryButton, secondaryButton } from '../../ui/Page'
 import { GUIDES, guideAfter, guideById, topicOf } from '../content'
 import { useStored } from '../cases/useStored'
-import { bandLink, linkCardRaw, noPrint, plainList, quiet, textLinkRaw } from '../look'
+import { linkCardRaw, noPrint, plainList, quiet, textLinkRaw } from '../look'
 import { Block } from './blocks'
 import { LiveCubesProvider } from './liveCubes'
 
@@ -57,12 +57,14 @@ function Around({ guide }: { guide: Guide }) {
   )
 }
 
+const ALL_GUIDES = { href: routeHref({ section: 'browse', detail: 'guides' }), label: 'All guides' }
+
 function KnownGuide({ guide }: { guide: Guide }) {
   const stored = useStored() ?? []
   const next = guideAfter(guide)
   return (
     <article className={css(pageFrameRaw, { rowGap: { base: '7', md: '10' } })}>
-      <PageHeader title={guide.title} description={guide.line} back={<a href={routeHref({ section: 'browse' })} className={bandLink}>All guides</a>} />
+      <PageHeader title={guide.title} line={guide.line} back={ALL_GUIDES} />
       <div className={css({ display: 'grid', columnGap: '14', rowGap: '10', gridTemplateColumns: { base: 'minmax(0, 1fr)', lg: 'minmax(0, 620px) minmax(0, 1fr)' }, alignItems: 'start' })}>
         <LiveCubesProvider>
           <div className={css({ display: 'flex', flexDirection: 'column', gap: { base: '7', md: '9' }, minW: '0', maxW: '620px' })}>
@@ -99,9 +101,9 @@ export function GuidePage({ id }: { id: string }) {
   if (guide) return <KnownGuide key={guide.id} guide={guide} />
   return (
     <div className={css(pageFrameRaw, { rowGap: '6' })}>
-      <PageHeader title="No such guide" description="The address does not match any guide in this app." back={<a href={routeHref({ section: 'browse' })} className={bandLink}>All guides</a>} />
+      <PageHeader title="No such guide" line="The address does not match any guide in this app." back={ALL_GUIDES} />
       <p className={quiet}>{GUIDES.length ? `There are ${GUIDES.length} guides. Search them, or pick one by topic.` : 'No guide has been written yet.'}</p>
-      <p><a href={routeHref({ section: 'browse' })} className={GUIDES.length ? primaryButton : secondaryButton}>See all guides</a></p>
+      <p><a href={ALL_GUIDES.href} className={GUIDES.length ? primaryButton : secondaryButton}>See all guides</a></p>
     </div>
   )
 }

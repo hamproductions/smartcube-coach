@@ -70,9 +70,9 @@ export function HistoryRoute() {
 
   if (!solves) {
     return (
-      <div className={css({ flex: '1', display: 'grid', placeItems: 'center', bg: 'face', color: 'onFace' })}>
+      <div className={css({ flex: '1', display: 'grid', placeItems: 'center', color: 'inkVariant' })}>
         <h1 className={css({ srOnly: true })}>Stats</h1>
-        <p role="status" className={css({ fontSize: 'xl', fontWeight: 'bold' })}>Reading your solves.</p>
+        <p role="status" className={css({ fontSize: 'md' })}>Reading your solves.</p>
       </div>
     )
   }

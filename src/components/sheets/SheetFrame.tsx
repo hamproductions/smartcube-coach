@@ -2,7 +2,10 @@ import { useEffect, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
 import { routeHref } from '../../app/route'
 import type { SheetInfo } from '../../sheets/sheets'
-import { Band, bandSecondary, pageFrameRaw } from '../ui/Page'
+import { Icon } from '../ui/Icon'
+import { PageHeader, footKey, pageFrameRaw } from '../ui/Page'
+
+const PRINTER = ['M7 9V3h10v6', 'M7 18H4v-7h16v7h-3', 'M7 15h10v6H7z']
 
 export const wideColumns = css.raw({ gridTemplateColumns: { base: 'minmax(16px, 1fr) minmax(0, 1320px) minmax(16px, 1fr)', md: 'minmax(24px, 1fr) minmax(0, 1320px) minmax(24px, 1fr)' } })
 
@@ -33,20 +36,12 @@ export function SheetFrame({ sheet, actions, wide, children }: { sheet: SheetInf
   useLightPaper()
   return (
     <div className={css(pageFrameRaw, { rowGap: { base: '4', md: '4' }, pb: { base: '6', md: '4' }, _print: { display: 'block', p: '0' } }, wide && wideColumns)}>
-      <Band className={cx(wide && css(wideColumns), css({ _print: { display: 'block' } }))}>
-        <header className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', columnGap: '6', rowGap: '3', pt: '2', pb: '4', _print: { p: '0', pb: '2' } })}>
-          <div className={css({ minW: '0' })}>
-            <a href={routeHref({ section: 'sheets' })} className={css({ display: 'inline-flex', alignItems: 'center', minH: '44px', fontSize: 'sm', fontWeight: 'semibold', textDecoration: 'underline', textUnderlineOffset: '3px', _print: { display: 'none' }, _focusVisible: { outline: '3px solid', outlineColor: 'onFace', outlineOffset: '2px' } })}>All sheets</a>
-            <h1 className={css({ fontSize: { base: '30px', md: '36px' }, lineHeight: '1.05', fontWeight: 'heavy', letterSpacing: '-0.03em', _print: { fontSize: '20px' } })}>{sheet.title}</h1>
-            <p className={css({ mt: '1', fontSize: 'sm', lineHeight: '1.45', maxW: '62ch', _print: { display: 'none' } })}>{sheet.line}</p>
-          </div>
-          <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2.5', _print: { display: 'none' } })}>
-            {actions}
-            <button type="button" className={bandSecondary} onClick={() => window.print()}>Print</button>
-          </div>
-        </header>
-      </Band>
+      <PageHeader title={sheet.title} back={{ href: routeHref({ section: 'sheets' }), label: 'All sheets' }}>
+        {actions}
+        <button type="button" aria-label="Print" title="Print" className={cx(footKey, css({ px: '0', hideBelow: 'md' }))} onClick={() => window.print()}><Icon d={PRINTER} size={20} /></button>
+      </PageHeader>
       {children}
+      <button type="button" className={cx(footKey, css({ justifySelf: 'center', hideFrom: 'md', _print: { display: 'none' } }))} onClick={() => window.print()}>Print</button>
     </div>
   )
 }

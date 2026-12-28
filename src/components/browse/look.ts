@@ -17,12 +17,6 @@ export const textLinkRaw = css.raw({
 })
 export const textLink = css(textLinkRaw)
 
-export const bandLink = css({
-  display: 'inline-flex', alignItems: 'center', alignSelf: 'flex-start', minH: '44px', fontSize: 'sm', fontWeight: 'semibold',
-  textDecoration: 'underline', textUnderlineOffset: '3px', _print: { display: 'none' },
-  _focusVisible: { outline: '3px solid', outlineColor: 'onFace', outlineOffset: '2px' }
-})
-
 export const plainList = css.raw({ listStyle: 'none', m: '0', p: '0' })
 export const quiet = css({ fontSize: 'sm', color: 'inkVariant', lineHeight: '1.5', maxW: '66ch' })
 export const noPrint = css.raw({ _print: { display: 'none' } })

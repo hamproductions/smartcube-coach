@@ -113,6 +113,9 @@ Last verified 2026-08-03 against the local dev runtime, the built production art
 | Complete csTimer solver/scrambler/generator breadth | Not implemented | Only application-specific 3×3 state handling and training scramble generation are integrated. |
 | Complete Solved.no-style trainer catalogue | Partial | Last-layer coverage is complete (57 OLL, 21 PLL) and F2L now ships 164 of the 175 reference cases. Still absent: the COLL, CMLL, WV, ZBLS, 2GLL, ZBLL and LSE catalogues, and the prediction, two-sided recognition and time-attack trainers. |
 | Measurable 20–30s to sub-10 coaching program | Working (software) | `#/coach` composes a daily session from the solver's own solves, runs it from cube turns, grades every rep and brings cases back on a schedule. Verified 2026-12-25 in a browser through the real tracker with scripted turns and replays of recorded solves. **Not verified on a physical cube, and no long-term evidence yet that it lowers averages.** |
+| Train opens with the dearest cases | Working | `src/coaching/costs.ts`, `src/components/train/remote/useYours.ts`. Address `#/train/yours`. Checked against later solves of one solver, see `docs/research/quiet-pages-2026-12-28.md`. |
+| The dearest case of a solve, one tap from Train | Working | `dearestIn` in `costs.ts`, shown by `RoundCoach.tsx`. |
+| Pairs, cases and shortest ways for a cross on white | Working since analysis 8 | `turnedOver` in `src/domain/crossSolver.ts`. Before that they were read on the wrong side. |
 
 ## Current release claim
 

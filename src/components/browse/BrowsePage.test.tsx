@@ -13,11 +13,14 @@ afterEach(cleanup)
 const LONG = { timeout: 15_000 }
 
 describe('Browse', () => {
-  it('shows all seven tabs and marks the open one', async () => {
+  it('leads to all seven places, and every place leads back', async () => {
+    const front = render(<BrowsePage />)
+    const places = screen.getAllByRole('link').filter((link) => /^#\/browse\/\w+$/.test(link.getAttribute('href') ?? '')).map((link) => link.textContent)
+    expect(places).toEqual(['Guides', 'Cases', 'Maps', 'Words', 'Saved solves', 'Read a solve', 'Fix moves'])
+    front.unmount()
     render(<BrowsePage tab="words" />)
-    const tabs = within(screen.getByRole('navigation', { name: 'Browse views' })).getAllByRole('link')
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Guides', 'Maps', 'Cases', 'Words', 'Saved solves', 'Read a solve', 'Fix moves'])
-    expect(screen.getByRole('link', { name: 'Words', current: 'page' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Words' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Browse' })).toHaveAttribute('href', '#/browse')
   })
 
   it('opens a case of every set by its address, without its number', async () => {
@@ -67,11 +70,13 @@ describe('Browse', () => {
     expect(screen.getByRole('searchbox')).toHaveValue('t perm')
   }, 30_000)
 
-  it('says nothing about a reader without solves', async () => {
-    render(<BrowsePage />)
-    if (GUIDES.length) expect(await screen.findByText('A good place to start', {}, LONG)).toBeInTheDocument()
-    expect(screen.queryByText(/your last/i)).not.toBeInTheDocument()
+  it('says nothing about a reader without solves, and lists the guides by topic', async () => {
+    const front = render(<BrowsePage />)
+    if (GUIDES.length) expect(await screen.findByRole('link', { name: /^Start here: / }, LONG)).toBeInTheDocument()
+    front.unmount()
+    render(<BrowsePage tab="guides" />)
     for (const topic of TOPICS.filter((entry) => guidesIn(entry.id).length)) expect(screen.getByRole('heading', { name: topic.title })).toBeInTheDocument()
+    for (const guide of GUIDES) expect(screen.getByRole('link', { name: guide.title })).toBeInTheDocument()
   }, 20_000)
 
   it('opens every guide and every case picture in it', async () => {
@@ -95,6 +100,6 @@ describe('Browse', () => {
 
   it('links every word to itself', () => {
     render(<BrowsePage tab="words" item={WORDS[0]?.id} />)
-    for (const word of WORDS) expect(screen.getByRole('link', { name: word.word })).toHaveAttribute('href', `#/browse/words/${word.id}`)
+    for (const word of WORDS) expect(screen.getByRole('link', { name: word.word, hidden: true })).toHaveAttribute('href', `#/browse/words/${word.id}`)
   })
 })

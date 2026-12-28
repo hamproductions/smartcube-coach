@@ -3,7 +3,7 @@ import { css } from 'styled-system/css'
 import type { PlanPreset } from '../../../coaching/plan'
 import { SHEETS, type SheetInfo } from '../../../sheets/sheets'
 import { launchDrill } from '../../train/launch'
-import { bandPrimary } from '../../ui/Page'
+import { primaryButton } from '../../ui/Page'
 export { useColourScheme } from '../../ui/useColourScheme'
 
 export const GROUND = '#101114'
@@ -17,8 +17,8 @@ export const turns = css({ fontWeight: 'semibold', fontVariantNumeric: 'tabular-
 export const tileRaw = css.raw({ bg: 'container', borderRadius: 'card', p: '3', minW: '0', breakInside: 'avoid' })
 export const screenOnly = css.raw({ _print: { display: 'none' } })
 
-export function DrillButton({ trainer, preset, children }: { trainer: string; preset?: PlanPreset; children: ReactNode }) {
-  return <button type="button" className={bandPrimary} onClick={() => void launchDrill(trainer, preset)}>{children}</button>
+export function DrillButton({ trainer, preset, children }: { trainer: string; preset?: PlanPreset; children: string }) {
+  return <button type="button" aria-label={children} className={primaryButton} onClick={() => void launchDrill(trainer, preset)}>Drill</button>
 }
 
 export function Choice<T extends string>({ label, options, value, onChange }: { label: string; options: Array<{ id: T; title: string }>; value: T; onChange: (value: T) => void }) {

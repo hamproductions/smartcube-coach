@@ -13,9 +13,9 @@ import { usePuzzle } from '../../train/cases/hooks'
 import { AlgText } from '../../ui/AlgText'
 import { CasePicture } from '../../ui/CaseTag'
 import { Filmstrip } from '../../ui/Filmstrip'
-import { Band, PageHeader, Section, bandTitle, card, pageFrameRaw, primaryButton, secondaryButton, secondaryRaw } from '../../ui/Page'
+import { PageHeader, Section, card, pageFrameRaw, primaryButton, secondaryButton, secondaryRaw } from '../../ui/Page'
 import { TurnPlayer } from '../guides/TurnPlayer'
-import { bandLink, noPrint, plainList, quiet, textLink } from '../look'
+import { noPrint, plainList, quiet, textLink } from '../look'
 import { otherAlgorithms, sameTurns } from './alternatives'
 import { CaseTiles } from './CaseTiles'
 import { SET_INFO, caseHeading, findCase, groupsIn, homeSet, near, placeItem, placeTitle } from './library'
@@ -98,16 +98,7 @@ function KnownCase({ record, stored }: { record: AlgorithmRecord; stored: Algori
 
   return (
     <div className={css(pageFrameRaw, { rowGap: { base: '6', md: '10' } })}>
-      <Band>
-        <header className={css({ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) auto', columnGap: '4', alignItems: 'center', pt: { base: '3', md: '6' }, pb: { base: '5', md: '8' } })}>
-          <div className={css({ display: 'flex', flexDirection: 'column', gap: '2', minW: '0' })}>
-            {placeHref && <a href={placeHref} className={bandLink}>All of {place}</a>}
-            <h1 className={cx(bandTitle, css({ overflowWrap: 'anywhere' }))}>{heading}</h1>
-            {info && <p className={css({ fontSize: { base: 'sm', md: 'md' }, lineHeight: '1.45', maxW: '48ch' })}>{info.line}</p>}
-          </div>
-          <div className={css({ bg: 'body', borderRadius: 'card', p: { base: '2', md: '4' }, '& svg': { w: { base: '104px', md: '196px' }, h: 'auto' } })}><CasePicture record={record} size={196} label={caseInWords(record)} /></div>
-        </header>
-      </Band>
+      <PageHeader title={heading} back={placeHref ? { href: placeHref, label: `All of ${place}` } : undefined}><CasePicture record={record} size={64} label={caseInWords(record)} /></PageHeader>
       <div className={css({ display: 'grid', gap: { base: '6', lg: '10' }, gridTemplateColumns: { base: 'minmax(0, 1fr)', lg: 'minmax(0, 340px) minmax(0, 1fr)' }, alignItems: 'start' })}>
         <section aria-label="On the cube" className={cx(card, css({ p: '4' }))}>
           <TurnPlayer setup={record.setup} moves={playing} name={heading} ready />
@@ -141,7 +132,7 @@ export function CasePage({ id }: { id: string }) {
   if (!stored) return <p role="status" className={css({ m: 'auto', fontSize: 'xl', fontWeight: 'bold' })}>Looking for this case.</p>
   return (
     <div className={css(pageFrameRaw, { rowGap: '6' })}>
-      <PageHeader title="No such case" description="The address does not match any case in this app." back={<a href={routeHref({ section: 'browse', detail: 'cases' })} className={bandLink}>All sets</a>} />
+      <PageHeader title="No such case" line="The address does not match any case in this app." back={{ href: routeHref({ section: 'browse', detail: 'cases' }), label: 'All sets' }} />
       <p className={quiet}>It may have been typed wrong, or it was a case you added in another browser.</p>
       <p><a href={routeHref({ section: 'browse' })} className={secondaryButton}>Search for it</a></p>
     </div>

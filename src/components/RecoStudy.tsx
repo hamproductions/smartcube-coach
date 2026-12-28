@@ -5,9 +5,13 @@ import { computePhaseMetrics } from '../domain/solveMetrics'
 import { repositories } from '../storage/database'
 import { CubePlayback } from './CubePlayback'
 import { css, cx } from 'styled-system/css'
-import { DASH, Section, card, mono, primaryButton, secondaryButton, secondaryRaw, sectionTitle, textInput } from './ui/Page'
+import { isPhoneApp } from '../pwa/install'
+import { DASH, card, mono, primaryButton, secondaryButton, secondaryRaw, sectionTitle, textInput } from './ui/Page'
 
 const defaultUrl = 'https://reco.nz/solve/13444'
+
+/** Without the Bun server there is only the solve that comes with the app. */
+const isStaticHost = () => Boolean(import.meta.env.VITE_PERSONAL) || isPhoneApp() || location.hostname.endsWith('github.io')
 
 const parseSecondsToMs = (value: string | undefined): number | undefined => {
   const seconds = value === undefined ? Number.NaN : Number(value)
@@ -40,7 +44,7 @@ export function RecoStudy() {
     try {
       const sourceUrl = normalizeRecoUrl(url)
       const solveId = sourceUrl.split('/').at(-1)
-      const staticHost = Boolean(import.meta.env.VITE_PERSONAL) || location.hostname.endsWith('github.io')
+      const staticHost = isStaticHost()
       if (staticHost && solveId !== '13444') {
         throw new Error('GitHub Pages cannot run the reco.nz importer. Use the included solve 13444 here, or run the Bun server locally for arbitrary public URLs.')
       }
@@ -117,9 +121,10 @@ export function RecoStudy() {
 
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '10' })}>
-      <Section id="reco-import" title="Study someone else's solve" description="Import a public reconstruction from reco.nz, replay every turn, and keep your own notes next to the original credit.">
-        <form onSubmit={importReconstruction} className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}>
-          <label htmlFor="reco-url" className={css({ fontSize: 'sm', color: 'inkVariant' })}>reco.nz solve URL</label>
+      {!(reconstruction && isStaticHost()) && (
+              <form onSubmit={importReconstruction} className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}>
+          {isStaticHost() ? <button className={cx(primaryButton, css({ alignSelf: 'center', my: '10' }))} disabled={status === 'loading'} type="submit">{status === 'loading' ? 'Opening' : 'Open the example solve'}</button> : (<>
+          <label htmlFor="reco-url" className={css({ fontSize: 'sm', color: 'inkVariant' })}>Address of a solve on reco.nz</label>
           <div className={css({ display: 'flex', gap: '2', flexDirection: { base: 'column', sm: 'row' } })}>
             <input
               id="reco-url"
@@ -134,10 +139,10 @@ export function RecoStudy() {
               {status === 'loading' ? 'Importing...' : 'Import reconstruction'}
             </button>
           </div>
-          {location.hostname.endsWith('github.io') && <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>This hosted copy can only load the bundled solve 13444. Other imports need the local Bun server.</p>}
+          </>)}
           {error && <p className={css({ fontSize: 'sm', color: 'error' })} role="alert">{error}</p>}
         </form>
-      </Section>
+      )}
 
       {reconstruction && (
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '8' })}>

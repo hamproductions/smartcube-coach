@@ -12,7 +12,7 @@ describe('Smart Cube Coach', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Cross into the first pair' }, { timeout: 10_000 })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /start, 10 minutes/i })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /start$/i })).toBeEnabled()
   })
 
   it('renders an honest first-run state without seeded solve telemetry', async () => {
@@ -39,7 +39,7 @@ describe('Smart Cube Coach', () => {
     window.location.hash = '#/study/read'
     render(<App />)
 
-    expect(await screen.findByRole('link', { name: 'Read a solve', current: 'page' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Read a solve' }, { timeout: 10_000 })).toBeInTheDocument()
   })
 
   it('opens a blank reconstruction editor instead of fabricated moves', async () => {

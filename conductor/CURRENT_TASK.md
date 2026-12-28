@@ -1,11 +1,11 @@
 # Current task: everything the owner still opens acubemy for
 
-Live since 2026-12-28, 11:19: `d92bb7e`, version 1.0.8 (Train with the cube as a remote control: gyroscope, Learn, Drill, Name it, Time attack, saved results). Website, Android, iPhone and the owner's iPad have the same version. Way back: `d1e4d98`. The version is the run number of `apps.yml`; builds made by hand for the iPad count too, so check the number before a release.
+Live since 2026-12-28, 13:22: `4cca394`, version 1.0.9 (quiet Solve and Train, four turns of D, inspection, filters, the cube that rests by itself). Website, Android, iPhone and the owner's iPad have the same version. Way back: `d92bb7e`. The version is the run number of `apps.yml`; builds made by hand for the iPad count too, so check the number before a release.
 
 ## First next action
-Branch `coach-next-2` holds the quiet Solve and Train pages: one bar, the time that stays, inspection, filters, four turns of D, the cube that rests by itself. What went where: `docs/research/quiet-pages-2026-12-28.md`. It is on the owner's iPad as 1.0.9, build 9, since 28 December, 12:43, installed while the iPad was locked and so not opened there yet; public only after the owner's word, with a higher number (the next push is run 9, so dispatch and cancel runs until the number is above the one on the iPad).
+Branch `coach-next-2` holds the next round: one look for every page, pairs of a white cross read the right way up (analysis 8), and Train that opens with the solver's own dearest cases. What went where and what was measured: `docs/research/quiet-pages-2026-12-28.md`. It goes on the owner's iPad as build 10; public only after the owner's word, as 1.0.11 or higher (dispatch `apps.yml` and cancel it at once to skip a number).
 
-After a day of use read the connection log from the iPad (`smartcube-coach:connection-log`, or Settings, diagnostics): `dropped` entries are faults, and `rested` entries followed at once by `connected` ones mean that the cube does not go to sleep.
+After a day of use read the connection log from the iPad (`smartcube-coach:connection-log`, or Settings, Diagnostics): `dropped` entries are faults, and `rested` entries followed at once by `connected` ones mean that the cube does not go to sleep. By 13:39 on 28 December the owner had not solved with 1.0.9 yet.
 
 Every gap of `docs/replace-acubemy.md` is closed except the newer acubemy solves, which need a file only the owner can get: free by writing to acubemy, or with their Premium plan. Not tested yet: the app on an iPhone or an Android phone, and the gyroscope in Train with a real cube.
 
@@ -15,7 +15,7 @@ Phone app: `phone/`, built by GitHub on every push to `main` and then started in
 1. `git fetch`; merge `origin/main` if it moved, then the full tests again. The last commit must not say `[skip ci]`.
 2. `git push origin coach-next-2:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
 3. Look at the public page at 390 px: old solves still there, one simulated solve, then with the test account against a local copy of the account service.
-4. Way back: `d92bb7e`.
+4. Way back: `4cca394`.
 
 An update keeps the data of an installed app: the iPad's app (its own app id, `phone/install-ios.sh`) still had its solves after several installs over it, and the Android file has the same key and id as before. Installing on a device needs the owner's word each time.
 

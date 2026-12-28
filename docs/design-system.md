@@ -9,7 +9,7 @@ Reading this as: practice app for one speedcuber holding a cube at arm's length,
 The app has three parts. **Coach** is practice with the cube in both hands (today, solve, train, stats). **Sheets** are cheat sheets: one look, then back to the cube. **Browse** is the knowledge base: guides, every case, words, and solves to read. Coach is read past a moving cube, Sheets at a glance from the desk or on paper, Browse sitting still.
 
 - **ENERGY 3.** The page has to be readable past a moving cube, so colour fills areas and headings are heavy.
-- **RHYTHM 2.** Every page opens with one full colour band, then differs by what it holds: a replay and a lead card on Coach, a clock on Solve, one cube on Train, charts on Stats, dense tables of pictures on Sheets, running text on Browse. Train itself is one case, big, on black plastic with nothing around it: the cube is the only colour. The trainers behind More share one stage, so a solver learns the layout once.
+- **RHYTHM 2.** Every page is one screen with one thing on it, in the middle of the same grey ground: a clock on Solve, one case on Train (black), one task on Coach, one number on Stats, tiles on Sheets and Browse. No banners and no sentence that explains the page. The rest waits behind one dim line at the foot (`OneThing`, `Sheet`) or one tap deeper (`PageHeader` with a way back).
 - **MOTION 2.** Two motions only: a flood when the state changes, and one replay of the solver's own solve that plays once and rests on the stop. Nothing loops and nothing fades in on scroll.
 
 One thing leads each screen: the start button on Coach, the clock on Solve, the cube in a trainer, the averages on Stats.
@@ -19,7 +19,7 @@ One thing leads each screen: the start button on Coach, the clock on Solve, the 
 | Decision | Reason |
 |---|---|
 | One bar with five pages and a menu | The same keys in the same order along the bottom of a phone and down the side of anything wider. Two rows and a second bar took a quarter of a phone from the cube |
-| Train has no band and no light ground | It is looked at while turning. The three trainers it follows are dark too, and stickers read fastest on black |
+| Train has no light ground | It is looked at while turning. The three trainers it follows are dark too, and stickers read fastest on black |
 | Six hues | They are the cube's own six, one per page. Settings is not a page to go to, so it is the grey plastic inside. A page shows its own hue plus the state colours and, on Stats, the chart lines. All six meet only on the cube, in pictograms and in the rail |
 | Nine-sticker signs in the rail | A cuber reads a face pattern faster than a generic icon, and they come from the same part as the trainer signs |
 | Rubik | Drawn for a cube project, and its heavy weights stay legible from a metre away |
@@ -29,7 +29,7 @@ One thing leads each screen: the start button on Coach, the clock on Solve, the 
 
 ## Rules
 
-1. **Six pages, six faces.** Coach yellow, Solve green, Train orange, Stats blue, Sheets white, Browse red. Settings is grey, the colour of the plastic inside. The page colour (`face`, text on it `onFace`) fills the page band, the active choice in a group, the next turn to make and the one main button.
+1. **Six pages, six faces.** Coach yellow, Solve green, Train orange, Stats blue, Sheets white, Browse red. Settings is grey, the colour of the plastic inside. The page colour (`face`, text on it `onFace`) fills the active choice in a group, the next turn to make and the one main button.
 2. **Colour is read from the corner of an eye.** The solver looks at the cube, not the screen, so state fills an area: yellow (`cube.d`) is "your turn", green (`go`) is right or clean, orange (`stop`) is wrong or stopped, plain is setting up. It is always said in words too.
 3. **Black plastic groups things that belong together.** A `tray` (`body` ground, 4 to 6px gaps) holds stickers: the rail, segmented choices, the session tiles, the week, progress marks. No outlines around everything, no drop shadows, no hard offset shadows.
 4. **Read from arm's length.** Instructions and verdicts use `big` or `spoken`, the clock uses `clock`, turns are 26px or more. Body text is 15px or more.
@@ -64,7 +64,7 @@ The look is light unless the solver picks dark (menu). It is kept in this browse
 |---|---|---|
 | Shell: one bar | `src/components/shell/` | Keys without tiles: a sign and a word, the open page in its colour. The last key is the menu and shows the battery. It leaves while the hands are busy. A message is one small line over the page, so nothing under it moves |
 | Sheet | `src/components/ui/Sheet.tsx` | What a page keeps behind one tap: from below on a phone, at the side on anything wider |
-| `Band`, `PageHeader`, `pageFrame`, buttons | `src/components/ui/Page.tsx` | The band is full width; children of `pageFrame` sit in one centred column |
+| `OneThing`, `PageHeader`, `pageFrame`, buttons | `src/components/ui/Page.tsx` | One screen with a foot line; or a small name with a way back over a centred column |
 | `SheetFrame` | `src/components/sheets/SheetFrame.tsx` | Title, print and the way back on every sheet |
 | `AlgText` | `src/components/ui/AlgText.tsx` | An algorithm to read, with a gap between the runs a hand does in one motion |
 | `Filmstrip` | `src/components/ui/Filmstrip.tsx` | An algorithm to picture in the head: the cube after each motion of the hands, what left its place, and which finger does each turn (`Hands`) |

@@ -4,7 +4,8 @@ import { ScramblePreview } from '../ui/ScramblePreview'
 import { repositories } from '../../storage/database'
 import { createId } from '../../domain/ids'
 import { routeHref } from '../../app/route'
-import { DASH, Section, card, dangerButton, mono, primaryButton, secondaryButton, textInput, textInputRaw } from '../ui/Page'
+import { Sheet } from '../ui/Sheet'
+import { DASH, card, dangerButton, mono, primaryButton, secondaryButton, textInput, textInputRaw } from '../ui/Page'
 import type { StudyRecord } from '../../domain/models'
 
 export function parsePastedStudy(text: string): { scramble: string; moves: string[] } | undefined {
@@ -21,6 +22,7 @@ export function StudyLibrary() {
   const [text, setText] = useState('')
   const [query, setQuery] = useState('')
   const [error, setError] = useState<string>()
+  const [isAdding, setIsAdding] = useState(false)
   const [openId, setOpenId] = useState<string>()
   const pasteId = useId()
 
@@ -51,6 +53,7 @@ export function StudyLibrary() {
     void repositories.studies.put(record).then(() => {
       setStudies((current) => [record, ...(current ?? [])])
       setText('')
+      setIsAdding(false)
     })
   }
 
@@ -59,11 +62,14 @@ export function StudyLibrary() {
   const shown = needle
     ? all.filter((study) => `${study.solver} ${study.sourceUrl} ${study.result} ${study.scramble}`.toLowerCase().includes(needle))
     : all
-  const avgMoves = all.length ? all.reduce((sum, study) => sum + study.moves.length, 0) / all.length : undefined
 
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', gap: '10' })}>
-      <Section id="add-study" title="Save a solve to study" description="Paste the scramble on the first line and the solution on the lines below it.">
+    <div className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
+      <div className={css({ display: 'flex', gap: '2' })}>
+        {all.length > 0 && <input type="search" aria-label="Search saved solves" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={`${all.length} saved`} className={css(textInputRaw, { flex: '1', minW: '0', bg: 'container' })} />}
+        <button type="button" aria-haspopup="dialog" className={secondaryButton} onClick={() => setIsAdding(true)}>Paste a solve</button>
+      </div>
+      {isAdding && <Sheet label="Paste a solve" onClose={() => setIsAdding(false)}>
         <form
           onSubmit={(event) => { event.preventDefault(); importPasted() }}
           className={css({ position: 'relative', display: 'flex', flexDirection: 'column', gap: '3', alignItems: 'flex-start' })}
@@ -80,31 +86,11 @@ export function StudyLibrary() {
           {error && <p role="alert" className={css({ fontSize: 'sm', color: 'error' })}>{error}</p>}
           <button type="submit" disabled={!text.trim()} className={primaryButton}>Save solve</button>
         </form>
-      </Section>
-
-      <Section
-        id="saved-studies"
-        title="Saved solves"
-        description={all.length ? <span className={mono}>{all.length} saved, {avgMoves === undefined ? DASH : avgMoves.toFixed(1)} moves on average</span> : undefined}
-        action={all.length > 0 && (
-          <label className={css({ display: 'flex', flexDirection: 'column', gap: '1', w: { base: 'full', md: '20rem' }, fontSize: 'sm', fontWeight: 'medium' })}>
-            Search saved solves
-            <input
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Solver, source or scramble"
-              className={css(textInputRaw, { w: 'full', bg: 'container' })}
-            />
-          </label>
-        )}
-      >
+      </Sheet>}
+      <div>
         {studies === undefined ? null : all.length === 0 ? (
           <div className={cx(card, css({ p: { base: '5', md: '6' }, display: 'flex', flexDirection: 'column', gap: '3', alignItems: 'flex-start' }))}>
             <p className={css({ fontWeight: 'semibold' })}>Nothing saved yet</p>
-            <p className={css({ color: 'inkVariant', fontSize: 'sm', maxW: '60ch' })}>
-              Paste a solve above, or import a public reconstruction under Read a solve. Imported solves are saved here too.
-            </p>
             <a href={routeHref({ section: 'browse', detail: 'read' })} className={secondaryButton}>Read a solve</a>
           </div>
         ) : shown.length === 0 ? (
@@ -159,7 +145,7 @@ export function StudyLibrary() {
             })}
           </ul>
         )}
-      </Section>
+      </div>
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { practiceWeek, sessionChanges } from '../../coaching/today'
 import { useCoachData } from '../../coaching/useCoachData'
 import { useAnyTurn, useCubeOn } from '../../device/cubeRemote'
 import type { TrainerAttempt } from '../../domain/models'
-import { Band, pageFrame, primaryButton, secondaryButton } from '../ui/Page'
+import { pageFrame, primaryButton, secondaryButton } from '../ui/Page'
 import { readingFor } from '../../knowledge/forCoach'
 import { PracticeWeek, ReadingLinks, tile, tray } from './pieces'
 
@@ -27,19 +27,17 @@ export function SessionEnd({ plan, results, before }: { plan: SessionPlan; resul
   useAnyTurn(backToSolving, () => navigate({ section: 'solve' }))
   return (
     <div className={pageFrame}>
-      <Band>
-        <header className={css({ display: 'flex', flexDirection: 'column', gap: '6', py: { base: '8', md: '14' } })}>
-          <h1 className={css({ fontSize: { base: '48px', md: 'clamp(64px, 8vw, 112px)' }, lineHeight: '0.92', fontWeight: 'heavy', letterSpacing: '-0.045em' })}>{!reps ? 'Nothing to go on yet.' : plan.size === 'spot' ? 'Drill done.' : 'Done for today.'}</h1>
-          {!reps && <p className={css({ fontSize: 'lg' })}>Every part was skipped, so there is nothing to coach from.</p>}
-          {reps > 0 && (
-            <div role="img" aria-label={`${results.filter((result) => result.clean).length} clean of ${reps}`} className={css({ display: 'flex', flexWrap: 'wrap', gap: '5px', p: '6px', bg: 'body', borderRadius: 'card', alignSelf: 'flex-start' })}>
-              {results.map((result) => <span key={result.id} className={css({ w: { base: '7', md: '10' }, h: { base: '7', md: '10' }, borderRadius: 'control', bg: result.clean ? 'go' : 'stop' })} />)}
-            </div>
-          )}
-          {backToSolving && <p className={css({ fontSize: { base: 'lg', md: '2xl' }, fontWeight: 'bold' })}>{reps && plan.reason ? 'Turn any side. The next five solves show if it helped.' : 'Turn any side to go on solving.'}</p>}
-          {data && <PracticeWeek days={practiceWeek(data.attempts)} />}
-        </header>
-      </Band>
+      <header className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: '6', py: { base: '6', md: '10' } })}>
+        <h1 className={css({ fontSize: { base: '40px', md: '64px' }, lineHeight: '1', fontWeight: 'heavy', letterSpacing: '-0.04em' })}>{!reps ? 'Nothing to go on yet.' : plan.size === 'spot' ? 'Drill done.' : 'Done for today.'}</h1>
+        {!reps && <p className={css({ fontSize: 'lg' })}>Every part was skipped, so there is nothing to coach from.</p>}
+        {reps > 0 && (
+          <div role="img" aria-label={`${results.filter((result) => result.clean).length} clean of ${reps}`} className={css({ display: 'flex', flexWrap: 'wrap', gap: '5px', p: '6px', bg: 'body', borderRadius: 'card' })}>
+            {results.map((result) => <span key={result.id} className={css({ w: { base: '7', md: '10' }, h: { base: '7', md: '10' }, borderRadius: 'control', bg: result.clean ? 'go' : 'stop' })} />)}
+          </div>
+        )}
+        {backToSolving && <p className={css({ fontSize: { base: 'lg', md: '2xl' }, fontWeight: 'bold' })}>{reps && plan.reason ? 'Turn any side. The next five solves show if it helped.' : 'Turn any side to go on solving.'}</p>}
+        {data && <PracticeWeek days={practiceWeek(data.attempts)} />}
+      </header>
       {changes.length > 0 && (
         <ul aria-label="What changed" className={cx(tray, css({ maxW: '60rem' }))}>
           {changes.map((change) => (

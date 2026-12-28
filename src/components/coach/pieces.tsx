@@ -53,10 +53,10 @@ export function PracticeWeek({ days }: { days: PracticeDay[] }) {
 /** The white face as it fills: the cross, then one corner for each pair. */
 const PAIR_FACES = ['.w.www.w.', '.w.www.ww', '.w.wwwwww', '.wwwwwwww', 'wwwwwwwww']
 
-export function BlockPicture({ block, records, size = 72 }: { block: Block; records?: Map<string, AlgorithmRecord>; size?: number }) {
+export function BlockPicture({ block, records, size = 72, only = 3 }: { block: Block; records?: Map<string, AlgorithmRecord>; size?: number; only?: number }) {
   if (block.kind === 'skill') return <Face stickers={PAIR_FACES[Math.min(block.rung.pairs, PAIR_FACES.length - 1)]} size={size} />
   if (block.kind === 'solves') return <Face stickers="yyyyyyyyy" size={size} />
-  const ids = [...new Set(block.caseIds)].slice(0, 3)
+  const ids = [...new Set(block.caseIds)].slice(0, only)
   return <>{ids.map((id) => <CasePicture key={id} record={records?.get(id)} size={size} />)}</>
 }
 
@@ -75,12 +75,12 @@ export function BlockTile({ block, records, done }: { block: Block; records?: Ma
   const over = done !== undefined && done >= block.reps
   const count = over ? 'Done' : done ? `${done} of ${block.reps} done` : block.kind === 'solves' ? '' : `${block.reps} times`
   return (
-    <li className={cx(tile, css({ display: 'flex', flexDirection: { base: 'row', md: 'column' }, alignItems: { base: 'center', md: 'stretch' }, gap: '4', opacity: over ? '0.6' : '1' }))}>
-      <span className={css({ display: 'flex', flexWrap: 'wrap', gap: '2', minH: { md: '72px' }, w: { base: '72px', md: 'auto' }, flexShrink: '0', '& > *:nth-child(n+2)': { display: { base: 'none', md: 'block' } } })}><BlockPicture block={block} records={records} /></span>
+    <li className={cx(tile, css({ display: 'flex', alignItems: 'center', gap: '4', opacity: over ? '0.6' : '1' }))}>
+      <span className={css({ display: 'flex', flexWrap: 'wrap', gap: '2', w: '72px', flexShrink: '0' })}><BlockPicture block={block} records={records} only={1} /></span>
       <span className={css({ display: 'flex', flexDirection: 'column', gap: '1.5', minW: '0', flex: '1' })}>
         <strong className={css({ fontSize: 'lg', lineHeight: '1.2', fontWeight: 'bold', textWrap: 'balance' })}>{block.title}</strong>
         <span className={css({ fontSize: 'sm', lineHeight: '1.45', color: 'inkVariant' })}>{block.why}</span>
-        {count && <span className={css({ mt: { md: 'auto' }, pt: '1', fontSize: 'sm', fontWeight: 'semibold' })}>{count}</span>}
+        {count && <span className={css({ pt: '1', fontSize: 'sm', fontWeight: 'semibold' })}>{count}</span>}
         <ReadingLinks reading={readingFor(block)} />
       </span>
     </li>

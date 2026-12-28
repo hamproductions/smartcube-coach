@@ -2,6 +2,7 @@ import { css } from 'styled-system/css'
 import { routeHref } from '../../../app/route'
 import type { AlgorithmSheetId } from '../../../sheets/algorithmGroups'
 import { textLink, noPrint } from '../look'
+import { footKey } from '../../ui/Page'
 import { FlowChart } from './FlowChart'
 import { MindMap } from './MindMap'
 import { useMap } from './useMap'
@@ -32,10 +33,7 @@ export function MapsPage({ item = 'pll' }: { item?: string }) {
         <nav aria-label="Set" className={tray}>
           {SETS.map((entry) => <a key={entry.id} href={href(look ? `${entry.id}${LOOK}` : entry.id)} aria-current={entry.id === set.id ? 'page' : undefined} className={key}>{entry.title}</a>)}
         </nav>
-        <nav aria-label="View" className={tray}>
-          <a href={href(set.id)} aria-current={look ? undefined : 'page'} className={key}>Mind map</a>
-          <a href={href(`${set.id}${LOOK}`)} aria-current={look ? 'page' : undefined} className={key}>What do you see?</a>
-        </nav>
+        <a href={href(look ? set.id : `${set.id}${LOOK}`)} className={footKey}>{look ? 'Mind map' : 'What do you see?'}</a>
       </div>
       {failed ? <p role="alert">The map could not be drawn. Reload the page to try again.</p>
         : !data ? <p role="status" className={css({ fontSize: 'lg', fontWeight: 'semibold' })}>Drawing the map.</p>

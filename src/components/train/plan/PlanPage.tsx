@@ -59,10 +59,6 @@ function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: Tra
   )
 }
 
-function BackLink() {
-  return <a href={routeHref({ section: 'train' })} className={css({ display: 'inline-flex', alignItems: 'center', alignSelf: 'flex-start', minH: '44px', fontSize: 'sm', fontWeight: 'semibold', textDecoration: 'underline', textUnderlineOffset: '4px' })}>All training</a>
-}
-
 export function PlanPage() {
   const [attempts, setAttempts] = useState<TrainerAttempt[]>([])
   const [measured, setMeasured] = useState<boolean>()
@@ -73,7 +69,7 @@ export function PlanPage() {
   }, [])
   return (
     <div className={pageFrame}>
-      <PageHeader title="Your plan" description={`${measured === undefined ? '' : measured ? 'Written from your 1000 solves up to 20 November 2026. ' : "Written from one solver's 1000 solves, not yours. Coach picks from your own once you have some. "}Each drill opens its trainer already set, and the cube counts the reps.`} back={<BackLink />} />
+      <PageHeader title="Your plan" line={measured === undefined ? undefined : measured ? 'Written from your 1000 solves up to 20 November 2026.' : "Written from one solver's 1000 solves, not yours."} back={{ href: routeHref({ section: 'train', detail: 'more' }), label: 'Other trainers' }} />
       {PLAN.map((group) => (
         <Section key={group.id} id={`plan-${group.id}`} title={group.title} description={group.problem}>
           <div className={css({ display: 'grid', gap: '3', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>

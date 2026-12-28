@@ -46,7 +46,7 @@ Keyboard: Space or Enter = primary action (start, submit, next). Number keys 1 t
 
 `#/coach` holds the daily session. The app opens on it until a cube has been used on the device, and on Solve after that. It decides what to practise, so the solver decides nothing. Code: `src/coaching/`, `src/components/coach/`.
 
-1. **Home** shows today's session and one button, "Connect and start". With a cube already connected the first turn starts it. A session left unfinished today is offered first.
+1. **Home** is one screen: what to work on, the rule for it, the solver's own solve that shows it going wrong, and one button, "Connect and start". The line at the foot opens the rest: the parts of today, the long session, the week, the cases in work and those that cost most, the two habits, the road to sub-10, what the drills did, one drill on its own. With a cube already connected the first turn starts it. A session left unfinished today is offered first.
 2. **Session** (`#/coach/session`) runs from turns alone on the cube on the screen: "go", verdict, next. No key, no tap, no clock during drills. Four turns of one side skip a rep.
    - *Habit reps*: a mixed cube on the screen, then the cross, or the cross and one to four pairs. Clean means no stop, judged against the pace being turned.
    - *Case reps*: the case is there at once. The first two reps show the case and the solver's own algorithm, later ones do not.
@@ -64,7 +64,7 @@ Code: `src/coaching/round.ts` (what cost most), `src/coaching/useRound.ts` (what
 
 1. **Before the first solve**: the one thing from the last solves, and what to do about it.
 2. **During inspection**: only what to do, large.
-3. **After each solve**: whether that one thing showed. What cost most elsewhere is the second sentence. Five marks fill up.
+3. **After each solve**: whether that one thing showed, and the case that cost most in this solve with its picture ("15 turns, 9 do it"). One tap trains it, with the algorithm in sight, for that visit only. When the thing being worked on did show, only that is said, and the button drills it. Five marks fill up.
 4. **After five**: what cost most in these five, with a button for a drill of exactly that. The right side turned four times starts it too. Nothing interrupts: the next scramble is already there.
 5. **After the drill** any turn leads back, and the next five say whether it showed less often.
 
@@ -105,7 +105,7 @@ A solve goes on after a gap of any length. Turns nobody heard are worked out fro
 
 One case, big, on black, as clean as Cubedex and f2l-trainer (`docs/research/trainer-remote-2026-12-28.md`). Code: `src/components/train/remote/`.
 
-1. **Open it**: a case of the last set is on the screen. The first turn starts the clock.
+1. **Open it**: a case is on the screen, from the eight that cost most in the solver's own solves (`src/coaching/costs.ts`, `useYours.ts`), or from the set that was chosen last. A case costs what the solver looks longer than usual, plus what turning takes over the algorithm the app shows, at the solver's own pace. The four slots of a pair count together. With fewer than eight solves that carry cases it opens on a set. The first turn starts the clock.
 2. **Turn**: the cube on the screen follows, wide turns, slices and rotations included, because turns are compared with the algorithm by position. Any algorithm counts that does what the set is there for (`goalFor`).
 3. **Solved**: the time in green, and the next case is there at once. The time stays until the next turn, or until it is closed.
 4. **Ways to practise**, behind the line under the time ("PLL, Drill"), remembered:
@@ -113,7 +113,7 @@ One case, big, on black, as clean as Cubedex and f2l-trainer (`docs/research/tra
    - *Drill*: neither name nor algorithm. A tap on the case shows the algorithm for this one.
    - *Name it*: the front and right stickers of the last layer and four names. Not for pairs, which have none.
    - *Time attack*: every picked case once, against one clock that runs from the first turn to the last case. Four turns of one side skip a case, which counts as missed. At the end all cases stand there, the longest first, and a turn starts the next one. Looking at the results in the middle does not end it, choosing other cases does.
-5. **Pick**: "Choose cases" behind the same line opens the cases of a set as pictures. Tapping some picks only those. Group, learned or not, and order are behind "Filter". Nothing picked means all of them.
+5. **Pick**: "Choose cases" behind the same line opens the cases of a set as pictures. "Costs you most" is the first set, and there each picture says how much is looking and how much is turning. Tapping some picks only those. Group, learned or not, and order are behind "Filter". Nothing picked means all of them.
 6. **Results** are saved with every case and shown behind the same line. How many were solved, the time and the averages of 5, 12 and 50 with the best of each, finished time attacks, the latest cases (tap a time twice to delete it), and the slowest cases, which can be practised with one tap. Today, this week, missed and slowest are one tap; dates, an exact time, the order and other sets are behind "More". A tap on a picture shows only that case. The averages count what is shown, and a line says what that is (`src/domain/resultFilter.ts`, `FilterBar.tsx`, the same on Solve). Averages count solved cases only. After a restart the last result is still under the clock. A time better than any before for that case says "Your best". Code: `savedResults.ts`, `Results.tsx`.
 7. **Gyroscope**: the cube on the screen leans with the hands (`pose.ts`, `useLean.ts`). Every case comes upright, whatever way the cube is held at that moment; turning the cube round while looking turns the one on the screen. Tapping it sets it straight, and "Leans with your hands" under Filter switches it off. The same in the coach session and in Target times.
 8. **How the cube is held** is read from the gyroscope once one case has shown it, and the middle of the hands follows the solver a little with every case. Without a gyroscope it is worked out from the turns: until one case has shown it, a case counts from any side. After that the right algorithm from the wrong side stays unsolved, as it would on a real cube; the second time from the same side the app takes it as the new hold. A lean that could be two holds counts for both. Thirty seconds of rest forget the hold.

@@ -3,7 +3,7 @@ import { css, cx } from 'styled-system/css'
 import { CubeAway } from '../shell/CubeStatus'
 import { Icon, IC } from '../ui/Icon'
 import { Moves, WayBack } from '../ui/Moves'
-import { primaryButton } from '../ui/Page'
+import { Up, footKey as quiet, primaryButton } from '../ui/Page'
 import { StageKey } from '../ui/StageKey'
 import { useSwipe } from '../ui/useSwipe'
 import type { StageSplit } from './solveRows'
@@ -46,7 +46,6 @@ export type SolveCockpitProps = {
 }
 
 const zone = css({ minH: { base: '168px', md: '190px' }, w: 'full', maxW: '58rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2' })
-const quiet = css({ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '2', minW: '44px', minH: '44px', px: '3', borderRadius: 'control', color: 'inkVariant', fontSize: 'sm', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums', cursor: 'pointer', _hover: { color: 'ink' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' } })
 
 const digits = css({ fontSize: { base: 'min(27vw, 128px)', md: 'clamp(140px, 19vw, 210px)' }, fontWeight: 'heavy', lineHeight: '0.95', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums' })
 const MOODS = { calm: css({ color: 'cube.u' }), soon: css({ color: 'cube.d' }), late: css({ color: 'stop' }) }
@@ -116,7 +115,7 @@ export function SolveCockpit(props: SolveCockpitProps) {
           ? <button type="button" onClick={props.onNewScramble} className={cx(quiet, css({ color: 'onBodyDim', _hover: { color: 'onBody' } }))}>Drop this one, new scramble</button>
           : (
             <>
-              <button type="button" aria-haspopup="dialog" aria-label={`Your solves, ${line}`} onClick={props.onOpenShelf} className={quiet}>{line}<Icon d="M6 15l6-6 6 6" size={16} strokeWidth={2.4} /></button>
+              <button type="button" aria-haspopup="dialog" aria-label={`Your solves, ${line}`} onClick={props.onOpenShelf} className={quiet}>{line}<Up /></button>
               <button type="button" role="switch" aria-checked={hasInspection} onClick={props.onToggleInspection} className={quiet}>Inspection {hasInspection ? <strong className={css({ color: 'ink', fontWeight: 'bold' })}>on</strong> : 'off'}</button>
               <button type="button" aria-label="New scramble" title="New scramble" onClick={props.onNewScramble} className={cx(quiet, css({ px: '0' }))}><Icon d={IC.again} size={18} strokeWidth={2.2} /></button>
             </>

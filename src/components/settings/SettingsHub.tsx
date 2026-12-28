@@ -1,5 +1,8 @@
 import { InspectionSwitches } from '../solve/InspectionSwitches'
 import { useEffect, useState, type ReactNode } from 'react'
+import { navigate, routeHref } from '../../app/route'
+import { Icon } from '../ui/Icon'
+import { Sheet } from '../ui/Sheet'
 import { css, cx } from 'styled-system/css'
 import { SyncPanel } from '../../personal/SyncPanel'
 import { schemeFor, type StickerColor } from '../ui/LastLayerDiagram'
@@ -42,7 +45,10 @@ function Row({ label, value }: { label: string; value: ReactNode }) {
   )
 }
 
-export function SettingsHub() {
+const row = css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '3', minH: '56px', px: '5', color: 'ink', textDecoration: 'none', fontSize: 'md', fontWeight: 'medium', borderRadius: 'control', _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' } })
+
+/** One row for each part. `shown` is the part that lies open, from the address. */
+export function SettingsHub({ shown }: { shown?: string }) {
   const cube = useCubeConnection()
   const [prefs, setPrefs] = useState<Preferences>()
   const [counts, setCounts] = useState<{ solves: number; stages: number; studies: number; kinds: SolveKind[] }>()
@@ -69,10 +75,8 @@ export function SettingsHub() {
 
   const invalidHold = prefs !== undefined && !schemeFor(prefs.diagramTopColor, prefs.diagramFrontColor)
 
-  return (
-    <div className={pageFrame}>
-      <PageHeader title="Settings" description="Your cube, how solves are timed and shown, and the data kept on this device." />
-
+  const parts: Array<{ id: string; label: string; body: ReactNode }> = [
+    { id: 'cube', label: 'Cube', body: (
       <Section id="cube" title="Cube">
         <div className={group}>
           <dl className={css({ m: '0' })}>
@@ -98,11 +102,8 @@ export function SettingsHub() {
           {notice && <p role="status" className={css({ fontSize: 'sm', color: 'good' })}>{notice}</p>}
         </div>
       </Section>
-
-      <InstallSection />
-
-      <HistoryImport />
-
+    ) },
+    { id: 'solving', label: 'Solving', body: (
       <Section id="solving" title="Solving">
         <div className={group}>
           <InspectionSwitches />
@@ -129,7 +130,8 @@ export function SettingsHub() {
           </div>
         </div>
       </Section>
-
+    ) },
+    { id: 'look', label: 'Colours and speed', body: (
       <Section id="look" title="Cube look">
         <div className={group}>
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
@@ -155,9 +157,17 @@ export function SettingsHub() {
           </div>
         </div>
       </Section>
-
+    ) },
+    { id: 'install', label: 'Install', body: (
+      <InstallSection />
+    ) },
+    { id: 'history', label: 'Solves from acubemy', body: (
+      <HistoryImport />
+    ) },
+    { id: 'sync', label: 'Same solves on every device', body: (
       <SyncPanel />
-
+    ) },
+    { id: 'data', label: 'Data', body: (
       <Section id="data" title="Data">
         <div className={group}>
           <PwaStatus />
@@ -190,7 +200,8 @@ export function SettingsHub() {
           <p className={note}>The full export is a JSON backup of every solve, stage, study and setting. A csTimer file holds the times of one kind of solves.</p>
         </div>
       </Section>
-
+    ) },
+    { id: 'diagnostics', label: 'Diagnostics', body: (
       <Section id="diagnostics" title="Diagnostics" description="Developer tools for checking the cube connection without guessing.">
         <details
           open={diagnostics}
@@ -207,6 +218,16 @@ export function SettingsHub() {
           {diagnostics && <div className={css({ p: { base: '4', md: '5' }, borderTopWidth: '1px', borderColor: 'floating' })}><DiagnosticsPanel /></div>}
         </details>
       </Section>
+    ) }
+  ]
+  const open = parts.find((part) => part.id === shown)
+  return (
+    <div className={pageFrame}>
+      <PageHeader title="Settings" />
+      <ul className={cx(card, css({ listStyle: 'none', m: '0', p: '0', maxW: '36rem' }))}>
+        {parts.map((part) => <li key={part.id} className={css({ borderTopWidth: '1px', borderColor: 'floating', _first: { borderTopWidth: '0' } })}><a href={routeHref({ section: 'settings', detail: part.id })} className={row}>{part.label}<span aria-hidden className={css({ color: 'inkVariant' })}><Icon d="M9 6l6 6-6 6" size={18} strokeWidth={2.4} /></span></a></li>)}
+      </ul>
+      {open && <Sheet label={open.label} onClose={() => navigate({ section: 'settings' })}><div className={css({ '& section > div:first-child h2': { srOnly: true } })}>{open.body}</div></Sheet>}
     </div>
   )
 }

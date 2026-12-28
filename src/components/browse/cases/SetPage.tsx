@@ -5,7 +5,7 @@ import type { CaseSet } from '../../train/cases/catalogue'
 import { CasePicture } from '../../ui/CaseTag'
 import { CasePreview } from '../../ui/CasePreview'
 import { PageHeader, Section, pageFrameRaw, secondaryButton } from '../../ui/Page'
-import { bandLink, linkCardRaw, noPrint, quiet } from '../look'
+import { linkCardRaw, noPrint, quiet } from '../look'
 import { CaseTiles, WhenSeen, tileGrid } from './CaseTiles'
 import { GROUP_STYLE, SET_INFO, groupsIn, opensByGroup, placeItem, placeTitle, type CaseGroup } from './library'
 import { useStored } from './useStored'
@@ -46,13 +46,10 @@ export function SetPage({ set, group: wanted }: { set: CaseSet; group?: string }
   const byGroup = opensByGroup(set)
   const index = groups.findIndex((entry) => entry.id === wanted)
   const group = groups[index]
-  const count = groups.reduce((sum, entry) => sum + entry.records.length, 0)
-  const back = group
-    ? <a href={placeHref(set)} className={bandLink}>All of {info.title}</a>
-    : <a href={routeHref({ section: 'browse', detail: 'cases' })} className={bandLink}>All sets</a>
+  const back = group ? { href: placeHref(set), label: `All of ${info.title}` } : { href: routeHref({ section: 'browse', detail: 'cases' }), label: 'All sets' }
   return (
     <div className={css(pageFrameRaw, { rowGap: { base: '6', md: '8' } })}>
-      <PageHeader title={group ? placeTitle(set, group.subset) : info.title} description={`${info.line} ${group ? `${group.records.length} of ${count}` : count} cases.`} back={back} />
+      <PageHeader title={group ? placeTitle(set, group.subset) : info.title} back={back} />
       {wanted && !group && <p className={quiet}>That group is not part of {info.title}. Here is the whole set.</p>}
       {group ? (
         <>
