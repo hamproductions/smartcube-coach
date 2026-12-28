@@ -46,6 +46,9 @@ export function f2lCatalogueRecords(cases: Array<{ id: string; name: string; slo
   }))
 }
 
+/** Built-in algorithms that were replaced by the same turns in a better hold. A stored case that still has the old one follows, with what was learned on it. */
+const REPLACED: Record<string, string> = { 'pll-aa': "R' F R' B2 R F' R' B2 R2", 'pll-ab': "R B' R F2 R' B R F2 R2" }
+
 const builtInById = new Map(defaultAlgorithms.map((record) => [record.id, record]))
 
 export function planDefaultAlgorithmSync(stored: AlgorithmRecord[], timestamp = Date.now()) {
@@ -54,6 +57,7 @@ export function planDefaultAlgorithmSync(stored: AlgorithmRecord[], timestamp = 
     ...defaultAlgorithms.filter((record) => !storedIds.has(record.id)).map((record) => ({ ...record, dueAt: timestamp })),
     ...stored.flatMap((record) => {
       const current = builtInById.get(record.id)
+      if (current && record.algorithm === REPLACED[record.id]) return [{ ...record, algorithm: current.algorithm, setup: current.setup }]
       return current && record.algorithm === current.algorithm && record.setup !== current.setup ? [{ ...record, setup: current.setup }] : []
     })
   ]

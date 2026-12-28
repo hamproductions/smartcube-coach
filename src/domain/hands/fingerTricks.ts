@@ -1,7 +1,8 @@
 import { readHands, type FingerName } from './handModel'
+import { DOUBLE_SLICE, WRITTEN, WRITTEN_TURNS, type WrittenTricks } from './written'
 
 export type Hand = 'left' | 'right'
-export type Part = 'wrist' | 'thumb' | 'index' | 'middle' | 'ring'
+export type Part = 'wrist' | 'thumb' | 'index' | 'middle' | 'ring' | 'little'
 export type Motion = {
   move: string
   /** Nothing for a turn of the whole cube. */
@@ -11,6 +12,12 @@ export type Motion = {
   text: string
   /** A new grip to take before this turn, or the grip to start in. */
   grip?: string
+  /** Where each thumb is before the turn, in quarter turns of the wrist: -1 underneath, 0 on the front, 1 on top, 2 and -2 behind. */
+  thumbs: Record<Hand, number>
+  /** Turned in one motion with the one before it. */
+  isTogether?: boolean
+  /** Read from a source, not worked out. */
+  isWritten?: boolean
 }
 
 const THUMB = ['underneath', 'on the front', 'on top']
@@ -25,6 +32,15 @@ function partsOf(move: string, names: FingerName[]): Part[] {
   if (/^[Ff]/.test(move) && found.includes('thumb')) return ['thumb']
   if (found.length === 2 && !move.includes('2')) return ['index']
   return found
+}
+
+const FINGER: Record<string, Part> = { i: 'index', m: 'middle', r: 'ring', p: 'little' }
+
+/** `lrm` is the left hand, ring and then middle. */
+function readHand(word: string): Pick<Motion, 'hand' | 'parts' | 'text'> {
+  const hand = word[0] === 'l' ? 'left' : 'right'
+  const parts = [...word.slice(1)].map((letter) => FINGER[letter])
+  return { hand, parts, text: `${sentence(hand)} ${parts.join(', then ')}` }
 }
 
 /**
@@ -48,12 +64,14 @@ export function fingerTricks(algorithm: string): Motion[] {
       return changed ? [gripText(hand, grip[side])] : []
     })
     const note = taken?.length && !/^[xyz]/.test(moves[at - 1] ?? '') ? sentence(`${at ? 'regrip, ' : 'start with the '}${taken.join(', ')}.`) : undefined
+    const thumbs = { ...wrist }
     wrist.left += wrists[0]
     wrist.right += wrists[1]
-    if (/^[xyz]/.test(move)) return { move, parts: [], text: 'Turn the cube', grip: note }
+    if (/^[xyz]/.test(move)) return { move, parts: [], text: 'Turn the cube', grip: note, thumbs }
+    if (move === 'M2') return { move, ...readHand(DOUBLE_SLICE.hands), grip: note, thumbs, isWritten: true }
     if (!fingers.length) {
       const hand = /^[Ll]/.test(move) ? 'left' : 'right'
-      return { move, hand, parts: ['wrist'], text: `${sentence(hand)} wrist`, grip: note }
+      return { move, hand, parts: ['wrist'], text: `${sentence(hand)} wrist`, grip: note, thumbs }
     }
     const names = fingers.map(({ name }) => name)
     let hand: Hand = names[0].startsWith('l') ? 'left' : 'right'
@@ -66,6 +84,42 @@ export function fingerTricks(algorithm: string): Motion[] {
       index[hand] = 'uflick'
     } else if (left) index[hand] = left
     const text = `${sentence(hand)} ${parts.join(', then ')}${push ? ', push' : ''}`
-    return { move, hand, parts, text, grip: note }
+    return { move, hand, parts, text, grip: note, thumbs }
   })
+}
+
+const quarters = (move: string) => (move.includes('2') ? 2 : move.endsWith("'") ? -1 : 1)
+
+export function readWritten({ algorithm, thumb, hands }: WrittenTricks): Motion[] {
+  const words = hands.split(' ')
+  let right: number = thumb
+  return algorithm.split(' ').map((move, at): Motion => {
+    const [, regrip, word, together] = /^(?:\|(-?\d))?([a-z]+[+-]?)(&)?$/.exec(words[at])!
+    if (regrip) right = Number(regrip)
+    const grip = regrip || !at ? sentence(`${at ? 'new grip, ' : 'start with the '}${gripText('right', right)}.`) : undefined
+    const thumbs = { left: 0, right }
+    const common = { move, thumbs, isWritten: true, ...(grip ? { grip } : {}), ...(together ? { isTogether: true } : {}) }
+    if (word[0] !== 'w') return { ...common, ...readHand(word) }
+    right += word === 'w-' ? -2 : quarters(move)
+    return { ...common, hand: 'right', parts: ['wrist'], text: 'Right wrist' }
+  })
+}
+
+const plain = (algorithm: string) => algorithm.replace(/[()]/g, ' ').replace(/2'/g, '2').trim().split(/\s+/).join(' ')
+/** Top turns before and after are the solver's own business, and so is the order of two layers that do not touch. */
+const compared = (algorithm: string) => plain(algorithm).replace(/^(U2?'? )+|( U2?'?)+$/g, '').replace(/\b(U2?'?) (D2?'?)(?= |$)/g, '$2 $1')
+
+/** `by` is whose hands they are. Without it `sources` name single turns: which turn, and who wrote it down. */
+export type HandReport = { motions: Motion[]; by?: string; sources: Array<{ turn?: string; name: string; url: string }> }
+
+/** What the hands do: as written down where a source has it, otherwise worked out by the model, with the single turns that are written down put in. */
+export function handsFor(algorithm: string): HandReport {
+  const written = WRITTEN.find((entry) => compared(entry.algorithm) === compared(algorithm))
+  if (written) return { motions: readWritten(written), by: written.by, sources: [written.source] }
+  const known = WRITTEN_TURNS.filter(({ algorithms }) => algorithms.some((entry) => compared(entry) === compared(algorithm)))
+  const motions = fingerTricks(algorithm).map((motion) => {
+    const turn = known.find((entry) => entry.turn === motion.move)
+    return turn ? { ...motion, ...readHand(turn.hands), isWritten: true } : motion
+  })
+  return { motions, sources: [...known.map(({ turn, source }) => ({ turn, ...source })), ...(motions.some(({ move }) => move === 'M2') ? [{ turn: 'M2', ...DOUBLE_SLICE.source }] : [])] }
 }

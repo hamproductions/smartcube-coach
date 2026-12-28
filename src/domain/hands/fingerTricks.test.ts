@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { ollCases, pllCases } from '../algorithmCatalogue'
 import { f2lCatalogue } from '../f2lCatalogue'
-import { fingerTricks } from './fingerTricks'
+import { caseRecords } from '../../coaching/run/caseRecords'
+import { reachesGoal, tokens, withTopTurned } from '../../components/train/cases/caseState'
+import { puzzles } from 'cubing/puzzles'
+import { fingerTricks, handsFor, readWritten } from './fingerTricks'
+import { filmOf, filmedCases } from './onFilm'
+import { WRITTEN } from './written'
 
 const said = (algorithm: string) => fingerTricks(algorithm).map(({ move, text }) => `${move} ${text}`)
 
@@ -23,12 +28,42 @@ describe('finger tricks', () => {
   })
 
   it('tells slice turns apart, and never gives a single top turn to the middle finger', () => {
-    expect(said("M2 U M' U2 M")).toEqual(['M2 Left middle', 'U Right index', "M' Left middle", 'U2 Right index, then middle', 'M Left middle, push'])
+    expect(said("M2 U M' U2 M")).toEqual(['M2 Left ring, then middle', 'U Right index', "M' Left middle", 'U2 Right index, then middle', 'M Left middle, push'])
     for (const entry of [...ollCases, ...pllCases]) for (const { move, parts } of fingerTricks(entry.algorithm)) if (/^[Uu]'?$/.test(move)) expect(parts, entry.name).toEqual(['index'])
   })
 
   it('says when to take a new grip', () => {
     expect(fingerTricks("x R2 F R F' R U2 r' U r U2 x'")[0].grip).toMatch(/^Start with the left thumb underneath/)
     expect(fingerTricks("R U R' U'").every(({ grip }) => !grip)).toBe(true)
+  })
+
+  it('takes the written fingers where there are any, and the thumb always ends up where a wrist can be', () => {
+    for (const entry of WRITTEN) {
+      const motions = readWritten(entry)
+      expect(motions.map(({ move }) => move).join(' ')).toBe(entry.algorithm)
+      for (const { thumbs } of motions) expect(Math.abs(thumbs.right), entry.algorithm).toBeLessThanOrEqual(2)
+      for (const { move, parts, hand } of motions) if (/^[UD]/.test(move)) expect(parts[0] !== 'wrist' && hand !== undefined, `${entry.algorithm} ${move}`).toBe(true)
+    }
+    const gd = handsFor("R U R' (U' D) R2 U' R U' R' U R' U R2 D' U2")
+    expect(gd.by).toBe('Mats Valk')
+    expect(gd.motions.map(({ move, text }) => `${move} ${text}`)).toContain('U Right little')
+    expect(handsFor("R2 U' R U' R U R' U R2 (D' U) R U' R' D").by).toBe('J Perm')
+  })
+
+  it('puts single written turns into a worked-out algorithm, and says so', () => {
+    const { by, motions, sources } = handsFor("l' U R' D2 R U' R' D2 R2")
+    expect(by).toBeUndefined()
+    expect(motions.filter(({ move }) => move === 'D2').map(({ text }) => text)).toEqual(['Left ring, then little', 'Left ring, then little'])
+    expect(sources).toHaveLength(1)
+    expect(handsFor("R U R' U'")).toMatchObject({ sources: [] })
+  })
+
+  it('knows a film for every OLL and PLL, each with an algorithm that solves the case', async () => {
+    const puzzle = await puzzles['3x3x3'].kpuzzle()
+    expect(filmedCases).toHaveLength(ollCases.length + pllCases.length)
+    for (const [id, record] of caseRecords(filmedCases, [])) {
+      const moves = tokens(filmOf(id)!.algorithm)
+      expect((['', 'U', 'U2', "U'"] as const).some((top) => reachesGoal(puzzle, withTopTurned(record, top), moves)), id).toBe(true)
+    }
   })
 })

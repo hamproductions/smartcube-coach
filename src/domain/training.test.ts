@@ -49,6 +49,9 @@ describe('trainer learning states', () => {
     const current = defaultAlgorithms.find((record) => record.id === 'f2l-insert-right')!
     const stored = defaultAlgorithms.map((record) => (record === current ? { ...record, setup: "R U R'", mastery: 3 } : record))
     expect(planDefaultAlgorithmSync(stored).missing).toEqual([{ ...current, mastery: 3 }])
+    const aa = defaultAlgorithms.find((record) => record.id === 'pll-aa')!
+    const old = { ...aa, algorithm: "R' F R' B2 R F' R' B2 R2", setup: "R2 B2 R F R' B2 R F' R", mastery: 4 }
+    expect(planDefaultAlgorithmSync([...defaultAlgorithms.filter((record) => record.id !== 'pll-aa'), old]).missing).toEqual([{ ...aa, mastery: 4 }])
     expect(planDefaultAlgorithmSync([{ ...stored[0], id: current.id, algorithm: "R U R'", setup: "R U' R'" }, ...stored.filter((record) => record.id !== current.id)]).missing).toEqual([])
   })
 

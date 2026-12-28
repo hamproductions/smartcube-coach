@@ -5,6 +5,7 @@ import { useYours } from '../../../coaching/useYours'
 import { caseInWords } from '../../../domain/caseTitle'
 import type { AlgorithmRecord } from '../../../domain/models'
 import { caseSubset } from '../../../domain/training'
+import { handsFor } from '../../../domain/hands/fingerTricks'
 import { chunks } from '../../../domain/triggers'
 import { sameTurns as sameForTheHands } from '../../../sheets/algorithmTurns'
 import { sheetById } from '../../../sheets/sheets'
@@ -13,6 +14,7 @@ import { usePuzzle } from '../../train/cases/hooks'
 import { AlgText } from '../../ui/AlgText'
 import { CasePicture } from '../../ui/CaseTag'
 import { Filmstrip } from '../../ui/Filmstrip'
+import { InTheHands } from './InTheHands'
 import { PageHeader, Section, card, pageFrameRaw, primaryButton, secondaryButton, secondaryRaw } from '../../ui/Page'
 import { TurnPlayer } from '../guides/TurnPlayer'
 import { noPrint, plainList, quiet, textLink } from '../look'
@@ -84,6 +86,9 @@ function KnownCase({ record, stored }: { record: AlgorithmRecord; stored: Algori
   const choices: Choice[] = [...(own && !ownIsShown ? [{ alg: own, title: 'Yours, read from your solves' }] : []), listed, ...spare]
   const playing = chosen ?? choices[0].alg
 
+  const hands = useMemo(() => { try { return handsFor(playing) } catch { return undefined } }, [playing])
+  const [step, setStep] = useState(0)
+
   const set = homeSet(record)
   const info = set && SET_INFO[set]
   const groups = useMemo(() => (set ? groupsIn(set, stored) : []), [set, stored])
@@ -101,7 +106,7 @@ function KnownCase({ record, stored }: { record: AlgorithmRecord; stored: Algori
       <PageHeader title={heading} back={placeHref ? { href: placeHref, label: `All of ${place}` } : undefined}><CasePicture record={record} size={64} label={caseInWords(record)} /></PageHeader>
       <div className={css({ display: 'grid', gap: { base: '6', lg: '10' }, gridTemplateColumns: { base: 'minmax(0, 1fr)', lg: 'minmax(0, 340px) minmax(0, 1fr)' }, alignItems: 'start' })}>
         <section aria-label="On the cube" className={cx(card, css({ p: '4' }))}>
-          <TurnPlayer setup={record.setup} moves={playing} name={heading} ready />
+          <TurnPlayer setup={record.setup} moves={playing} name={heading} ready hands={hands?.motions} onStep={setStep} />
         </section>
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '5', minW: '0' })}>
           {reason && <p className={css({ fontSize: { base: 'md', md: 'lg' }, fontWeight: 'semibold', lineHeight: '1.4', maxW: '40ch' })}>In your solves, {reason}.</p>}
@@ -112,9 +117,9 @@ function KnownCase({ record, stored }: { record: AlgorithmRecord; stored: Algori
           </div>
         </div>
       </div>
-      <Section id="steps" title="Picture it" description={`The cube after each motion of the hands, and what each finger does. ${places ? 'The two lower layers are dark while they are solved, so you see what comes out and when it is back.' : 'Yellow marks the top pieces. Any other colour has left its place.'}`}>
+      {hands && <InTheHands id={record.id} algorithm={playing} report={hands} next={step} />}
+      <Section id="steps" title="Picture it" description={`The cube after each motion of the hands. ${places ? 'The two lower layers are dark while they are solved, so you see what comes out and when it is back.' : 'Yellow marks the top pieces. Any other colour has left its place.'}`}>
         <Filmstrip setup={record.setup} algorithm={playing} slot={record.set === 'F2L' ? record.orientations[0] : undefined} sides={places} />
-        <p className={quiet}>The finger tricks are one good way, not the only one. They come from <a href="https://trangium.github.io/MovecountCoefficient/" className={css({ color: 'ink', textDecoration: 'underline', textUnderlineOffset: '3px' })}>trangium's hand model</a>, which picks the lightest way through an algorithm.</p>
       </Section>
       {neighbours.length > 0 && (
         <Section id="near" title="Others in this group" action={group && placeHref && group.records.length > neighbours.length + 1 ? <a href={placeHref} className={textLink}>All {group.records.length}</a> : undefined}>

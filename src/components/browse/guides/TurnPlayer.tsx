@@ -1,10 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { css } from 'styled-system/css'
 import { chunks } from '../../../domain/triggers'
+import type { Motion } from '../../../domain/hands/fingerTricks'
 import { heldSetup } from '../../../domain/heldSetup'
 import { Cube3D } from '../../solve/Cube3D'
 import { tokens } from '../../train/cases/caseState'
 import { useHoldRotation } from '../../train/cases/hooks'
+import { HandPicture, inOneMotion } from '../../ui/HandPicture'
 import { primaryRaw, secondaryRaw } from '../../ui/Page'
 import { SlotDiagram } from '../../ui/SlotDiagram'
 import { useLiveCube } from './liveCubes'
@@ -45,7 +47,7 @@ const spent = css.raw({ opacity: '0.45', cursor: 'default' })
  * Turns played on a cube by its own buttons, once. `ready` shows the cube right away, otherwise a
  * drawing stands in for it until it is played.
  */
-export function TurnPlayer({ setup, moves, name, ready = false }: { setup: string; moves: string; name: string; ready?: boolean }) {
+export function TurnPlayer({ setup, moves, name, ready = false, hands, onStep }: { setup: string; moves: string; name: string; ready?: boolean; /** What the hands do at each turn. */ hands?: Motion[]; onStep?: (done: number) => void }) {
   const id = useId()
   const rotation = useHoldRotation()
   const scheme = useColourScheme()
@@ -65,6 +67,8 @@ export function TurnPlayer({ setup, moves, name, ready = false }: { setup: strin
     return () => window.clearTimeout(timer)
   }, [playing, done, turns.length])
 
+  useEffect(() => { onStep?.(done) }, [done, onStep])
+
   const ended = done >= turns.length
   const play = () => {
     cube.wake()
@@ -83,6 +87,7 @@ export function TurnPlayer({ setup, moves, name, ready = false }: { setup: strin
       <div role="img" aria-label={`${name}, after ${done} of ${turns.length} turns`} className={css({ alignSelf: 'center', w: 'full', maxW: '260px', aspectRatio: '1', display: 'grid', placeItems: 'center' })}>
         {live ? <Cube3D setupAlg={[start, ...turns.slice(0, done)].join(' ')} /> : <SlotDiagram setup={setup} style="full" slot="FR" size={236} scheme={scheme} label={name} />}
       </div>
+      {hands && <div className={css({ alignSelf: 'center', minH: '129px', display: 'grid', placeItems: 'center' })}>{hands[done] && <HandPicture motions={inOneMotion(hands).find((group) => group.includes(hands[done]))!} width={210} />}</div>}
       <TurnLine moves={turns} done={done} />
       <div className={css({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '2', _print: { display: 'none' } })}>
         <button type="button" onClick={play} aria-label={says(playing ? 'Pause' : ended ? 'Play again' : 'Play')} className={css(primaryRaw, small)}>{playing ? 'Pause' : ended ? 'Play again' : 'Play'}</button>

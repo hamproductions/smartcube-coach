@@ -75,8 +75,8 @@ const eollAlgorithms: Array<[string, string, string]> = [
 ]
 
 const pllAlgorithms: Array<[string, string]> = [
-  ['Aa', "R' F R' B2 R F' R' B2 R2"],
-  ['Ab', "R B' R F2 R' B R F2 R2"],
+  ['Aa', "x R' U R' D2 R U' R' D2 R2 x'"],
+  ['Ab', "x' R U' R D2 R' U R D2 R2 x"],
   ['E', "x' R U' R' D R U R' D' R U R' D R U' R' D' x"],
   ['F', "R' U' F' R U R' U' R' F R2 U' R' U' R U R' U R"],
   ['Ga', "R2 U R' U R' U' R U' R2 U' D R' U R D'"],

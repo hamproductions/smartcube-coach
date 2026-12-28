@@ -67,7 +67,8 @@ The look is light unless the solver picks dark (menu). It is kept in this browse
 | `OneThing`, `PageHeader`, `pageFrame`, buttons | `src/components/ui/Page.tsx` | One screen with a foot line; or a small name with a way back over a centred column |
 | `SheetFrame` | `src/components/sheets/SheetFrame.tsx` | Title, print and the way back on every sheet |
 | `AlgText` | `src/components/ui/AlgText.tsx` | An algorithm to read, with a gap between the runs a hand does in one motion |
-| `Filmstrip` | `src/components/ui/Filmstrip.tsx` | An algorithm to picture in the head: the cube after each motion of the hands, what left its place, and which finger does each turn (`Hands`) |
+| `Filmstrip` | `src/components/ui/Filmstrip.tsx` | An algorithm to picture in the head: the cube after each motion of the hands and what left its place |
+| `HandStrip`, `HandPicture` | `src/components/ui/HandPicture.tsx` | An algorithm in the hands, one picture for each motion: the turning layer in yellow with its direction, the finger or wrist that turns it in the page's colour, the thumb as a short bar on the cube. The next turn is framed |
 | `CubePicture` | `src/components/ui/SlotDiagram.tsx` | The cube from above one slot, with nothing behind it. A far sticker lies loose beside the top edge, and only when it says something about the case |
 | `MindMap`, `FlowChart` | `src/components/browse/maps/` | A set as families round its name with each case's relatives, and as questions with picture answers. Lines are measured from the page by `useLinks` |
 | `Stage`, `big`, `clock`, `say` | `src/components/train/Stage.tsx` | Every trainer happens in one stage: cube on the left, words on the right |
