@@ -5,7 +5,7 @@ Live since 2026-12-28, 11:19: `d92bb7e`, version 1.0.8 (Train with the cube as a
 ## First next action
 Nothing waits for a release. What the owner finds while practising comes first. The rule and the flow of Train are in `docs/redesign/trainer-flows.md`.
 
-Every gap of `docs/replace-acubemy.md` is closed except the newer acubemy solves, which need a file only the owner can get: free by writing to acubemy, or with their Premium plan. The iPad has 1.0.5 since 2026-12-28, installed over 1.0.2 with all 30 solves kept. Not tested yet: 1.0.5 on an iPhone, and a real cube with it.
+Every gap of `docs/replace-acubemy.md` is closed except the newer acubemy solves, which need a file only the owner can get: free by writing to acubemy, or with their Premium plan. Not tested yet: the app on an iPhone or an Android phone, and the gyroscope in Train with a real cube.
 
 Phone app: `phone/`, built by GitHub on every push to `main` and then started in an emulator there (`.github/workflows/check-android.yml`). Restore from a backup is open: agree with the sync work before starting it.
 
