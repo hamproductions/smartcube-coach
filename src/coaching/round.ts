@@ -48,7 +48,7 @@ export function solveCosts(solve: SolveRecord, stages: StageRecord[]): SolveCost
       cross: stops(cross),
       first: waits[0] ?? 0,
       pairs: between.reduce((sum, ms) => sum + ms, 0),
-      inside: pairs.reduce((sum, stage) => sum + stops(stage), 0) - (reading.alignedMs ?? 0),
+      inside: pairs.reduce((sum, stage) => sum + stops(stage), 0) - reading.lookedMs,
       look: looks.reduce((sum, look) => sum + look.ms, 0),
       case: broken.reduce((sum, entry) => sum + entry.ms, 0),
       long: pairs.reduce((sum, stage) => sum + countTurns(solve.moves.slice(stage.startEvent, stage.endEvent + 1)), 0) * TURN_MS

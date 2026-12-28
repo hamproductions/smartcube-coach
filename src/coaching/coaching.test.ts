@@ -1,3 +1,4 @@
+import { solveCosts } from './round'
 import { describe, expect, it } from 'vitest'
 import { Alg } from 'cubing/alg'
 import { puzzles } from 'cubing/puzzles'
@@ -89,6 +90,17 @@ describe('reading a solve', () => {
     const solve = { id: 's', moves: ['R', 'F', 'D', 'D', 'R', 'U', 'R'], moveOffsetsMs: [0, 200, 400, 500, 1700, 1900, 2100] }
     expect(readSolve(solve, stages)?.pairStops).toEqual([1])
     expect(readSolve({ ...solve, moves: ['R', 'F', 'D', 'R', 'R', 'U', 'R'] }, stages)?.pairStops).toEqual([])
+  })
+
+  it('counts turning the top as looking, and a stop after a side as stopping inside the pair', () => {
+    const at = (stage: string, startEvent: number, endEvent: number) => ({ name: stage, startEvent, endEvent, moveCount: endEvent - startEvent + 1 }) as never
+    const stages = [at('Cross', 0, 1), at('F2L 1', 2, 8), at('F2L 2', 9, 15)]
+    const moves = ['R', 'F', 'U', 'D', 'R', 'D', "R'", 'D', 'R', 'D', 'L', "D'", "L'", 'D', 'D', 'L']
+    const gaps = [0, 200, 300, 700, 600, 200, 200, 200, 200, 200, 800, 200, 900, 200, 200, 200]
+    const moveOffsetsMs = gaps.map((_, index) => gaps.slice(0, index + 1).reduce((sum, gap) => sum + gap, 0))
+    const solve = { id: 's', moves, moveOffsetsMs }
+    expect(readSolve(solve, stages)).toMatchObject({ pairWaits: [1600, 1000], pairStops: [1, 2], lookedMs: 2100 })
+    expect(solveCosts({ ...solve, penalty: 'none' } as never, stages)?.costs).toMatchObject({ first: 1600, pairs: 1000, inside: 900 })
   })
 
   it('tells a broken last layer case apart from a slow look', () => {
