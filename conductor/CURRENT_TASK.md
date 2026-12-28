@@ -3,7 +3,7 @@
 Live since 2026-12-28, 11:19: `d92bb7e`, version 1.0.8 (Train with the cube as a remote control: gyroscope, Learn, Drill, Name it, Time attack, saved results). Website, Android, iPhone and the owner's iPad have the same version. Way back: `d1e4d98`. The version is the run number of `apps.yml`; builds made by hand for the iPad count too, so check the number before a release.
 
 ## First next action
-Branch `coach-next-2` holds the quiet Solve and Train pages: one bar, the time that stays, inspection, filters, four turns of D, the cube that rests by itself. What went where: `docs/research/quiet-pages-2026-12-28.md`. It goes on the owner's iPad as build 9; public only after the owner's word, with a higher number (the next push is run 9, so dispatch and cancel runs until the number is above the one on the iPad).
+Branch `coach-next-2` holds the quiet Solve and Train pages: one bar, the time that stays, inspection, filters, four turns of D, the cube that rests by itself. What went where: `docs/research/quiet-pages-2026-12-28.md`. It is on the owner's iPad as 1.0.9, build 9, since 28 December, 12:43, installed while the iPad was locked and so not opened there yet; public only after the owner's word, with a higher number (the next push is run 9, so dispatch and cancel runs until the number is above the one on the iPad).
 
 After a day of use read the connection log from the iPad (`smartcube-coach:connection-log`, or Settings, diagnostics): `dropped` entries are faults, and `rested` entries followed at once by `connected` ones mean that the cube does not go to sleep.
 
