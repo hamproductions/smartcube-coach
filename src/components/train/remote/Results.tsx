@@ -110,12 +110,14 @@ function Cases({ results, onPractise }: { results: RemoteResult[]; onPractise: (
   )
 }
 
+const hasDialogs = () => typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function'
+
 /** The same results over the whole page, where there is no room beside the cube. */
 export function ResultsSheet({ onClose, ...props }: Props & { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => { dialog.current?.showModal?.() }, [])
+  useEffect(() => { if (hasDialogs()) dialog.current?.showModal() }, [])
   return (
-    <dialog ref={dialog} open={typeof HTMLDialogElement.prototype.showModal !== 'function' || undefined} aria-label="Results" onClose={onClose} className={css({ position: 'fixed', inset: '0', w: 'full', h: 'full', maxW: 'none', maxH: 'none', m: '0', p: '0', bg: 'body', color: 'onBody', border: 'none' })}>
+    <dialog ref={dialog} open={!hasDialogs() || undefined} aria-label="Results" onClose={onClose} className={css({ position: 'fixed', inset: '0', w: 'full', h: 'full', maxW: 'none', maxH: 'none', m: '0', p: '0', bg: 'body', color: 'onBody', border: 'none' })}>
       <div className={css({ h: 'full', display: 'flex', flexDirection: 'column', maxW: '640px', mx: 'auto', px: '4', pt: 'calc(env(safe-area-inset-top, 0px) + 12px)' })}>
         <header className={css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: '0', pb: '3' })}>
           <h2 className={css({ fontSize: 'xl', fontWeight: 'heavy' })}>{props.set}</h2>

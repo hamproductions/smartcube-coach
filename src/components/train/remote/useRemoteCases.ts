@@ -43,10 +43,16 @@ type Machine = {
   before?: AlgorithmRecord
   shownAt: number
   startedAt?: number
+  /** Timed by hand from the moment it was shown: nobody knows how long the look was. */
+  isLookUnknown?: boolean
   lastTurnAt: number
   results: RemoteResult[]
   run?: RunInHand
+  /** The cases the run is made of. */
+  runOf?: string
 }
+
+const idsOf = (pool: AlgorithmRecord[]) => pool.map((record) => record.id).join(' ')
 
 /** One case after another on the screen's cube, moved by the turns of the real one. */
 export function useRemoteCases(options: Options) {
@@ -64,6 +70,7 @@ export function useRemoteCases(options: Options) {
     m.hands?.show(record && (m.updated.get(record.id) ?? pool.find((entry) => entry.id === record.id) ?? record))
     m.shownAt = performance.now()
     m.startedAt = undefined
+    m.isLookUnknown = false
     onShown()
   }, [])
 
@@ -71,6 +78,7 @@ export function useRemoteCases(options: Options) {
     const m = machine.current
     const { pool, attempts } = latest.current
     m.queue = buildPass(pool, attempts, 'random')
+    m.runOf = idsOf(pool)
     m.run = { id: createId(), cases: pool.length, results: [] }
     m.before = undefined
     show(m.queue.shift())
@@ -102,16 +110,17 @@ export function useRemoteCases(options: Options) {
     const isShown = latest.current.algorithmShown(record.id)
     const startedAt = m.startedAt ?? at
     const attempt = caseAttempt(record, isShown ? 'learn' : 'drill', {
-      input: remote.turns ? 'smart-cube' : 'keyboard', startedAt: m.shownAt, recognizedAt: startedAt, endedAt: at, success, moves: [...remote.shown], hintLevel: isShown ? 3 : 0
+      input: remote.turns ? 'smart-cube' : 'keyboard', startedAt: m.shownAt, recognizedAt: m.isLookUnknown ? undefined : startedAt, endedAt: at, success, moves: [...remote.shown], hintLevel: isShown ? 3 : 0
     })
     const turnMs = at - startedAt
     const best = bestTurn([...history, ...m.results], record.id)
-    const result: RemoteResult = { id: attempt.id, record, success, lookMs: startedAt - m.shownAt, turnMs, at: Date.now(), isBest: success && best !== undefined && turnMs < best }
+    const result: RemoteResult = { id: attempt.id, record, success, lookMs: m.isLookUnknown ? undefined : startedAt - m.shownAt, turnMs, at: Date.now(), isBest: success && best !== undefined && turnMs < best }
     m.results = [...m.results, result]
     if (m.run) m.run = { ...m.run, results: [...m.run.results, result] }
     const updated = updateMastery(record, success, turnMs)
     m.updated.set(record.id, updated)
-    onRecord(m.run ? asPartOfRun(attempt, m.run.id, m.run.cases) : attempt, updated).catch(() => setError('This attempt could not be saved. Local storage is unavailable.'))
+    const finish = m.run && !m.queue.length ? { totalMs: at - (m.run.startedAt ?? at), solved: m.run.results.filter((entry) => entry.success).length } : undefined
+    onRecord(m.run ? asPartOfRun(attempt, m.run.id, m.run.cases, finish) : attempt, updated).catch(() => setError('This attempt could not be saved. Local storage is unavailable.'))
     if (!success && failedFirst && !m.run) m.queue = requeueFailed([record, ...m.queue], 0, record).slice(1)
   }, [])
 
@@ -170,20 +179,25 @@ export function useRemoteCases(options: Options) {
   }), [turn, refresh])
 
   const { puzzle, pool, order, isRun, active } = options
-  const choice = `${order} ${pool.map((record) => record.id).join(' ')}`
+  /** While something else was open, cases may have been practised there. */
+  useEffect(() => {
+    if (active) machine.current.updated.clear()
+  }, [active])
+
+  const cases = idsOf(pool)
   useEffect(() => {
     const m = machine.current
-    m.queue = []
     if (!puzzle) return
-    if (isRun) {
-      if (active && pool.length) beginRun()
+    if (isRun && pool.length) {
+      if (active && (!m.run || m.runOf !== cases)) beginRun()
       return refresh()
     }
+    m.queue = []
     m.run = undefined
     const current = m.hands?.remote?.record.id
     if (!latest.current.pool.some((record) => record.id === current)) takeNext()
     refresh()
-  }, [puzzle, choice, isRun, active, beginRun, takeNext, refresh])
+  }, [puzzle, cases, order, isRun, active, beginRun, takeNext, refresh])
 
   /** What was turned or timed before a list was opened over the case is forgotten. */
   useEffect(() => {
@@ -201,6 +215,7 @@ export function useRemoteCases(options: Options) {
     else if (!m.hands?.remote) return
     else if (m.run ? m.run.startedAt === undefined : m.startedAt === undefined) start(at)
     else {
+      m.isLookUnknown = m.startedAt === undefined
       m.startedAt ??= m.shownAt
       solved(at)
     }
@@ -212,6 +227,12 @@ export function useRemoteCases(options: Options) {
     refresh()
   }, [leave, refresh])
 
+  const forget = useCallback((id: string) => {
+    const m = machine.current
+    m.results = m.results.filter((result) => result.id !== id)
+    refresh()
+  }, [refresh])
+
   const m = machine.current
-  return { remote: m.hands?.remote, startedAt: m.startedAt, results: m.results, run: m.run, error, press, go }
+  return { remote: m.hands?.remote, startedAt: m.startedAt, results: m.results, run: m.run, error, press, go, forget }
 }

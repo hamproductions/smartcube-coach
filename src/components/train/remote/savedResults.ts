@@ -14,9 +14,26 @@ function groupBy<T>(items: T[], key: (item: T) => string) {
   return groups
 }
 
-export const asPartOfRun = (attempt: TrainerAttempt, runId: string, cases: number): TrainerAttempt => ({
-  ...attempt, family: 'time-attack', setup: { ...attempt.setup, seed: runId, generatorId: RUN, constraintHash: String(cases) }
+/** The last case of a run also carries what the clock showed and how many were solved, so the run outlives any of its cases. */
+export const asPartOfRun = (attempt: TrainerAttempt, runId: string, cases: number, finish?: { totalMs: number; solved: number }): TrainerAttempt => ({
+  ...attempt, family: 'time-attack', setup: { ...attempt.setup, seed: runId, generatorId: RUN, constraintHash: [cases, ...(finish ? [Math.round(finish.totalMs), finish.solved] : [])].join(':') }
 })
+
+const finishOf = (attempt: TrainerAttempt) => {
+  const [, totalMs, solved] = attempt.setup.constraintHash.split(':').map(Number)
+  return totalMs === undefined ? undefined : { totalMs, solved }
+}
+
+/** When the case that carries a run is deleted, another one of the run has to carry it. */
+export function heirOf(attempts: TrainerAttempt[], id: string): TrainerAttempt | undefined {
+  const leaving = attempts.find((attempt) => attempt.id === id)
+  if (leaving?.setup.generatorId !== RUN) return undefined
+  const group = attempts.filter((attempt) => attempt.setup.generatorId === RUN && attempt.setup.seed === leaving.setup.seed)
+  const run = finishedRun(leaving.setup.seed, group)
+  const heir = group.find((attempt) => attempt.id !== id)
+  if (!run || !heir || group.some((attempt) => attempt.id !== id && finishOf(attempt))) return undefined
+  return asPartOfRun(heir, run.id, run.cases, run)
+}
 
 const turnedCases = (attempts: TrainerAttempt[]) => attempts.filter((attempt) => attempt.family === 'algorithm' || attempt.setup.generatorId === RUN)
 
@@ -32,7 +49,8 @@ export function savedResults(attempts: TrainerAttempt[], records: AlgorithmRecor
 /** What was just done is shown before it is stored. */
 export function withFresh(saved: RemoteResult[], fresh: RemoteResult[], removed: Set<string>) {
   const known = new Set(saved.map((result) => result.id))
-  return [...saved, ...fresh.filter((result) => !known.has(result.id))].filter((result) => !removed.has(result.id))
+  const now = new Map(fresh.map((result) => [result.id, result]))
+  return [...saved.map((result) => now.get(result.id) ?? result), ...fresh.filter((result) => !known.has(result.id))].filter((result) => !removed.has(result.id))
 }
 
 export const bestTurn = (results: RemoteResult[], caseId: string) => results.reduce<number | undefined>((best, result) => result.success && result.record.id === caseId && (best === undefined || result.turnMs < best) ? result.turnMs : best, undefined)
@@ -68,10 +86,16 @@ export function byCase(results: RemoteResult[]): CaseSummary[] {
 /** Finished runs, newest first. A run that was left has fewer attempts than cases. */
 export function savedRuns(attempts: TrainerAttempt[], caseIds: Set<string>): CaseRun[] {
   const groups = groupBy(attempts.filter((attempt) => attempt.setup.generatorId === RUN && caseIds.has(attempt.caseId)), (attempt) => attempt.setup.seed)
-  return [...groups].flatMap(([id, group]) => {
-    const cases = Number(group[0].setup.constraintHash)
-    if (group.length < cases) return []
-    const begun = Math.min(...group.map((attempt) => attempt.startedAt + (attempt.recognitionMs ?? 0)))
-    return [{ id, at: Math.max(...group.map((attempt) => attempt.recordedAt ?? 0)), cases, solved: group.filter((attempt) => attempt.outcome === 'success').length, totalMs: Math.max(...group.map((attempt) => attempt.endedAt)) - begun }]
-  }).sort((a, b) => b.at - a.at)
+  return [...groups].flatMap(([id, group]) => finishedRun(id, group) ?? []).filter((run) => run.solved > 0).sort((a, b) => b.at - a.at)
+}
+
+function finishedRun(id: string, group: TrainerAttempt[]): CaseRun | undefined {
+  const cases = Number.parseInt(group[0].setup.constraintHash, 10)
+  const at = Math.max(...group.map((attempt) => attempt.recordedAt ?? 0))
+  const finish = group.map(finishOf).find(Boolean)
+  if (finish) return { id, at, cases, ...finish }
+  // Runs of version 1.0.7 carry no total of their own.
+  if (group.length < cases) return undefined
+  const begun = Math.min(...group.map((attempt) => attempt.startedAt + (attempt.recognitionMs ?? 0)))
+  return { id, at, cases, solved: group.filter((attempt) => attempt.outcome === 'success').length, totalMs: Math.max(...group.map((attempt) => attempt.endedAt)) - begun }
 }

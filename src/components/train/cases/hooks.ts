@@ -8,6 +8,7 @@ import { f2lCatalogueRecords, orderByCatalogue, planDefaultAlgorithmSync } from 
 import { viewRotationForHold } from '../../../domain/cubeHold'
 import { repositories } from '../../../storage/database'
 import { defaultPreferences, readPreferences } from '../../../storage/preferences'
+import { heirOf } from '../remote/savedResults'
 import { cubedexIdPrefix, cubedexRecords, isCubedexExtraSet, type CaseSet } from './catalogue'
 
 async function seedMissing(prefix: string, build: () => AlgorithmRecord[] | Promise<AlgorithmRecord[]>) {
@@ -85,8 +86,10 @@ export function useCaseLibrary(set: CaseSet | undefined) {
   }, [])
 
   const removeAttempt = useCallback(async (id: string) => {
+    const heir = heirOf(await repositories.attempts.all(), id)
+    if (heir) await repositories.attempts.put(heir)
     await repositories.attempts.remove(id)
-    setAttempts((current) => current.filter((attempt) => attempt.id !== id))
+    setAttempts((current) => current.filter((attempt) => attempt.id !== id).map((attempt) => attempt.id === heir?.id ? heir : attempt))
   }, [])
 
   return { algorithms, attempts, loaded, building, error, saveAlgorithms, saveAttempt, removeAttempt }

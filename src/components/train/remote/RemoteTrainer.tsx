@@ -84,6 +84,7 @@ export function RemoteTrainer({ wanted }: { wanted?: CaseSet } = {}) {
   const peek = () => setPeeked((current) => current === remote?.record.id ? undefined : remote?.record.id)
   const remove = (id: string) => {
     setRemoved((current) => new Set(current).add(id))
+    run.forget(id)
     void library.removeAttempt(id)
   }
 

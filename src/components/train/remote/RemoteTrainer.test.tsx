@@ -177,4 +177,97 @@ describe('Train', () => {
     await act(async () => cube.turn('U'))
     expect(await screen.findByText(/^2 cases against one clock/)).toBeInTheDocument()
   }, 60_000)
+
+  const withHand = async (way: string, ...picked: string[]) => {
+    await repositories.settings.put({ key: CHOICE_KEY, value: { ...FIRST_CHOICE, way, picked: { PLL: picked } } })
+    const user = userEvent.setup()
+    renderWithCube(<RemoteTrainer />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Start the clock' })).toBeEnabled(), { timeout: 20_000 })
+    return { user, press: async (name: string) => user.click(screen.getByRole('button', { name })), shelf: () => screen.getByRole('complementary', { name: 'Results' }), clock: () => screen.getByRole('button', { name: 'Start the clock' }).textContent }
+  }
+  const wait = (ms: number) => act(async () => { await new Promise((resolve) => { setTimeout(resolve, ms) }) })
+  const runsOn = (shelf: HTMLElement) => within(within(shelf).getByRole('region', { name: 'Time attacks' })).getAllByRole('listitem').map((item) => item.textContent)
+
+  it('counts what was learned in Name it when it goes on in Drill', async () => {
+    const { user, press } = await withHand('drill', 'pll-t')
+    await press('Start the clock')
+    await press('Stop the clock')
+    await waitFor(async () => expect((await repositories.algorithms.get('pll-t'))?.mastery).toBeCloseTo(0.18))
+    await press('Name it')
+    await screen.findByRole('group', { name: 'Front stickers' }, { timeout: 15_000 })
+    await user.click(screen.getByRole('button', { name: /T perm/ }))
+    await waitFor(async () => expect((await repositories.algorithms.get('pll-t'))?.mastery).toBeGreaterThan(0.25))
+    const before = (await repositories.algorithms.get('pll-t'))!.mastery
+    await press('Drill')
+    await press('Start the clock')
+    await press('Stop the clock')
+    await waitFor(async () => expect((await repositories.algorithms.get('pll-t'))?.mastery).toBeCloseTo(before + 0.18))
+  }, 60_000)
+
+  it('saves the time attack the clock showed, through "again" on the first case, and outlives its cases', async () => {
+    const { press, shelf, clock } = await withHand('run', 'pll-t', 'pll-y')
+    await press('Start the clock')
+    await wait(500)
+    await press('Again')
+    await press('Stop the clock')
+    await press('Stop the clock')
+    const shown = clock()!
+    expect(Number(shown)).toBeGreaterThan(0.5)
+    await waitFor(() => expect(runsOn(shelf())[0]).toMatch(new RegExp(`^${shown.replace('.', '\\.')}2 of 2`)))
+    expect((await attempts()).map((attempt) => attempt.recognitionMs)).toEqual([undefined, undefined])
+    for (let left = 1; left >= 1; left -= 1) {
+      await userEvent.setup().click(within(shelf()).getAllByRole('button', { name: /, delete$/ })[0])
+      await userEvent.setup().click(within(shelf()).getByRole('button', { name: 'Delete this result' }))
+      await waitFor(async () => expect(await attempts()).toHaveLength(left))
+      expect(runsOn(shelf())[0]).toMatch(/2 of 2/)
+    }
+  }, 60_000)
+
+  it('goes on with a time attack after the results were looked at, and has no case when none is left', async () => {
+    const { user, press } = await withHand('run', 'pll-t', 'pll-y', 'pll-ja')
+    await press('Start the clock')
+    await press('Stop the clock')
+    expect(screen.getByText('Case 2 of 3')).toBeInTheDocument()
+    await press('Results')
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.getByText('Case 2 of 3')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: /^PLL 3 picked/ }))
+    await user.click(await screen.findByRole('button', { name: 'Filter' }))
+    await user.click(screen.getByRole('button', { name: 'Learned' }))
+    await user.keyboard('{Escape}')
+    expect(await screen.findByText('No learned cases in PLL.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Start the clock' })).toBeDisabled()
+    await press('Next')
+    expect(await attempts()).toHaveLength(1)
+  }, 60_000)
+
+  it('says "Your best" until the next result, and does not measure it against a deleted one', async () => {
+    await repositories.attempts.put({ ...seededAttempt('pll-t', 90_000, 0), executionMs: 90_000, recordedAt: 1 })
+    const { user, press, shelf } = await withHand('drill', 'pll-t')
+    await press('Start the clock')
+    await press('Stop the clock')
+    await waitFor(async () => expect(await attempts()).toHaveLength(2))
+    await wait(100)
+    expect(screen.getByText('Your best')).toBeInTheDocument()
+    await user.click(within(shelf()).getAllByRole('button', { name: /, delete$/ })[0])
+    await user.click(within(shelf()).getByRole('button', { name: 'Delete this result' }))
+    await waitFor(async () => expect(await attempts()).toHaveLength(1))
+    await press('Start the clock')
+    await wait(300)
+    await press('Stop the clock')
+    expect(await screen.findByText('Your best')).toBeInTheDocument()
+  }, 60_000)
+
+  it('opens the results in a browser that knows no dialogs', async () => {
+    const known = globalThis.HTMLDialogElement
+    Reflect.deleteProperty(globalThis, 'HTMLDialogElement')
+    try {
+      const { press } = await withHand('drill', 'pll-t')
+      await press('Results')
+      expect(screen.getAllByText(/^Nothing done in PLL yet/)).toHaveLength(2)
+    } finally {
+      globalThis.HTMLDialogElement = known
+    }
+  }, 60_000)
 })
