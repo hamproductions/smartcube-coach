@@ -52,6 +52,14 @@ describe('coaching plan', () => {
     expect([...(progress?.cleanCases ?? [])]).toEqual(['pll-aa'])
   })
 
+  it('counts only crosses of the drill itself, and a cross with its pair only for the pair', () => {
+    const done = (caseId: string, clean?: boolean) => ({ caseId, family: 'inspection', outcome: 'success', clean, recordedAt: 200 }) as unknown as TrainerAttempt
+    const attempts = [done('cross-inspection'), done('cross-4'), done('cross-pair-4', false), done('cross-pair-5', true)]
+    const progress = (id: string) => drillProgress(drills.find((entry) => entry.id === id)!, attempts, 100)
+    expect(progress('blind-cross')).toMatchObject({ reps: 1, clean: 1 })
+    expect(progress('cross-one')).toMatchObject({ reps: 2, clean: 1 })
+  })
+
   it('counts a broken coached rep as broken and leaves habit reps out of trainer drills', () => {
     const coached = (caseId: string, family: string, clean: boolean) => ({ caseId, family, clean, outcome: 'success', recordedAt: 200 }) as unknown as TrainerAttempt
     const attempts = [coached('pll-aa', 'algorithm', false), coached('coach:flow-1', 'inspection', false)]

@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { followCatalogue } from './storage/followCatalogue'
 import { repairSolveTimestamps } from './storage/repairTimestamps'
 import { reanalyseStoredSolves } from './storage/reanalyseSolves'
 import { announceSolveUpdated } from './device/recordCapture'
@@ -53,6 +54,7 @@ function Shell() {
   const route = useRoute()
 
   useEffect(() => { void repairSolveTimestamps().catch(() => undefined) }, [])
+  useEffect(() => { void followCatalogue().catch(() => undefined) }, [])
   useEffect(() => {
     const tell = (done: SolveRecord[]) => { if (done.length) announceSolveUpdated(done[done.length - 1]) }
     void reanalyseStoredSolves(undefined, tell).then(tell)

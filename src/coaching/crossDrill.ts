@@ -135,7 +135,7 @@ export function nextNeed(results: Array<CrossTry & { isPicked?: boolean }>) {
 export const CROSS_DRILL = 'cross-drill'
 
 export function crossAttempt(id: string, start: CrossStart, result: CrossTry & { isPicked?: boolean }, moves: string[], shownAt: number): TrainerAttempt {
-  const caseId = crossRecord(start).id
+  const caseId = `cross-${result.isWithPair ? 'pair-' : ''}${start.need}`
   return {
     id, sessionId: `trainer-${new Date().toISOString().slice(0, 10)}`, caseId, caseVersion: 1,
     family: 'inspection', protocol: 'inspection-execution', curriculumMode: 'drill',
@@ -143,7 +143,7 @@ export function crossAttempt(id: string, start: CrossStart, result: CrossTry & {
     input: 'smart-cube', startedAt: shownAt, endedAt: shownAt + result.lookMs + result.ms,
     phaseEvents: [{ phase: 'prompt', at: shownAt, source: 'system' }, { phase: 'execution', at: shownAt + result.lookMs, source: 'cube' }],
     inspectionMs: result.lookMs, executionMs: result.ms, totalMs: result.lookMs + result.ms,
-    outcome: result.isDone ? 'success' : 'incorrect', answer: moves.join(' '), expectedAnswer: start.shortest.join(' '), answerCorrect: result.isDone,
+    outcome: result.isDone ? 'success' : 'incorrect', answer: moves.join(' '), expectedAnswer: start.shortest.join(' '), answerCorrect: result.isDone, ...(result.isWithPair ? { clean: isClean(result) } : {}),
     hintEvents: [], wrongMoves: 0, divergenceCount: 0, correctionMoveCount: 0, rawEventIds: [], targetSatisfied: result.isDone,
     dataQuality: { completeMoveStream: true, setupVerifiedByState: false, packetLossSuspected: false, timingUsable: true, notes: [] },
     schemaVersion: 1

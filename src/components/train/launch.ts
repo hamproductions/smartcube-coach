@@ -32,8 +32,8 @@ async function prepare(preset: PlanPreset | undefined) {
 }
 
 /** Opens a trainer already set to these cases. */
-export async function launchDrill(trainer: string, preset?: PlanPreset) {
+export async function launchDrill(trainer: string, preset?: PlanPreset, item?: string) {
   const prepared = prepare(preset).catch(() => undefined)
   if (preset && preset.kind !== 'cross-goal') await prepared
-  navigate({ section: 'train', detail: trainer })
+  navigate({ section: 'train', detail: trainer, item })
 }

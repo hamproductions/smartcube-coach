@@ -8,7 +8,7 @@ const colours = css({ display: 'block', maxW: 'full', h: 'auto', '--finger': '{c
 function HandShape({ side, motion }: { side: Hand; motion?: Motion }) {
   const parts = motion?.parts ?? []
   const paint = (part: Part) => (parts.includes(part) ? 'var(--finger)' : 'var(--still)')
-  const order: Part[] = parts.filter((part) => part !== 'wrist')
+  const order: Part[] = motion?.isAnyOrder ? [] : parts.filter((part) => part !== 'wrist')
   return (
     <g transform={side === 'left' ? 'translate(1 16) scale(1.55)' : 'translate(139 16) scale(-1.55 1.55)'}>
       {FINGERS.map(({ part, x, top }) => <rect key={part} x={x} y={top} width="4.2" height={16 - top} rx="2.1" fill={paint(part)} />)}
@@ -51,9 +51,9 @@ function layerOf(move: string) {
 const middle = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 const CENTRE = { x: LEFT + SIDE / 2, y: TOP + SIDE / 2 }
 
-function Arrow({ move }: { move: string }) {
+function Arrow({ move, isBackwards = false }: Pick<Motion, 'move' | 'isBackwards'>) {
   const letter = move[0].toUpperCase()
-  const isBack = move.endsWith("'")
+  const isBack = move.endsWith("'") || isBackwards
   const heads = move.includes('2') ? 2 : 1
   const { columns, rows } = layerOf(move)
   const cell = SIDE / 3
@@ -95,7 +95,7 @@ export function HandPicture({ motions, width = 140 }: { motions: Motion[]; width
     && (row === undefined ? layer.rows.includes(0) : layer.rows.includes(row)) && (depth === undefined ? layer.depths.includes(0) : layer.depths.includes(depth)))
   const paint = (isLit: boolean) => (isLit ? 'var(--layer)' : 'var(--cube)')
   const by = (side: Hand) => motions.find(({ hand }) => hand === side)
-  const words = motions.map(({ move, text, grip }) => [move, grip, text].filter(Boolean).join(': ')).join('. ')
+  const words = motions.map(({ move, text, grip, isBackwards }) => `${move}. ${grip ?? ''} ${text}${move.includes('2') ? `, ${isBackwards ? 'as two primed turns' : 'as two plain turns'}` : ''}.`.replace(/ +/g, ' ')).join(' ')
   const isRotation = motions.every(({ parts }) => !parts.length)
   return (
     <svg viewBox="0 0 140 86" width={width} role="img" aria-label={words} className={colours}>
@@ -103,7 +103,7 @@ export function HandPicture({ motions, width = 140 }: { motions: Motion[]; width
       <HandShape side="right" motion={by('right')} />
       {ALL.flatMap((row) => ALL.map((column) => <polygon key={`t${row}${column}`} points={top(row, column)} fill={paint(isTurning(undefined, column, 2 - row))} stroke="var(--line)" strokeWidth="1.6" strokeLinejoin="round" />))}
       {ALL.flatMap((row) => ALL.map((column) => <polygon key={`f${row}${column}`} points={front(row, column)} fill={paint(isTurning(row, column, undefined))} stroke="var(--line)" strokeWidth="1.6" strokeLinejoin="round" />))}
-      {motions.map(({ move }) => <Arrow key={move} move={move} />)}
+      {motions.map(({ move, isBackwards }) => <Arrow key={move} move={move} isBackwards={isBackwards} />)}
       {!isRotation && (['left', 'right'] as const).map((side) => <Thumb key={side} side={side} place={motions[0].thumbs[side]} isLit={Boolean(by(side)?.parts.includes('thumb'))} isNew={Boolean(motions[0].grip?.includes(side))} />)}
     </svg>
   )

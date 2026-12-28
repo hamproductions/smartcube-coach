@@ -37,12 +37,15 @@ export class CrossRun {
     this.hands = new RemoteRun(puzzle, poseNow)
   }
 
+  /** The cross is in, so everything stays in sight. */
+  get isCrossIn() { return this.cross !== undefined }
   get remote() { return this.start && this.hands.remote }
   get patienceMs() { return this.phase === 'pair' ? PAIR_PATIENCE_MS : OUT_OF_PLAN_MS }
   get startedAt() { return this.phase === 'turning' || this.phase === 'pair' ? this.moves[0]?.at : undefined }
 
   show(start: CrossStart | undefined, at: number) {
     if (start !== this.start) this.isKnown = false
+    else if (this.cross) this.isKnown = true
     this.start = start
     this.isOver = false
     this.cross = undefined
@@ -84,7 +87,8 @@ export class CrossRun {
       }
       return this.finish(at, this.end(true))
     }
-    return { to: outcome === 'again' ? this.back : outcome, end: this.giveUp() }
+    const to = outcome === 'again' ? this.back : outcome
+    return { to, end: this.giveUp() }
   }
 
   private turnPair(move: string, at: number): { to?: CrossStep; end?: CrossEnd } {
@@ -92,7 +96,7 @@ export class CrossRun {
     this.moves.push({ move, at })
     const { position } = this.hands.remote!
     if (isCrossDone(position) && pairsIn(position) > this.cross!.pairs) return this.finish(at, this.endPair(true))
-    return outcome === 'next' || outcome === 'again' ? { to: outcome, end: this.endPair(false) } : {}
+    return outcome === 'next' || outcome === 'again' ? { to: outcome, end: this.giveUp() } : {}
   }
 
   private finish(at: number, end: CrossEnd | undefined) {
@@ -113,7 +117,11 @@ export class CrossRun {
   get back(): CrossStep { return this.hands.isTried || this.isKnown ? 'again' : 'before' }
 
   /** Leaves the cross. It counts when it was tried. */
-  giveUp() { return this.cross ? this.endPair(false) : this.hands.tried >= TRIED ? this.end(false) : undefined }
+  giveUp() {
+    const end = this.isOver ? undefined : this.cross ? this.endPair(false) : this.hands.tried >= TRIED ? this.end(false) : undefined
+    this.isOver ||= end !== undefined
+    return end
+  }
 
   /** Still for too long: uncovers it. A single turn is taken back instead. */
   stoodStill(at: number): CrossEnd | undefined {

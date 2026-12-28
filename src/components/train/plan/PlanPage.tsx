@@ -20,7 +20,7 @@ function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: Tra
   const records = useMemo(() => caseRecords(shown.map(({ id }) => id), []), [drill.id])
   const start = () => {
     setStarting(true)
-    void launchDrill(drill.trainer, drill.preset)
+    void launchDrill(drill.trainer, drill.preset, drill.item)
   }
   return (
     <article className={cx(card, css({ p: { base: '5', md: '6' }, display: 'flex', flexDirection: 'column', gap: '4' }))}>

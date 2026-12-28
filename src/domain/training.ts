@@ -51,13 +51,20 @@ const REPLACED: Record<string, string> = { 'pll-aa': "R' F R' B2 R F' R' B2 R2",
 
 const builtInById = new Map(defaultAlgorithms.map((record) => [record.id, record]))
 
+/** A stored case with the algorithm that took the place of its old one, or nothing when there is none. */
+export function followed(record: AlgorithmRecord): AlgorithmRecord | undefined {
+  const current = builtInById.get(record.id)
+  return current && record.algorithm === REPLACED[record.id] ? { ...record, algorithm: current.algorithm, setup: current.setup } : undefined
+}
+
 export function planDefaultAlgorithmSync(stored: AlgorithmRecord[], timestamp = Date.now()) {
   const storedIds = new Set(stored.map((record) => record.id))
   const missing = [
     ...defaultAlgorithms.filter((record) => !storedIds.has(record.id)).map((record) => ({ ...record, dueAt: timestamp })),
     ...stored.flatMap((record) => {
       const current = builtInById.get(record.id)
-      if (current && record.algorithm === REPLACED[record.id]) return [{ ...record, algorithm: current.algorithm, setup: current.setup }]
+      const next = followed(record)
+      if (next) return [next]
       return current && record.algorithm === current.algorithm && record.setup !== current.setup ? [{ ...record, setup: current.setup }] : []
     })
   ]

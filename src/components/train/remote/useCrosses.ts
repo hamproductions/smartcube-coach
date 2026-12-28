@@ -124,14 +124,16 @@ export function useCrosses(options: Options) {
   useEffect(() => {
     window.clearTimeout(still.current)
     const start = run.current?.start
+    if (!active && run.current?.isCrossIn) record(run.current.giveUp())
     if (active && start) show(start)
-  }, [active, show])
+  }, [active, record, show])
 
   const answer = useCallback(() => {
+    if (run.current?.isCrossIn) record(run.current.giveUp())
     run.current?.answer(performance.now())
     latest.current.onShown()
     refresh()
-  }, [refresh])
+  }, [record, refresh])
 
   const go = useCallback((to: 'next' | 'again') => {
     const { current } = run
@@ -146,5 +148,5 @@ export function useCrosses(options: Options) {
   }, [])
 
   const { current } = run
-  return { remote: current?.remote, start: current?.start, phase: current?.phase ?? 'look', isAnswered: current?.isAnswered ?? false, startedAt: current?.startedAt, need: isReady ? needed() : undefined, fresh, error, answer, go, forget }
+  return { remote: current?.remote, start: current?.start, phase: current?.phase ?? 'look', isAnswered: current?.isAnswered ?? false, isCrossIn: current?.isCrossIn ?? false, startedAt: current?.startedAt, need: isReady ? needed() : undefined, fresh, error, answer, go, forget }
 }

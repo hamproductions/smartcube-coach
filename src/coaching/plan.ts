@@ -1,5 +1,4 @@
 import type { AlgorithmRecord, TrainerAttempt, TrainerFamily } from '../domain/models'
-import { CROSS_DRILL } from './crossDrill'
 
 export type PlanPreset =
   | { kind: 'cases'; set: AlgorithmRecord['set']; mode: 'Learn' | 'Drill' | 'Recognize'; ids: string[] }
@@ -18,8 +17,10 @@ export type PlanDrill = {
   /** Cases to picture with a line each, when the drill covers more slots than are worth drawing. */
   shows?: Array<{ id: string; note: string }>
   family?: TrainerFamily
-  /** Only what this one made counts, when other trainers save the same family. */
-  madeBy?: string
+  /** Where in the trainer it starts. */
+  item?: string
+  /** Only these cases count, when other trainers save the same family. */
+  only?: RegExp
 }
 
 export type PlanGroup = { id: string; title: string; problem: string; drills: PlanDrill[] }
@@ -60,15 +61,16 @@ export const PLAN: PlanGroup[] = [
     problem: 'You start turning before the cross is fully planned, then hesitate in the middle.',
     drills: [
       {
-        id: 'blind-cross', title: 'Blind cross', trainer: 'cross-plan', family: 'inspection', madeBy: CROSS_DRILL,
+        id: 'blind-cross', title: 'Blind cross', trainer: 'cross-plan', family: 'inspection', item: 'alone', only: /^cross-\d/,
         problem: 'Hesitation inside the cross.',
         steps: ['Plan every turn. Do not start until you can say the whole cross.', 'Your first turn covers the cube. Turn it in one go.', 'When the plan ran out, take the same cross again. A tap shows the shortest way.'],
         counts: 'A cross counts when it was solved while it was covered.'
       },
       {
-        id: 'cross-one', title: 'Cross and first pair', trainer: 'cross-goal', preset: { kind: 'cross-goal', pairs: 1 },
+        id: 'cross-one', title: 'Cross and first pair', trainer: 'cross-plan', item: 'pair', family: 'inspection', only: /^cross-pair-/,
         problem: 'The stop after the cross.',
-        steps: ['In inspection, also find one corner and its edge.', 'Solve the cross, then that pair, with no stop between.', 'No extra turn after the fourth cross edge lands.']
+        steps: ['Before your first turn, also find one corner and its edge.', 'The cube is covered until the cross is in. Go straight on into that pair.', 'No extra turn after the fourth cross edge lands.'],
+        counts: 'It counts when the cross went in one go and the pair followed without a stop.'
       }
     ]
   },
@@ -150,7 +152,7 @@ export function startOfToday(now = new Date()) {
 export function drillProgress(drill: PlanDrill, attempts: TrainerAttempt[], since: number) {
   const ids = presetCaseIds(drill)
   if (!drill.family) return undefined
-  const today = attempts.filter((attempt) => (attempt.recordedAt ?? 0) >= since && attempt.family === drill.family && (!drill.madeBy || attempt.setup?.generatorId === drill.madeBy) && !attempt.caseId.startsWith('coach:') && (!ids.length || ids.includes(attempt.caseId)))
+  const today = attempts.filter((attempt) => (attempt.recordedAt ?? 0) >= since && attempt.family === drill.family && (!drill.only || drill.only.test(attempt.caseId)) && !attempt.caseId.startsWith('coach:') && (!ids.length || ids.includes(attempt.caseId)))
   const clean = today.filter((attempt) => attempt.clean ?? attempt.outcome === 'success')
   return { reps: today.length, clean: clean.length, cleanCases: new Set(clean.map((attempt) => attempt.caseId)) }
 }

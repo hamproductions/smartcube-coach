@@ -35,6 +35,23 @@ describe('a cross with its first pair', () => {
     expect(go(["B'", 'U', 'R', "U'", "R'"])).toEqual({ to: 'next', end: undefined })
   })
 
+  it('does not count a cross again that was solved before its pair was left', () => {
+    const again = { ...near }
+    run.show(again, (clock += 1000))
+    expect(go(['R', 'F', "L'", "L'", "L'", "L'"])).toMatchObject({ to: 'again', end: { result: { isDone: true } } })
+    run.show(again, (clock += 1000))
+    expect(go(['R', 'F'])).toEqual({})
+    expect(run.giveUp()).toBeUndefined()
+  })
+
+  it('gives a cross away once, however much is turned while the next one is made', () => {
+    run.show({ ...near }, (clock += 1000))
+    go(['R', 'F', 'B'])
+    expect(run.giveUp()).toMatchObject({ result: { isDone: true, pair: { isDone: false } } })
+    expect(run.giveUp()).toBeUndefined()
+    expect(go(["B'", 'U', 'R', "U'", "R'"])).toEqual({})
+  })
+
   it('leaves for the next one with one side four times, also during the pair', () => {
     run.show({ ...near }, (clock += 1000))
     expect(go(['R', 'F', 'L', 'L', 'L', 'L'])).toMatchObject({ to: 'next', end: { result: { pair: { isDone: false } } } })

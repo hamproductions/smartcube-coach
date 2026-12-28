@@ -50,10 +50,30 @@ describe('finger tricks', () => {
     expect(handsFor("R2 U' R U' R U R' U R2 (D' U) R U' R' D").by).toBe('J Perm')
   })
 
+  it('shows the turns of the algorithm itself, in its own order, with top turns before and after', () => {
+    for (const { algorithm, name } of [...ollCases, ...pllCases]) expect(handsFor(algorithm).motions.map(({ move }) => move), name).toEqual(tokens(algorithm.replace(/2'/g, '2')))
+    const ga = handsFor("U R2 U R' U R' U' R U' R2 U' D R' U R D' U2")
+    expect(ga.by).toBe('Mats Valk')
+    expect(ga.motions.map(({ move }) => move).join(' ')).toBe("U R2 U R' U R' U' R U' R2 U' D R' U R D' U2")
+    expect(ga.motions.find(({ move }) => move === 'D')).toMatchObject({ hand: 'left', parts: ['ring'] })
+    expect(handsFor("R2 U' R U' R U R' U R2 D' U R U' R' D").motions.map(({ isTogether }) => Boolean(isTogether)).indexOf(true)).toBe(10)
+  })
+
+  it('draws a double turn the way it is made', () => {
+    const doubles = (algorithm: string) => handsFor(algorithm).motions.filter(({ move }) => move.includes('2')).map(({ move, isBackwards }) => `${move}${isBackwards ? "'" : ''}`)
+    expect(doubles("R2 U' R U' R U R' U R2 U D' R U' R' D")).toEqual(["R2'", 'R2'])
+    expect(doubles("R' U' R U D' R2 U R' U R U' R U' R2 D")).toEqual(['R2', "R2'"])
+    expect(doubles("M2 U M U2 M' U M2")).toEqual(["M2'", 'U2', "M2'"])
+    for (const { algorithm } of [...ollCases, ...pllCases]) for (const { move, hand, isBackwards, parts } of handsFor(algorithm).motions) {
+      if (move === 'U2') expect(Boolean(isBackwards)).toBe(hand === 'left')
+      if (move === 'R2' && parts[0] === 'wrist') expect(typeof isBackwards).toBe('boolean')
+    }
+  })
+
   it('puts single written turns into a worked-out algorithm, and says so', () => {
     const { by, motions, sources } = handsFor("l' U R' D2 R U' R' D2 R2")
     expect(by).toBeUndefined()
-    expect(motions.filter(({ move }) => move === 'D2').map(({ text }) => text)).toEqual(['Left ring, then little', 'Left ring, then little'])
+    expect(motions.filter(({ move }) => move === 'D2').map(({ text }) => text)).toEqual(['Left ring and little', 'Left ring and little'])
     expect(sources).toHaveLength(1)
     expect(handsFor("R U R' U'")).toMatchObject({ sources: [] })
   })

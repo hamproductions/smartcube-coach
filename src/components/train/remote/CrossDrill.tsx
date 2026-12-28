@@ -65,7 +65,7 @@ export function CrossDrill({ goal }: { goal?: 'cross' | 'pair' } = {}) {
     crosses.answer()
   }
   const top = reportedSides(rotation).U
-  const style = phase === 'turning' ? 'covered' : phase === 'open' && !isAnswered ? 'cross' : 'full'
+  const style = phase === 'turning' ? 'covered' : phase === 'open' && !isAnswered && !crosses.isCrossIn ? 'cross' : 'full'
   const turned = remote ? isLive ? remote.turned : remote.shown : []
   const hint = phase === 'open' && !isAnswered ? 'Finish it, or any side four times back: again.' : last ? '' : `Plan the whole cross${withPair ? ' and find the first pair' : ''}. Your first turn covers it.${isLive ? '' : ' Drag the cube to see its back.'}`
   const words = [isShown ? sayCross(last, crosses.need ?? last.need) : '', hint].filter(Boolean).join(' ')

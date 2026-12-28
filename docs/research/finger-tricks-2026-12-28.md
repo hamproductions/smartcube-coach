@@ -31,7 +31,7 @@ So the model is a fair guess and no more, and the page now says which of the two
 
 ## Algorithms: kept and changed
 
-The owner's own algorithms were read from the solves. All four G perms, T, Y and Jb are the ones shown. For the A perms the app showed the right turns in a hold nobody uses (`R' F R' B2 …`); it now shows them with the cube tipped (`x R' U R' D2 …`), as CubeHead and CubeSkills do and as the owner turns Aa. A stored case follows and keeps what was learned on it. Nothing else was replaced: for Ua, Ub, V and Ab the owner has another algorithm, which stays the first one on the page.
+The owner's own algorithms were read from the solves. All four G perms, T, Y and Jb are the ones shown. For the A perms the app showed the right turns in a hold nobody uses (`R' F R' B2 …`); it now shows them with the cube tipped: Aa as CubeHead and the owner turn it (`x R' U R' D2 …`), Ab as its mirror (`x' R U' R D2 …`), while CubeHead and the owner each turn Ab in a way of their own. A stored case follows and keeps what was learned on it. Nothing else was replaced: for Ua, Ub, V and Ab the owner has another algorithm, which stays the first one on the page.
 
 ## Not used
 

@@ -13,7 +13,7 @@ export function InTheHands({ id, algorithm, report, next }: { id: string; algori
   const film = filmOf(id)
   const [source] = report.sources
   return (
-    <Section id="hands" title="In your hands" description="Yellow is the layer that turns, and the coloured part of a hand turns it. The short bar on the cube is the thumb. Dots count the fingers of a double turn.">
+    <Section id="hands" title="In your hands" description="Yellow is the layer that turns, and the coloured part of a hand turns it. The short bars on the cube are the thumbs: ringed for a new grip, gone when behind the cube. Dots count the fingers of a double turn.">
       <HandStrip motions={report.motions} next={next} />
       <p className={quiet}>
         {report.by
