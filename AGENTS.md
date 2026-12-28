@@ -108,6 +108,7 @@ One hit means only the defining file — the feature is unreachable. Trace the c
 - Style with Panda: recipes, tokens and `styled` props. Do not add new rules to `src/styles.css`, and do not invent class names.
 - Take components from Park UI rather than hand-rolling buttons, dialogs, tabs, selects and the rest.
 - Design tokens live in the Panda config — colours, spacing, radii, shadows — and `docs/design-system.md` describes them. The config is the implementation of that document, not a parallel system.
+- Never write a token as `var(--colors-…)`: the production build shortens those names, so it works in the dev server only. Use `token(colors.…)` inside `css()`.
 - Park UI upgrades are disruptive and require a real migration; do not bump it casually.
 
 This was stated by the owner more than once before it was recorded here. It was not written down, so it was asked again, which wasted his time. Any convention he states in conversation goes into this file the same turn.

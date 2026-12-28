@@ -8,6 +8,8 @@ const pillRaw = css.raw({
 })
 const pill = css(pillRaw)
 const field = css(pillRaw, { w: 'full', justifyContent: 'flex-start', colorScheme: 'light dark' })
+const onBlack = css({ '--field': 'token(colors.key)' })
+const onLight = css({ '--field': 'token(colors.container)' })
 const line = css({ display: 'flex', gap: '1.5', '& > *': { flex: '1 1 auto' } })
 
 export type QuickChoice = { label: string; patch: Partial<ResultFilter> }
@@ -41,7 +43,7 @@ export function FilterBar({ filter, none, words, quick, sets, isBlack = false, o
     onChange({ ...next, when: next.from || next.to ? 'dates' : 'any' })
   }
   return (
-    <div className={css({ display: 'flex', flexDirection: 'column', gap: '1.5' })} style={{ '--field': isBlack ? 'var(--colors-key)' : 'var(--colors-container)' } as React.CSSProperties}>
+    <div className={cx(css({ display: 'flex', flexDirection: 'column', gap: '1.5' }), isBlack ? onBlack : onLight)}>
       <div role="group" aria-label="Show" className={css({ display: 'flex', flexDirection: 'column', gap: '1.5' })}>
         <div className={cx(line, css({ '& > *': { flexBasis: '0' } }))}>
           {DAYS.map(Pick)}
