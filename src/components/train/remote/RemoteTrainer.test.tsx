@@ -7,6 +7,7 @@ import { clearDatabase, repositories } from '../../../storage/database'
 import { cubeMovesFor, fakeCube, renderWithCube, seededAttempt } from '../cases/testing'
 import { faceTurns } from '../cases/caseState'
 import { CHOICE_KEY, FIRST_CHOICE } from './choice'
+import { OUT_OF_PLAN_MS } from './crossRun'
 import { RemoteTrainer } from './RemoteTrainer'
 
 const only = (...picked: string[]) => repositories.settings.put({ key: CHOICE_KEY, value: { ...FIRST_CHOICE, picked: { PLL: picked }, order: 'slow' } })
@@ -72,6 +73,37 @@ describe('Train', () => {
     expect(screen.getByLabelText('Timer')).toHaveTextContent(/\d\.\d\d/)
     await userEvent.setup().click(screen.getByRole('button', { name: 'Close the time' }))
     expect(screen.getByLabelText('Timer')).toHaveTextContent('0.00')
+  }, 60_000)
+
+  it('covers a case from the first turn, shows it when the plan runs out, and counts the look', async () => {
+    await repositories.settings.put({ key: CHOICE_KEY, value: { ...FIRST_CHOICE, picked: { PLL: ['pll-t', 'pll-y'] }, order: 'slow', way: 'covered' } })
+    const cube = fakeCube()
+    renderWithCube(<RemoteTrainer />, cube.source)
+    const onScreen = () => document.querySelector('[data-testid=cube-3d]')?.getAttribute('data-setup-alg') ?? ''
+    const turn = async (moves: string[]) => { for (const move of moves) await act(async () => cube.turn(move)) }
+    const wait = (ms: number) => act(async () => { await new Promise((resolve) => { setTimeout(resolve, ms) }) })
+    await waitFor(() => expect(onScreen()).toMatch(/^z2 /), { timeout: 20_000 })
+    expect(screen.getByText(/Your first turn covers it/)).toBeInTheDocument()
+    const records = await repositories.algorithms.all()
+    const algorithms = new Map(records.map((record) => [record.id, record.algorithm]))
+
+    const before = onScreen()
+    await turn(['R', 'F'])
+    await wait(OUT_OF_PLAN_MS + 200)
+    expect(await screen.findByText(/The plan ran out/)).toBeInTheDocument()
+    await turn(["L'", "L'", "L'", "L'"])
+    await waitFor(() => expect(onScreen()).toBe(before))
+    expect(screen.queryByLabelText('Algorithm')).not.toBeInTheDocument()
+    await wait(450)
+
+    const tops = { '': [], U: ["U'"], U2: ['U', 'U'], "U'": ['U'] }
+    const [id, top] = ['pll-t', 'pll-y'].flatMap((entry) => (Object.keys(tops) as Array<keyof typeof tops>).map((turned) => [entry, turned] as const))
+      .find(([entry, turned]) => before === ['z2', records.find((record) => record.id === entry)!.setup, turned].filter(Boolean).join(' '))!
+    await turn(cubeMovesFor([...tops[top], ...faceTurns(algorithms.get(id)!)]))
+    await waitFor(async () => expect(await attempts()).toHaveLength(2))
+    expect((await attempts()).map((attempt) => attempt.outcome).sort()).toEqual(['incorrect', 'success'])
+    expect(screen.getByText(/^Look \d+\.\d\d, turn \d+\.\d\d$/)).toBeInTheDocument()
+    expect((await repositories.algorithms.get(id))?.algorithm).toBe(algorithms.get(id))
   }, 60_000)
 
   it('is timed by hand without a cube', async () => {

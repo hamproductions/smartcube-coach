@@ -27,7 +27,7 @@ export function TrainShelf({ set, isYours, canBeNamed, way, count, results, runs
     <Sheet label="Practice" isBlack onClose={onClose}>
       <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
         <div className={css({ mb: '2' })}><WhatToPractise now="cases" onStay={onClose} /></div>
-        <div role="group" aria-label="Way to practise" className={css({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2' })}>
+        <div role="group" aria-label="Way to practise" className={css({ display: 'flex', flexWrap: 'wrap', gap: '2', '& > *': { flex: '1 1 30%', px: '2' } })}>
           {WAYS.filter((entry) => entry.way !== 'name' || canBeNamed).map((entry) => <button key={entry.way} type="button" aria-pressed={way === entry.way} className={pill} onClick={() => onWay(entry.way)}>{entry.label}</button>)}
         </div>
         <button type="button" aria-haspopup="dialog" className={cx(plain, css({ justifyContent: 'space-between', minH: '52px' }))} onClick={onCases}>
@@ -39,6 +39,7 @@ export function TrainShelf({ set, isYours, canBeNamed, way, count, results, runs
       <section aria-label="With the cube" className={css({ fontSize: 'sm', lineHeight: '1.5', color: 'onBodyDim' })}>
         <p>Any side four times: next. Four times back: again.</p>
         <p>Tap the case to see its algorithm.</p>
+        {way === 'covered' && <p>Covered: the clock runs from the moment you see the case, and your first turn covers it.</p>}
       </section>
       <a href={routeHref({ section: 'train', detail: 'more' })} className={plain}>Other trainers</a>
     </Sheet>

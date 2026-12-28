@@ -19,6 +19,7 @@ const offlineFiles = {
 }
 
 export default defineConfig({
+  optimizeDeps: { entries: ['index.html'] },
   base: process.env.VITE_BASE_PATH ?? '/',
   plugins: [react(), offlineFiles],
   build: {

@@ -6,7 +6,7 @@ import { RemoteRun } from './remoteRun'
 /** Nobody who has a plan stands still for this long. */
 export const OUT_OF_PLAN_MS = 2500
 /** One turn is a cube being picked up, not a cross that was tried. */
-const TRIED = 2
+export const TRIED = 2
 
 /** `look`: plan it. `turning`: covered. `open`: the plan ran out or the answer was asked for, so everything can be seen and nothing counts. */
 export type CrossPhase = 'look' | 'turning' | 'open'

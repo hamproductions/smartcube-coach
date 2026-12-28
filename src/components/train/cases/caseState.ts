@@ -39,6 +39,19 @@ export function solverMove(move: string, rotation: string) {
 
 export const tokens = (alg: string) => alg.replace(/[()]/g, ' ').split(/\s+/).filter(Boolean)
 
+const TOPS = ['', 'U', 'U2', "U'"] as const
+export type Top = (typeof TOPS)[number]
+export const anyTop = (): Top => TOPS[Math.floor(Math.random() * TOPS.length)]
+
+/** The same case with the top turned, as a solve would show it. Its algorithm starts by turning it back. */
+export function withTopTurned(record: AlgorithmRecord, top: Top): AlgorithmRecord {
+  if (!top) return record
+  const [first, ...rest] = tokens(record.algorithm.replace(/2'/g, '2'))
+  const own = Math.max(0, TOPS.indexOf(first as Top))
+  const turn = TOPS[(own - TOPS.indexOf(top) + 4) % 4]
+  return { ...record, setup: `${record.setup} ${top}`, algorithm: [turn, ...(own ? [] : [first]), ...rest].filter(Boolean).join(' ') }
+}
+
 export function caseDisplay(puzzle: KPuzzle | undefined, record: AlgorithmRecord) {
   const held = heldSetup(record.setup)
   const setup = faceTurns(held)

@@ -5,6 +5,7 @@
 //   await __play.cases(10, { gap: 90, look: 450, grip: 'URFDLB', wrong: 0.1 })
 //   await __play.tumble(20, { lean: 30 })   the same with a gyroscope, turned round in the hands between two cases
 //   await __play.crosses(5, { only: 3 })   the shortest way of each cross under "Cross", or only its first turns
+//   await __play.covered(10)           the cases of the way "Covered", known by their position alone
 //   await __play.undo()                solves the cube on the screen, whichever page shows it
 //   await __play.real(30, recorded, { speed: 3 })   turns recorded from a real cube
 // `grip` names the sides as they lie in the hands, `wrong` is the share of cases with two wrong turns that are taken back.
@@ -49,6 +50,28 @@
       for (const move of moves) await send(move)
       const next = await until(() => P.shown() !== before && P.clock() !== 'Missed' && !(P.shown() ?? '').startsWith(before), 700)
       if (next === undefined) { P.missed.push([i, written.join(' '), P.shown(), P.clock()]); return P.report() }
+      frame = fold.rotation
+      P.solved++
+    }
+    return P.report()
+  }
+  P.covered = async (count, { gap = 90, look = 450, only = 99 } = {}) => {
+    const { caseRecords } = await load('/src/coaching/run/caseRecords.ts')
+    const { heldSetup } = await load('/src/domain/heldSetup.ts')
+    const { withTopTurned } = await load('/src/components/train/cases/caseState.ts')
+    const { repositories } = await load('/src/storage/database.ts')
+    const stored = await repositories.algorithms.all()
+    const known = [...stored, ...caseRecords(P.ids ?? [], stored).values()].flatMap((record) => ['', 'U', 'U2', "U'"].map((top) => withTopTurned(record, top)))
+    const rotation = viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor)
+    for (let i = 0; i < count; i++) {
+      await wait(look)
+      const before = P.shown()
+      const record = known.find((entry) => before === `${rotation} ${heldSetup(entry.setup)}`)
+      if (!record) { P.missed.push([i, 'unknown', before]); return P.report() }
+      const fold = faceTurnsOnly(record.algorithm.replace(/[()]/g, ' ').replace(/2'/g, '2'), frame)
+      for (const move of quarters(fold.moves).slice(0, only)) await __cube.turn(held[move[0]] + move.slice(1), gap)
+      if (only < 99) return P.clock()
+      if (await until(() => P.shown() !== before && !P.shown().startsWith(before), 900) === undefined) { P.missed.push([i, record.id, record.algorithm, P.shown()]); return P.report() }
       frame = fold.rotation
       P.solved++
     }

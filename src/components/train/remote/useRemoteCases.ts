@@ -5,14 +5,17 @@ import { createId } from '../../../domain/ids'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import { updateMastery } from '../../../domain/training'
 import { caseAttempt } from '../cases/attempts'
-import { solverMove } from '../cases/caseState'
+import { anyTop, solverMove, withTopTurned, type Top } from '../cases/caseState'
 import { buildPass, requeueFailed, type F2lOrder } from '../f2l/queue'
+import { OUT_OF_PLAN_MS, TRIED } from './crossRun'
 import type { Pose } from './pose'
 import { RemoteRun } from './remoteRun'
 import { asPartOfRun, bestTurn, type RemoteResult } from './savedResults'
 
 /** After a run is over, turning goes on for a moment. A turn after this long starts the next run. */
 const REST_MS = 1000
+/** Longer than this is a break, not a look at a case. */
+const LONGEST_LOOK_MS = 10_000
 
 type Options = {
   puzzle: KPuzzle | undefined
@@ -26,6 +29,10 @@ type Options = {
   failedFirst: boolean
   /** Every case once, against one clock. */
   isRun: boolean
+  /** Covered from the first turn, and the look is on the clock. */
+  isCovered: boolean
+  /** The plan ran out under the cover. */
+  onOut: (caseId: string | undefined) => void
   algorithmShown: (caseId: string) => boolean
   /** False while a list is open over the case. */
   active: boolean
@@ -41,6 +48,11 @@ type Machine = {
   /** Cases as they are after what was done here, which the list learns a moment later. */
   updated: Map<string, AlgorithmRecord>
   before?: AlgorithmRecord
+  /** The case in hand as it is stored. On the screen its top may be turned. */
+  record?: AlgorithmRecord
+  top: Top
+  /** It was uncovered and has been counted. */
+  isOut?: boolean
   shownAt: number
   startedAt?: number
   /** Timed by hand from the moment it was shown: nobody knows how long the look was. */
@@ -58,7 +70,8 @@ const idsOf = (pool: AlgorithmRecord[]) => pool.map((record) => record.id).join(
 export function useRemoteCases(options: Options) {
   const latest = useRef(options)
   latest.current = options
-  const machine = useRef<Machine>({ queue: [], updated: new Map(), shownAt: 0, lastTurnAt: 0, results: [] })
+  const machine = useRef<Machine>({ queue: [], updated: new Map(), top: '', shownAt: 0, lastTurnAt: 0, results: [] })
+  const patience = useRef<number>(undefined)
   const [, setVersion] = useState(0)
   const [error, setError] = useState('')
   const refresh = useCallback(() => setVersion((version) => version + 1), [])
@@ -67,7 +80,14 @@ export function useRemoteCases(options: Options) {
     const m = machine.current
     const { puzzle, pose, pool, onShown } = latest.current
     if (!m.hands && puzzle) m.hands = new RemoteRun(puzzle, () => pose.current)
-    m.hands?.show(record && (m.updated.get(record.id) ?? pool.find((entry) => entry.id === record.id) ?? record))
+    const isAgain = record !== undefined && record.id === m.record?.id
+    m.record = record && (m.updated.get(record.id) ?? pool.find((entry) => entry.id === record.id) ?? record)
+    if (!latest.current.isCovered) m.top = ''
+    else if (!isAgain) m.top = anyTop()
+    m.hands?.show(m.record && withTopTurned(m.record, m.top))
+    if (m.isOut) latest.current.onOut(undefined)
+    m.isOut = false
+    window.clearTimeout(patience.current)
     m.shownAt = performance.now()
     m.startedAt = undefined
     m.isLookUnknown = false
@@ -87,7 +107,8 @@ export function useRemoteCases(options: Options) {
   const takeNext = useCallback((at = performance.now()) => {
     const m = machine.current
     const { pool, attempts, order } = latest.current
-    const current = m.hands?.remote?.record
+    const current = m.record
+    m.record = undefined
     if (m.run) {
       if (!m.queue.length) m.run = { ...m.run, endedAt: at }
       show(m.queue.shift())
@@ -105,7 +126,8 @@ export function useRemoteCases(options: Options) {
     const m = machine.current
     const remote = m.hands?.remote
     if (!remote) return
-    const { record } = remote
+    const { record } = m
+    if (!record || m.isOut) return
     const { history, failedFirst, onRecord } = latest.current
     const isShown = latest.current.algorithmShown(record.id)
     const startedAt = m.startedAt ?? at
@@ -132,8 +154,8 @@ export function useRemoteCases(options: Options) {
   /** Leaves the case. It counts as missed only when it was really tried, and in a run always. */
   const leave = useCallback((to: 'next' | 'again', at = performance.now()) => {
     const m = machine.current
-    const record = m.hands?.remote?.record
-    if (!record) return
+    const { record } = m
+    if (!record || !m.hands?.remote) return
     if (m.run) {
       if (to === 'again') return show(record)
       save(false, at)
@@ -152,9 +174,24 @@ export function useRemoteCases(options: Options) {
 
   const start = useCallback((at: number) => {
     const m = machine.current
+    if (latest.current.isCovered && m.startedAt === undefined) m.isLookUnknown = at - m.shownAt > LONGEST_LOOK_MS
     m.startedAt ??= at
     if (m.run && m.run.startedAt === undefined) m.run = { ...m.run, startedAt: at }
   }, [])
+
+  /** Nobody who knows what comes next stands still for so long. One turn is a cube being picked up. */
+  const runOut = useCallback((at: number) => {
+    const m = machine.current
+    const { active, algorithmShown, onOut } = latest.current
+    if (!active || !m.record || m.isOut || m.startedAt === undefined || algorithmShown(m.record.id)) return
+    if ((m.hands?.remote?.turns ?? 0) < TRIED) show(m.record)
+    else {
+      save(false, at)
+      m.isOut = true
+      onOut(m.record.id)
+    }
+    refresh()
+  }, [save, show, refresh])
 
   const turn = useCallback((move: string, at: number) => {
     const m = machine.current
@@ -170,7 +207,11 @@ export function useRemoteCases(options: Options) {
     start(at)
     if (outcome === 'solved') solved(at)
     else if (outcome !== 'turned') leave(outcome, at)
-  }, [beginRun, leave, solved, start])
+    else if (latest.current.isCovered) {
+      window.clearTimeout(patience.current)
+      patience.current = window.setTimeout(() => runOut(at), OUT_OF_PLAN_MS)
+    }
+  }, [beginRun, leave, solved, start, runOut])
 
   useEffect(() => subscribeResolvedMoves((resolved) => {
     const at = performance.now()
@@ -178,7 +219,7 @@ export function useRemoteCases(options: Options) {
     refresh()
   }), [turn, refresh])
 
-  const { puzzle, pool, order, isRun, active } = options
+  const { puzzle, pool, order, isRun, isCovered, active } = options
   /** While something else was open, cases may have been practised there. */
   useEffect(() => {
     if (active) machine.current.updated.clear()
@@ -194,18 +235,19 @@ export function useRemoteCases(options: Options) {
     }
     m.queue = []
     m.run = undefined
-    const current = m.hands?.remote?.record.id
-    if (!latest.current.pool.some((record) => record.id === current)) takeNext()
+    if (!latest.current.pool.some((record) => record.id === m.record?.id)) takeNext()
     refresh()
   }, [puzzle, cases, order, isRun, active, beginRun, takeNext, refresh])
 
   /** What was turned or timed before a list was opened over the case is forgotten. */
   useEffect(() => {
     if (!active || latest.current.isRun) return
-    const record = machine.current.hands?.remote?.record
+    const { record } = machine.current
     if (record) show(record)
     refresh()
-  }, [active, show, refresh])
+  }, [active, isCovered, show, refresh])
+
+  useEffect(() => () => window.clearTimeout(patience.current), [])
 
   /** Without a cube the clock is started and stopped by hand. */
   const press = useCallback(() => {
@@ -234,5 +276,6 @@ export function useRemoteCases(options: Options) {
   }, [refresh])
 
   const m = machine.current
-  return { remote: m.hands?.remote, startedAt: m.startedAt, results: m.results, run: m.run, error, press, go, forget }
+  const isInHand = isCovered && m.startedAt !== undefined && !m.isOut && !(m.record && options.algorithmShown(m.record.id))
+  return { remote: m.hands?.remote, isHidden: isInHand, isOut: Boolean(m.isOut), startedAt: m.isOut ? undefined : isInHand && !m.isLookUnknown ? m.shownAt : m.startedAt, results: m.results, run: m.run, error, press, go, forget }
 }

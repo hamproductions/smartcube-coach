@@ -145,7 +145,7 @@ The address `#/train/more` holds the other trainers.
 | Was on the Train tab | Now |
 |---|---|
 | Thirteen trainers in a list with a text each, links from one to the next | The list behind More, names only |
-| Learn, Drill | The same names on Train |
+| Learn, Drill | The same names on Train, and "Covered" since the pairs round |
 | Recognise | Train, "Name it" |
 | Review, managing cases, average, best and tries of a case | Results on Train; the whole table and editing under More, "Edit cases and their history" |
 | F2L on the cube | Train with the set F2L. Its order and "failed first" are behind Filter, for every set |
@@ -174,6 +174,13 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 - Answer: inspect, then solve on the cube until the goal is reached. The clock starts on the first turn and stops the moment the goal state is reached.
 - Verdict: time, turns, and the shortest cross from that scramble for comparison.
 - Next: the next scramble appears immediately.
+
+### Covered (a way on Train, for any set)
+- Prompt: the case, its top turned at random. The time of the case before stays in sight while looking.
+- Answer: the first turn covers the case. The clock counts from the moment the case was there; a look of more than ten seconds was a break and is left out.
+- Done: the next case at once, and under the time how much of it was the look.
+- The plan ran out: after 2.5 s without a turn the case shows again with its algorithm and the place in it. It counts as missed, and can be finished or taken again with four turns back. A single turn is taken back instead.
+- Address: `#/train/f2l-cube/covered`. The coach offers it as the other exercise for waits between pairs and stops inside one.
 
 ### Cross in one go (`cross-plan`, on Train under "Cross")
 - Prompt: a mixed cube on the screen whose cross takes a known number of turns. With a gyroscope it follows the hands, without one it is dragged to see its back.

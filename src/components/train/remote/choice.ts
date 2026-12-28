@@ -19,9 +19,10 @@ export type Choice = {
   yours?: boolean
 }
 
-export type Way = 'learn' | 'drill' | 'name' | 'run'
+/** `covered`: the clock runs from the first sight of the case, and the first turn covers it. */
+export type Way = 'learn' | 'drill' | 'covered' | 'name' | 'run'
 
-export const WAYS: Array<{ way: Way; label: string }> = [{ way: 'learn', label: 'Learn' }, { way: 'drill', label: 'Drill' }, { way: 'name', label: 'Name it' }, { way: 'run', label: 'Time attack' }]
+export const WAYS: Array<{ way: Way; label: string }> = [{ way: 'learn', label: 'Learn' }, { way: 'drill', label: 'Drill' }, { way: 'covered', label: 'Covered' }, { way: 'name', label: 'Name it' }, { way: 'run', label: 'Time attack' }]
 
 /** Pairs have no name that could be asked for. */
 export const canName = (set: CaseSet) => recordSetFor(set) !== 'F2L'

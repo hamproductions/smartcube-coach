@@ -31,7 +31,7 @@ import { useRemoteCases, type RunInHand } from './useRemoteCases'
 const NONE: AlgorithmRecord[] = []
 
 /** A case on the screen, and the cube in the hands to turn it with. Nothing asks what state that cube is in. */
-export function RemoteTrainer({ wanted, isForYours = false }: { wanted?: CaseSet; isForYours?: boolean } = {}) {
+export function RemoteTrainer({ wanted, isForYours = false, isCovered = false }: { wanted?: CaseSet; isForYours?: boolean; isCovered?: boolean } = {}) {
   const [choice, remember, ready] = useRemembered<Choice>(CHOICE_KEY, FIRST_CHOICE)
   const library = useCaseLibrary(ready ? choice.set : undefined)
   const puzzle = usePuzzle()
@@ -41,7 +41,7 @@ export function RemoteTrainer({ wanted, isForYours = false }: { wanted?: CaseSet
   const [isOpen, setIsOpen] = useState(false)
   const opener = useRef<HTMLButtonElement>(null)
   const [given, setGiven] = useState<string[]>()
-  const [givenWay, setGivenWay] = useState<Way>()
+  const [givenWay, setGivenWay] = useState<Way | undefined>(isCovered ? 'covered' : undefined)
   /** A choice made here counts for more than what the visit began with. */
   const [hasChosen, setHasChosen] = useState(false)
   const [onlyYours, setOnlyYours] = useState<string[]>([])
@@ -97,7 +97,7 @@ export function RemoteTrainer({ wanted, isForYours = false }: { wanted?: CaseSet
   const { pose, lean, isLive, upright, atOnce } = useLean(rotation, choice.gyro !== false)
   const isAsking = way === 'name'
   const isShown = useCallback((caseId: string) => way === 'learn' || peeked === caseId, [way, peeked])
-  const run = useRemoteCases({ puzzle, rotation, pose, pool, attempts: library.attempts, history: saved, order: choice.order, failedFirst: choice.failedFirst, isRun: way === 'run', algorithmShown: isShown, active: !picking && !isOpen && !isAsking, onShown: atOnce, onRecord: record })
+  const run = useRemoteCases({ puzzle, rotation, pose, pool, attempts: library.attempts, history: saved, order: choice.order, failedFirst: choice.failedFirst, isRun: way === 'run', isCovered: way === 'covered', onOut: setPeeked, algorithmShown: isShown, active: !picking && !isOpen && !isAsking, onShown: atOnce, onRecord: record })
   const results = useMemo(() => withFresh(saved, run.results.filter((result) => chosen.inSet.some((entry) => entry.id === result.record.id)), removed), [saved, run.results, chosen.inSet, removed])
   const everything = useMemo(() => isOpen ? withFresh(savedResults(library.attempts, library.algorithms), run.results, removed) : [], [isOpen, library.attempts, library.algorithms, run.results, removed])
   isTouched.current ||= run.startedAt !== undefined || run.results.length > 0 || run.run?.startedAt !== undefined || picking || isOpen
@@ -167,20 +167,21 @@ export function RemoteTrainer({ wanted, isForYours = false }: { wanted?: CaseSet
                 ? <NothingLeft choice={choice} onAll={() => change({ subset: 'All', learning: 'All', picked: { ...choice.picked, [choice.set]: [] } })} />
                 : (
                     <button type="button" aria-label={way === 'learn' ? 'The case' : 'The case, show its algorithm'} aria-pressed={isAlgorithmShown} onClick={lookCloser} className={css({ display: 'block', w: 'min(100cqw, 100cqh)', aspectRatio: '1', maxW: '680px', borderRadius: 'card', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })}>
-                      {remote && pool.length > 0 && <CaseCube record={remote.record} turned={isLive ? remote.turned : remote.shown} rotation={rotation} lean={lean} />}
+                      {remote && pool.length > 0 && <CaseCube record={remote.record} turned={isLive ? remote.turned : remote.shown} rotation={rotation} lean={lean} isCovered={run.isHidden} />}
                     </button>
                   )}
             </div>
 
             <div className={css({ flexShrink: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3', textAlign: 'center' })}>
               <div {...closing} className={css({ position: 'relative', px: '12', touchAction: 'pan-y' })}>
-                <Clock startedAt={run.run ? run.run.startedAt : run.startedAt} endedAt={run.run?.endedAt} last={run.run || last?.id === closed ? undefined : last} byHand={!cube} canStart={Boolean(remote) || isOver} onPress={run.press} />
+                <Clock startedAt={run.run ? run.run.startedAt : run.startedAt} endedAt={run.run?.endedAt} last={run.run || !last || last.id === closed ? undefined : way === 'covered' ? { ...last, turnMs: last.turnMs + (last.lookMs ?? 0) } : last} byHand={!cube} canStart={Boolean(remote) || isOver} onPress={run.press} />
                 {last?.isBest && last.id !== closed && !run.run && run.startedAt === undefined && <strong className={css({ position: 'absolute', top: 'full', left: '0', right: '0', fontSize: 'sm', lineHeight: '1.2', color: 'go' })}>Your best</strong>}
                 {last && last.id !== closed && !run.run && run.startedAt === undefined && <button type="button" aria-label="Close the time" onClick={() => setClosed(last.id)} className={cx(step, css({ position: 'absolute', top: '0', right: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={16} strokeWidth={2.4} /></button>}
               </div>
               {run.error && <p role="alert" className={css({ fontSize: 'sm', color: 'stop' })}>{run.error}</p>}
               {isOver && run.run && <p className={small}>{run.run.results.filter((result) => result.success).length} of {run.run.cases} solved. {cube ? 'Any turn starts the next one.' : 'Tap the time for the next one.'}</p>}
-              {cube && !isOver && !results.length && <p className={small}>Turn the algorithm. Any side four times: next.</p>}
+              {cube && !isOver && !results.length && way !== 'covered' && <p className={small}>Turn the algorithm. Any side four times: next.</p>}
+              {way === 'covered' && <p role="status" className={cx(small, css({ minH: '1.4em' }))}>{run.isHidden ? '' : run.isOut ? 'The plan ran out. Finish it, or any side four times back: again.' : !run.results.length ? 'See it, know it, turn it. Your first turn covers it.' : last?.success && last.lookMs !== undefined && last.id !== closed ? `Look ${seconds(last.lookMs)}, turn ${seconds(last.turnMs)}` : ''}</p>}
               {!cube && (
                 <div className={css({ display: 'flex', alignItems: 'center', gap: '2' })}>
                   <button type="button" aria-label="Again" disabled={isOver} className={step} onClick={() => run.go('again')}><Icon d={IC.back} size={22} strokeWidth={2.4} /></button>
@@ -220,8 +221,8 @@ function NothingLeft({ choice, onAll }: { choice: Choice; onAll: () => void }) {
   )
 }
 
-function CaseCube({ record, turned, rotation, lean }: { record: AlgorithmRecord; turned: string[]; rotation: string; lean: Lean }) {
-  const style = artStyleFor(record.set) ?? 'full'
+function CaseCube({ record, turned, rotation, lean, isCovered }: { record: AlgorithmRecord; turned: string[]; rotation: string; lean: Lean; isCovered: boolean }) {
+  const style = isCovered ? 'covered' : artStyleFor(record.set) ?? 'full'
   const setupAlg = [rotation, heldSetup(record.setup), ...turned].filter(Boolean).join(' ')
   return <Cube3D setupAlg={setupAlg} lean={lean} mask={{ style, top: reportedSides(rotation).U }} from={record.orientations[0]?.endsWith('L') && record.set === 'F2L' ? 'left' : 'right'} />
 }

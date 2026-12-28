@@ -45,7 +45,7 @@ function Train({ detail, item }: { detail?: string; item?: string }) {
   if (detail === 'more') return <MorePage />
   if (detail === 'cross-plan') return <CrossDrill />
   if (!detail) return <LastPractised />
-  if (!trainer || trainer.kind === 'cases-now') return <RemoteTrainer key={`${detail}/${item}`} wanted={detail === 'f2l-cube' ? 'F2L' : CASE_SETS.find((set) => set === item)} isForYours={detail === 'yours'} />
+  if (!trainer || trainer.kind === 'cases-now') return <RemoteTrainer key={`${detail}/${item}`} wanted={detail === 'f2l-cube' ? 'F2L' : CASE_SETS.find((set) => set === item)} isForYours={detail === 'yours'} isCovered={item === 'covered'} />
   return <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage>
 }
 
