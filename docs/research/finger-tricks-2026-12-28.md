@@ -22,10 +22,10 @@ The thumb positions follow from the start and the turns of the wrist. For all fo
 
 | | Turns that agree |
 |---|---|
-| Ga | 15 of 15 |
+| Ga | 14 of 15: the second R2 is started by the right index finger |
 | Gb | 13 of 15: D' is the left ring, not the right, and one R is pushed by the middle finger |
 | Gd | 12 of 15 |
-| Gc | 10 of 15 |
+| Gc | 11 of 15 |
 
 So the model is a fair guess and no more, and the page now says which of the two it shows.
 
