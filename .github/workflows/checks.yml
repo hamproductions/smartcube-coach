@@ -44,3 +44,8 @@ jobs:
       - run: bun run build
         env:
           VITE_BASE_PATH: /smartcube-coach/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: dist
+          retention-days: 3

@@ -32,6 +32,8 @@ const NONE: never[] = []
 let closedLast: string | undefined
 const countOf = (alg: string) => alg.split(/\s+/).filter(Boolean).length
 const inSeconds = (ms: number) => (ms / 1000).toFixed(2)
+/** Most breaks between two solves of a sitting are shorter. A longer one is time to read. */
+const PAUSE_MS = 60_000
 const freshScramble = () => { void newSharedScramble().catch(() => undefined) }
 
 /** The scramble and the capture belong to the whole app, so a solve started here and finished elsewhere is one solve. */
@@ -116,6 +118,14 @@ export function SolveRoute() {
     return (moment === 'rest' || moment === 'scrambling') && last && !isTimeClosed ? timeOf(last) : '0.00'
   }
 
+  const [isPaused, setIsPaused] = useState(false)
+  useEffect(() => {
+    setIsPaused(false)
+    if (moment !== 'rest') return
+    const timer = window.setTimeout(() => setIsPaused(true), PAUSE_MS)
+    return () => window.clearTimeout(timer)
+  }, [moment, last?.id])
+
   // The coach reads normal solves only. The others are practice with a rule of their own.
   const isNormal = kind === 'default'
   const round = useRound(isNormal ? solves : NONE, isNormal ? stages : NONE)
@@ -157,11 +167,12 @@ export function SolveRoute() {
         timerRef={timerElement}
         connected={connected}
         connecting={link.connecting}
+        isComingBack={link.isComingBack}
         splits={splits}
         line={line}
         cube={<LiveCube alg={liveAlg(capture, connected)} scrambledAt={capture.scrambledAt} />}
-        coach={round && <RoundCoach view={round} data={{ solves, stages }} listening={isListening} />}
-        offer={kindOffer && <KindOfferCard asked={kindOffer} />}
+        coach={round && <RoundCoach key={last?.id} view={round} data={{ solves, stages }} listening={isListening} isPaused={isPaused} />}
+        offer={kindOffer && isPaused && <KindOfferCard asked={kindOffer} />}
         reminder={round?.rule}
         isRound={round?.step === 'round' && !kindOffer}
         isAside={isAside}

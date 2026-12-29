@@ -190,7 +190,7 @@ export function RemoteTrainer({ wanted, isForYours = false, isCovered = false }:
               {!cube && (
                 <div className={css({ display: 'flex', alignItems: 'center', gap: '2' })}>
                   <button type="button" aria-label="Again" disabled={isOver} className={step} onClick={() => run.go('again')}><Icon d={IC.back} size={22} strokeWidth={2.4} /></button>
-                  <button type="button" onClick={() => void connect()} disabled={link.connecting} className={connectKey}><BluetoothIcon size={16} />{link.connecting ? 'Connecting' : 'Connect cube'}</button>
+                  {!link.isComingBack && <button type="button" onClick={() => void connect()} disabled={link.connecting} className={connectKey}><BluetoothIcon size={16} />{link.connecting ? 'Connecting' : 'Connect cube'}</button>}
                   <button type="button" aria-label={run.run ? 'Skip' : 'Next'} disabled={isOver} className={step} onClick={() => run.go('next')}><Icon d="M9 6l6 6-6 6" size={22} strokeWidth={2.4} /></button>
                 </div>
               )}

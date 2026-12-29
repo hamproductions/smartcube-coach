@@ -14,7 +14,7 @@ import { SolvedGesture } from './solvedGesture'
 import { reportedSides, viewRotationForHold, type Side } from '../domain/cubeHold'
 import { readPreferences } from '../storage/preferences'
 import { keepScramble, takeKeptScramble } from './keptScramble'
-import { CubeLink } from './cubeLink'
+import { CubeLink, RESTING } from './cubeLink'
 import { forgetLastCube, lastCubeSource } from './sources'
 import { CubedexSolveTracker, type SolveTrackerSnapshot } from './cubedex/solveTracker'
 import { CaptureSession, type CaptureSnapshot } from './capture'
@@ -31,6 +31,8 @@ export type CubeConnectionValue = {
   connecting: boolean
   /** Looking for the known cube by itself. */
   searching: boolean
+  /** The known cube sleeps or is looked for: its next turn brings it back, and nobody has to press anything. */
+  isComingBack: boolean
   batteryLevel?: number
   connect(source: CubeInputSource): Promise<CubeInputHandle | undefined>
   disconnect(): Promise<void>
@@ -152,9 +154,10 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
   useEffect(() => onSolvedGesture(() => setStatus(MARKED_SOLVED)), [])
   useRestingCube(handle, subscribe, whatKeepsTheCube, () => void link.current?.rest())
 
+  const isComingBack = !handle && (searching || status === RESTING)
   const value = useMemo<CubeConnectionValue>(
-    () => ({ handle, status, connecting, searching, batteryLevel, connect, disconnect, subscribe, setStatus }),
-    [handle, status, connecting, searching, batteryLevel, connect, disconnect, subscribe]
+    () => ({ handle, status, connecting, searching, isComingBack, batteryLevel, connect, disconnect, subscribe, setStatus }),
+    [handle, status, connecting, searching, isComingBack, batteryLevel, connect, disconnect, subscribe]
   )
 
   return <CubeConnectionContext.Provider value={value}>{children}</CubeConnectionContext.Provider>

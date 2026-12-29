@@ -64,11 +64,15 @@ Keyboard: Space or Enter = primary action (start, submit, next). Number keys 1 t
 
 Code: `src/coaching/round.ts` (what cost most), `src/coaching/useRound.ts` (what to say now), `src/components/solve/RoundCoach.tsx`. In sight under the time at 375 x 728 without scrolling.
 
-1. **Before the first solve**: the one thing from the last solves, and what to do about it.
-2. **During inspection**: only what to do, large.
-3. **After each solve**: whether that one thing showed, and the case that cost most in this solve with its picture ("15 turns, 9 do it"). One tap trains it, with the algorithm in sight, for that visit only. When the thing being worked on did show, only that is said, and the button drills it. Five marks fill up.
-4. **After five**: what cost most in these five, with a button for a drill of exactly that. The right side turned four times starts it too. Nothing interrupts: the next scramble is already there.
-5. **After the drill** any turn leads back, and the next five say whether it showed less often.
+In a sitting it is about half a minute from the end of one solve to the start of the next, scrambling included. So the coach says **one sentence**, and everything else waits. It opens with a tap on the sentence, or by itself after a minute without a turn, because most breaks are shorter.
+
+1. **Before the first solve**: what to do, from the last solves.
+2. **During inspection**: the same, large.
+3. **After each solve**: whether that one thing showed. Five marks fill up. Waiting behind it: what to do about it, the case that cost most in this solve with its picture ("15 turns, 9 do it"), and the button to train it.
+4. **After five**: what cost most in these five. Waiting behind it: the button for a drill of exactly that. The right side turned four times starts it too. Nothing interrupts: the next scramble is already there.
+5. **After the drill** any turn leads back, and the next five say whether it showed less often. That is then the sentence.
+
+From opening the app to the first solve, and from one solve to the next, nothing has to be touched. While the app looks for a cube it knows, it says "Turn a side to wake it up" and has no Connect button.
 
 Seven things are told apart: the plan of the cross, the way into the first pair, waits between pairs, stops inside a pair, the look before the last layer, an algorithm that breaks, and pairs with too many turns. Each is measured against the solver's own better solves (the best quarter of the last thousand). What shows in more than one of the five comes before a single accident. Checked on the November export: 218 fives had five of the seven as their top finding (long pairs 104, cross 57, stops inside a pair 45, a broken algorithm 8, waits between pairs 4), and solves with any of the seven were 0.7 to 2.0 s slower than solves without it.
 
@@ -89,7 +93,7 @@ Rule 1 above still holds: the solve timer never starts on its own.
 
 "Next solves" under the results has one switch: Normal, Slow, One-handed. It holds while solves keep coming; 45 minutes after the last one it is Normal again. Each kind has its own list and averages. Slow and one-handed solves get no tip, because the coach's limits come from normal ones. A coached session is always normal.
 
-When two solves in a row look one-handed, the place of the tip asks: keep them apart, or no. It names the whole unbroken run, because nobody answers with both hands on the cube. One tap moves them and sets the switch, unless the answer comes hours later. When both hands are back on the cube, it asks to go back. On Stats the same question comes once for solves of the past. A no counts for these solves on every page and every device (`solve.kind.no`), and it is quiet for the rest of the sitting. A forgotten Slow is not asked about, because slow solves can mostly not be told from normal ones. In the breakdown of a solve its kind can be changed by hand.
+When two solves in a row look one-handed, the place of the tip asks in the next break: keep them apart, or no. It names the whole unbroken run, because nobody answers with both hands on the cube. One tap moves them and sets the switch, unless the answer comes hours later. When both hands are back on the cube, it asks to go back. On Stats the same question comes once for solves of the past. A no counts for these solves on every page and every device (`solve.kind.no`), and it is quiet for the rest of the sitting. A forgotten Slow is not asked about, because slow solves can mostly not be told from normal ones. In the breakdown of a solve its kind can be changed by hand.
 
 ## Solve (`#/solve`)
 

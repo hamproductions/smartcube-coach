@@ -56,7 +56,7 @@ export function DrillStage({ title, above, cube, cubeLabel, isPressed, onCube, d
           {!isConnected && (
             <div className={css({ display: 'flex', alignItems: 'center', gap: '2' })}>
               <button type="button" aria-label="Again" className={step} onClick={() => onGo('again')}><Icon d={IC.back} size={22} strokeWidth={2.4} /></button>
-              <button type="button" onClick={() => void connect()} disabled={link.connecting} className={connectKey}><BluetoothIcon size={16} />{link.connecting ? 'Connecting' : 'Connect cube'}</button>
+              {!link.isComingBack && <button type="button" onClick={() => void connect()} disabled={link.connecting} className={connectKey}><BluetoothIcon size={16} />{link.connecting ? 'Connecting' : 'Connect cube'}</button>}
               <button type="button" aria-label="Next" className={step} onClick={() => onGo('next')}><Icon d="M9 6l6 6-6 6" size={22} strokeWidth={2.4} /></button>
             </div>
           )}

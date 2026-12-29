@@ -31,6 +31,8 @@ export type SolveCockpitProps = {
   timerRef?: Ref<HTMLDivElement>
   connected: boolean
   connecting: boolean
+  /** The app is looking for a known cube, so there is nothing to press. */
+  isComingBack: boolean
   splits: StageSplit[]
   /** Kind of solves and the averages, in one line. */
   line: string
@@ -77,7 +79,7 @@ const SECOND_TAP_MS = 500
 const MOODS = { calm: css({ color: 'cube.u' }), soon: css({ color: 'cube.d' }), late: css({ color: 'stop' }) }
 
 export function SolveCockpit(props: SolveCockpitProps) {
-  const { moment, scramble, progress, elapsed, inspection, hasInspection, isTimeClosed, timerRef, connected, connecting, splits, line, cube, coach, offer, reminder, isAside, isRunning, isRound } = props
+  const { moment, scramble, progress, elapsed, inspection, hasInspection, isTimeClosed, timerRef, connected, connecting, isComingBack, splits, line, cube, coach, offer, reminder, isAside, isRunning, isRound } = props
   const swipe = useSwipe(props.onCloseTime)
   const cancelledAt = useRef(Number.NEGATIVE_INFINITY)
   const cancel = () => { cancelledAt.current = performance.now(); props.onCancel() }
@@ -126,8 +128,8 @@ export function SolveCockpit(props: SolveCockpitProps) {
           {!isTimeClosed && splits.length > 0 && <Split splits={splits} isBare={isRound} onOpen={props.onOpenSolve} />}
           {!connected ? (
             <div className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3' })}>
-              <button type="button" onClick={props.onConnect} disabled={connecting} className={primaryButton}>{connecting ? 'Connecting' : 'Connect cube'}</button>
-              <p className={css({ fontSize: 'sm', lineHeight: '1.4', color: 'inkVariant' })}>
+              {!isComingBack && <button type="button" onClick={props.onConnect} disabled={connecting} className={primaryButton}>{connecting ? 'Connecting' : 'Connect cube'}</button>}
+              <p className={css({ lineHeight: '1.4' }, isComingBack ? { fontSize: { base: 'lg', md: 'xl' }, fontWeight: 'semibold', maxW: '26ch', textWrap: 'balance' } : { fontSize: 'sm', color: 'inkVariant' })}>
                 <CubeAway otherwise={(
                   <>
                     <span className={css({ '@media (pointer: coarse)': { display: 'none' } })}>Or hold Space and let go to start by hand.</span>
@@ -136,7 +138,7 @@ export function SolveCockpit(props: SolveCockpitProps) {
                 )} />
               </p>
             </div>
-          ) : !isTimeClosed && (offer ?? coach)}
+          ) : !isTimeClosed && (offer || coach)}
         </div>
       )}
       {/* Over all rows, so that it stays at the edge of the screen when the coach says more than fits. */}
