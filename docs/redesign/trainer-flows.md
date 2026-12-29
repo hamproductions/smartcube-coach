@@ -20,7 +20,7 @@ With a cube connected nobody has to put it down. Code: `src/device/cubeRemote.ts
 | One side four times back (Train) | The same case again, or the one before when nothing was turned yet |
 | Any side, after a short stillness | On a verdict: go on |
 | D four times, or the side at the bottom in the solver's hold (Solve, Coach, Stats) | "My cube is solved" (`solvedGesture.ts`). Eight times once a scramble is under way, never during a solve |
-| One side eight times the same way | Drop a real solve and get a new scramble. Eight, because the top layer does get spun while looking |
+| One side eight times the same way | Cancel a real solve or its inspection, like the Cancel key and Escape. Eight, because the top layer does get spun while looking: up to six times in 3,984 recorded solves |
 | The sides a piece sits on | "It is there" (piece and pair tracking) |
 | The side with that centre colour | That colour (hidden colours) |
 | The side shown next to an answer | That answer (name the case, edge orientation) |
@@ -93,11 +93,14 @@ When two solves in a row look one-handed, the place of the tip asks: keep them a
 
 Code: `src/components/solve/`. What it left out and why: `docs/research/quiet-pages-2026-12-28.md`.
 
+The cube is on the screen in every moment and never moves or changes its size: every part of the page has its own place, empty when it has nothing to say (`places` in `SolveCockpit.tsx`). Without a connected cube it shows what the scramble makes. Sideways it stands beside the rest.
+
 1. **At rest**: the next scramble, the last time, its split, and the one thing the coach says. One line at the bottom: the kind of solves with the average of five, inspection on or off, and a new scramble. A tap on the split opens the whole solve over the page.
 2. **Scrambling**: the scramble, the last time and the cube. The time is closed with the x or a swipe.
 3. **Scrambled**: black. 0.00 and what to keep in mind. With inspection on, the seconds left from 15, "8 seconds" and "12 seconds" in words and colour. +2 and DNF count only when switched on, and so does a tone (`useInspectionClock.ts`, `src/storage/inspection.ts`).
-4. **Solving**: the time.
-5. **Results** open from the line: quick choices, averages, trend, list, "Next solves" (the kind and the inspection switches), what to work on, all stats.
+4. **Solving**: the time and Cancel.
+5. **Cancelled**: from the inspection on, by the key, Escape, or one side eight times. Nothing is saved. The next scramble starts from where the cube is. Whether the solver follows it or solves the cube first is open, so no turn is called wrong until three turns of it were followed; after a short stillness the scramble goes on from the new position (`cancelSolve`, `isAfterCancel`). By hand a cancelled inspection keeps its scramble.
+6. **Results** open from the line: quick choices, averages, trend, list, "Next solves" (the kind and the inspection switches), what to work on, all stats.
 
 ### When contact is lost
 

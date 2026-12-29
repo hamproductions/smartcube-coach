@@ -89,10 +89,11 @@ function Running({ run, data, records }: Loaded) {
       {error && <p role="alert" className={css({ px: '6', py: '2', fontSize: 'sm', color: 'error' })}>{error}</p>}
       <div className={css({ flex: '1', display: 'grid', gridTemplateColumns: { base: '1fr', lg: 'minmax(20rem, 2fr) minmax(0, 3.4fr)' }, gridTemplateRows: { base: 'auto 1fr', lg: '1fr' }, minH: '0' })}>
         <CoachWords block={block} state={state} />
-        <section aria-label="Your turn" className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: { base: '4', lg: '6' }, px: { base: '4', lg: '10' }, py: { base: '5', lg: '6' }, minW: '0', overflowY: { lg: 'auto' }, transition: 'background 160ms' }, mine ? { bg: 'cube.d', color: 'body' } : {})}>
-          <CubeCheck isReal={block?.kind === 'solves'} />
+        <section aria-label="Your turn" className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: { base: '4', lg: '6' }, px: { base: '4', lg: '10' }, py: { base: '5', lg: '6' }, minW: '0', overflowY: { lg: 'auto' }, transition: 'background 160ms' }, mine ? { bg: 'cube.d', color: 'body' } : {}, block?.kind === 'solves' && { justifyContent: { base: 'flex-start', lg: 'center' } })}>
+          {block?.kind !== 'solves' && <CubeCheck isReal={false} />}
           <Work block={block} state={state} data={data} ready={Boolean(engine)} />
           {block?.kind !== 'solves' && <div className={css({ w: { base: 'min(76vw, 40dvh)', lg: 'min(50dvh, 480px)' }, aspectRatio: '1', flexShrink: '0' })}><Cube3D setupAlg={[rotation, state.cube].filter(Boolean).join(' ')} lean={gyro.lean} mask={isCovered ? { style: 'covered', top: reportedSides(rotation).U } : undefined} /></div>}
+          {block?.kind === 'solves' && <CubeCheck isReal />}
         </section>
       </div>
     </div>

@@ -57,12 +57,16 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
   const small = css({ fontSize: 'md', lineHeight: '1.35', color: 'inkVariant' })
   return (
     <section aria-label="Coach" className={css({ w: 'full', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2', textAlign: 'center' })}>
-      {view.step !== 'before' && <Marks marks={view.marks} />}
-      {view.step === 'round' && view.ao5 !== undefined && <p className={small}>These five: {(view.ao5 / 1000).toFixed(2)}{view.best && ', your best five this month'}</p>}
+      {view.step !== 'before' && (
+        <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: '3', rowGap: '1' })}>
+          <Marks marks={view.marks} />
+          {view.step === 'round' && view.ao5 !== undefined && <p className={small}>These five: {(view.ao5 / 1000).toFixed(2)}{view.best && ', your best five this month'}</p>}
+        </div>
+      )}
       {view.step === 'before' && good && <p className={small}>{good.text}</p>}
       {view.change && <p className={small}>{view.change.text}</p>}
       <div aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '1' })}>
-        <h2 className={css({ fontSize: { base: '24px', md: '30px' }, lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })}>{view.headline}</h2>
+        <h2 className={css({ fontSize: { base: '24px', md: 'min(30px, 5.4dvh)' }, lineHeight: '1.1', fontWeight: 'heavy', letterSpacing: '-0.03em', textWrap: 'balance' })}>{view.headline}</h2>
         {!dear && <p className={small}>{view.cue}</p>}
       </div>
       {dear && <DearCase dear={dear} />}
@@ -70,10 +74,10 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
       {view.step === 'round' && switched && <p className={small}>{WHY_OTHER[switched.outcome]}</p>}
       {view.step === 'round' && isBack && <p className={small}>The other exercise has not helped either. Back to the drill.</p>}
       {view.step === 'round' && view.loss && (
-        <>
-          <button type="button" className={cx(primaryButton, css({ mt: '2' }))} onClick={start}>{instead ? `Open ${instead.name}` : 'Drill that now'}</button>
-          {listening && <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>Or turn the right side four times.</span>}
-        </>
+        <div className={css({ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3' })}>
+          <button type="button" className={primaryButton} onClick={start}>{instead ? `Open ${instead.name}` : 'Drill that now'}</button>
+          {listening && <span className={css({ maxW: '17ch', fontSize: 'sm', lineHeight: '1.3', color: 'inkVariant', textAlign: 'left' })}>Or turn the right side four times.</span>}
+        </div>
       )}
     </section>
   )

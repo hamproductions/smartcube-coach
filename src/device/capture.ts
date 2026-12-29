@@ -2,7 +2,7 @@ import type { KPattern } from 'cubing/kpuzzle'
 import { patternToPlayerAlg } from '../domain/cubedex/scramble'
 import { evaluateScramble, followScrambleWithPrefixes, isSolvedPattern, nextExpectedMove, scramblePrefixStates } from '../domain/scramble'
 
-export type CaptureStatus = 'idle' | 'scrambling' | 'ready' | 'inspection' | 'solving' | 'complete'
+export type CaptureStatus = 'idle' | 'scrambling' | 'ready' | 'inspection' | 'solving' | 'complete' | 'cancelled'
 
 export type CaptureSnapshot = {
   status: CaptureStatus
@@ -20,6 +20,8 @@ export type CaptureSnapshot = {
   matchedIndex?: number
   /** Off the scramble and the cube is back to solved, so the scramble should start over. */
   backToSolved?: boolean
+  /** A solve was given up, and nobody knows yet whether the solver scrambles on or solves the cube first. No turn is wrong until then. */
+  isAfterCancel?: boolean
   /** Off the scramble by more than a few turns, so undoing is no longer the quick way back. */
   recoveryUnreachable?: boolean
   /** Host time the scramble was verified; the gyro is re-zeroed here. */
@@ -50,6 +52,9 @@ export type CompletedCapture = {
   /** Turns worked out from two reports because contact was lost while they were made. */
   missedTurns?: number
 }
+
+/** After so many turns along it the scramble is being followed, and not met by chance. */
+const FOLLOWS = 3
 
 type ClockPoint = { cube: number; host: number }
 
@@ -136,6 +141,7 @@ export class CaptureSession {
   private lastGyro?: { quaternion: { x: number; y: number; z: number; w: number }; at: number }
   private recordScramble = ''
   private missedTurns = 0
+  private isAfterCancel = false
   private hasNoTime = false
   /** What the clock of the turns is ahead of the page's clock. */
   private clockAhead = 0
@@ -166,6 +172,7 @@ export class CaptureSession {
     this.missedTurns = 0
     this.hasNoTime = false
     this.start = from?.pattern
+    this.isAfterCancel &&= from !== undefined
     this.gyro = []
     this.gyroReference = undefined
     this.recordScramble = scramble
@@ -175,7 +182,8 @@ export class CaptureSession {
       startAlg: from ? safePlayerAlg(from.pattern) : undefined,
       scrambleMoves: [],
       solveMoves: [],
-      offTrack: false
+      offTrack: false,
+      isAfterCancel: this.isAfterCancel
     }
     this.emit()
     try {
@@ -200,6 +208,7 @@ export class CaptureSession {
 
   reset() {
     this.generation += 1
+    this.isAfterCancel = false
     this.solveEvents = []
     this.start = undefined
     this.recordScramble = ''
@@ -229,6 +238,18 @@ export class CaptureSession {
   private markGyroReference() {
     const quaternion = this.lastGyro?.quaternion
     this.gyroReference = quaternion ? [quaternion.x, quaternion.y, quaternion.z, quaternion.w] : undefined
+  }
+
+  /** Gives up the solve under way. Nothing is recorded, and what is turned from now on belongs to the next scramble. */
+  cancel() {
+    if (!['ready', 'inspection', 'solving'].includes(this.state.status)) return false
+    this.generation += 1
+    this.solveEvents = []
+    this.pendingMoves = []
+    this.isAfterCancel = true
+    this.state = { status: 'cancelled', scramble: this.state.scramble, startAlg: this.state.startAlg, scrambleMoves: this.state.scrambleMoves, solveMoves: this.state.solveMoves, offTrack: false }
+    this.emit()
+    return true
   }
 
   invalidate() {
@@ -393,6 +414,8 @@ export class CaptureSession {
       this.state.recovery = divergence?.fix
       this.state.backToSolved = this.state.offTrack && (divergence?.solved ?? false)
       this.state.recoveryUnreachable = this.state.offTrack && divergence !== undefined && divergence.fix === undefined
+      if (verified || (!this.state.offTrack && this.state.matchedIndex >= FOLLOWS)) this.isAfterCancel = false
+      this.state.isAfterCancel = this.isAfterCancel
       if (verified) {
         this.state.status = 'ready'
         this.state.scrambledAt = hostTimestamp
@@ -407,7 +430,7 @@ export class CaptureSession {
 
     // Between the solve finishing and the next scramble being armed the solver is already
     // turning. Hold those turns instead of discarding them; `setScramble` replays them.
-    if (this.state.status === 'complete') {
+    if (this.state.status === 'complete' || this.state.status === 'cancelled') {
       this.pendingMoves.push({ move, cubeTimestamp, hostTimestamp })
       return
     }

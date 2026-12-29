@@ -58,7 +58,7 @@ describe('keyboard timer across consecutive solves, inspection off', () => {
     await renderPlayground()
 
     for (let solve = 0; solve < 3; solve += 1) {
-      await driveOneSolve('Escape', 'Escape')
+      await driveOneSolve('Enter', 'Enter')
       await waitFor(async () => expect(await repositories.solves.all()).toHaveLength(solve + 1), { timeout: 5_000 })
     }
 
@@ -84,8 +84,8 @@ describe('keyboard timer across consecutive solves, inspection off', () => {
 
     await renderPlayground()
 
-    await driveOneSolve('Escape', 'Escape')
-    await driveOneSolve('Escape', 'Escape')
+    await driveOneSolve('Enter', 'Enter')
+    await driveOneSolve('Enter', 'Enter')
 
     await waitFor(async () => expect((await repositories.solves.all())).toHaveLength(2), { timeout: 10_000 })
 
@@ -102,8 +102,8 @@ describe('keyboard timer across consecutive solves, inspection off', () => {
     await sleep(1_000)
     fireEvent.keyUp(window, { code: 'Space', key: ' ' })
     await sleep(2_000)
-    fireEvent.keyDown(window, { code: 'Escape', key: 'Escape' })
-    fireEvent.keyUp(window, { code: 'Escape', key: 'Escape' })
+    fireEvent.keyDown(window, { code: 'Enter', key: 'Enter' })
+    fireEvent.keyUp(window, { code: 'Enter', key: 'Enter' })
     // The cockpit has no .time-chip markup; the observable outcome is the stored solve.
     await waitFor(async () => expect(await repositories.solves.all()).toHaveLength(1), { timeout: 5_000 })
 
@@ -114,7 +114,7 @@ describe('keyboard timer across consecutive solves, inspection off', () => {
 
     expect(await repositories.solves.all()).toHaveLength(1)
 
-    await driveOneSolve('Escape', 'Escape')
+    await driveOneSolve('Enter', 'Enter')
     await waitFor(async () => expect(await repositories.solves.all()).toHaveLength(2), { timeout: 5_000 })
     expect(await repositories.solves.all()).toHaveLength(2)
   }, 30_000)
@@ -123,7 +123,7 @@ describe('keyboard timer across consecutive solves, inspection off', () => {
     await renderPlayground()
 
     for (let solve = 0; solve < 3; solve += 1) {
-      await driveOneSolveWithRepeatedKeydowns('Escape', 'Escape')
+      await driveOneSolveWithRepeatedKeydowns('Enter', 'Enter')
       await waitFor(async () => expect(await repositories.solves.all()).toHaveLength(solve + 1), { timeout: 5_000 })
     }
 

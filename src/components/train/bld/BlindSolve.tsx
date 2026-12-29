@@ -101,6 +101,7 @@ export function BlindSolve() {
         {over && (
           <>
             <p className={big} role="status">{phase === 'solved' ? 'Solved blind.' : 'Not solved.'}</p>
+            <div className={css({ w: 'full', maxW: '20rem', aspectRatio: '1' })}><Cube3D setupAlg={screen.alg} /></div>
             <p className={css({ fontSize: 'xl', fontWeight: 'bold', fontVariantNumeric: 'tabular-nums' })}>{seconds(memoMs)} s memo, {seconds(turnMs)} s turning</p>
             <div className={row}><Button variant="solid" onClick={() => void begin()}>Next one <Cue /></Button></div>
           </>

@@ -36,9 +36,9 @@ Solve:
 |---|---|
 | Scramble, time, split | Stay. The time stays through the next scramble until it is closed or the next solve starts |
 | The coach's tip, five marks, "Drill that now" | Stay, as text instead of a card |
-| The cube | While scrambling, or when the time is closed |
+| The cube | Always, since 29 December: scrambling, inspection, solve and after it, in one place |
 | Connect | Once, and only without a cube |
-| New scramble | A sign beside the line. During a solve a touch shows "Drop this one" |
+| New scramble | A sign beside the line. During inspection and solve there is one key, Cancel |
 | Kind of solves, averages, trend, list, "What to work on" | One tap away, behind the line "Normal, ao5" |
 | Turns, TPS and fluency of the last solve, the line that breaks where the turning stopped | One tap away, in the whole solve behind the split |
 | "Solve 33", "0 / 21", "Turn the cube to start" | Gone |

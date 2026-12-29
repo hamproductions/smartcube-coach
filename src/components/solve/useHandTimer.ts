@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { newSharedScramble } from '../../device/CubeConnection'
 import { kindForSolve } from '../../device/currentKind'
 import { createId } from '../../domain/ids'
 import {
   ARM_HOLD_MS,
   handleArmTimeout,
+  handleEscape,
   handleHoldCancel,
   handleSpaceDown,
   handleSpaceUp,
@@ -16,6 +17,7 @@ import {
 import { ANALYSIS_VERSION, type SolveRecord } from '../../domain/models'
 import type { Inspection } from '../../storage/inspection'
 import { saveSolve } from '../../storage/saveSolve'
+import { isOnCancel } from './CancelKey'
 
 /** The timer for a cube that sends nothing: the space bar, or a finger on the time. */
 export function useHandTimer({ connected, pendingScramble, isReading, inspection, onSaved }: {
@@ -41,8 +43,9 @@ export function useHandTimer({ connected, pendingScramble, isReading, inspection
       // Space activates a focused button/link; hijacking it made "Done scrambling" and
       // "Connect Smart Cube" unreachable for keyboard users.
       if (target && (/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName) || target.isContentEditable || target.getAttribute('role') === 'button')) return
+      if (event.key === 'Escape') return
       const now = performance.now()
-      // A running timer stops on ANY key, as every speedcubing timer does — you slam the
+      // A running timer stops on ANY key but Escape, as every speedcubing timer does — you slam the
       // keyboard, you don't hunt for the space bar. Only the start is space-specific.
       if (timerPhase.current === 'running') {
         event.preventDefault()
@@ -68,6 +71,7 @@ export function useHandTimer({ connected, pendingScramble, isReading, inspection
   const timerElement = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const onTouchStart = (event: TouchEvent) => {
+      if (isOnCancel(event.target)) return
       const now = performance.now()
       if (timerPhase.current === 'running') {
         event.preventDefault()
@@ -131,5 +135,6 @@ export function useHandTimer({ connected, pendingScramble, isReading, inspection
       .catch(() => undefined)
   }, [timer.phase, timer.startedAt, timer.stoppedAt])
 
-  return { timer, timerElement }
+  const cancel = useCallback(() => setTimer(handleEscape), [])
+  return { timer, timerElement, cancel }
 }

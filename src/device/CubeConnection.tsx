@@ -375,7 +375,10 @@ export function ensureSharedCapture() {
     },
     (snapshot) => {
       for (const listener of captureListeners) listener(snapshot)
-      if (snapshot.status === 'scrambling' && (snapshot.backToSolved || snapshot.recoveryUnreachable)) restartLostScramble()
+      clearTimeout(standingStill)
+      if (snapshot.status !== 'scrambling') return
+      if (snapshot.backToSolved || (snapshot.recoveryUnreachable && !snapshot.isAfterCancel)) restartLostScramble()
+      else if (snapshot.isAfterCancel && snapshot.offTrack) standingStill = setTimeout(restartLostScramble, STANDS_STILL_MS)
     }
   )
   sharedCapture.current.countsInspection = () => inspectionRules().isOn && inspectionRules().hasPenalties
@@ -384,10 +387,18 @@ export function ensureSharedCapture() {
 }
 
 let restarting: Promise<unknown> | undefined
+let standingStill: ReturnType<typeof setTimeout> | undefined
+/** After a cancelled solve the scramble waits for the hands to stop, and then goes on from there. */
+const STANDS_STILL_MS = 600
 
 function restartLostScramble() {
   if (restarting || captureSuspended) return
   restarting = newSharedScramble().catch(() => undefined).finally(() => { restarting = undefined })
+}
+
+/** The solve under way does not count. The next scramble starts from where the cube is now. */
+export async function cancelSolve() {
+  if (ensureSharedCapture().cancel()) await newSharedScramble()
 }
 
 export function subscribeCapture(listener: (snapshot: CaptureSnapshot) => void) {

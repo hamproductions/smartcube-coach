@@ -3,22 +3,20 @@ import { useAside, useStepAside } from '../../app/stepAside'
 import { deepenImportedSolve } from '../../coaching/history/importHistory'
 import { useRound } from '../../coaching/useRound'
 import type { CaptureSnapshot } from '../../device/capture'
-import { currentTargetScramble, ensureSharedCapture, ensureSharedScramble, newSharedScramble, subscribeCapture, subscribeScramble, useCubedexCubeTracker } from '../../device/CubeConnection'
+import { cancelSolve, currentTargetScramble, ensureSharedCapture, ensureSharedScramble, newSharedScramble, subscribeCapture, subscribeScramble, useCubedexCubeTracker } from '../../device/CubeConnection'
 import { DROP_SOLVE_TURNS, useFullTurn, useTurning } from '../../device/cubeRemote'
 import { setCurrentKind, useCurrentKind } from '../../device/currentKind'
 import { subscribeSolveSaved } from '../../device/recordCapture'
 import { buildInsights } from '../../domain/coachInsights'
-import { viewRotationForHold } from '../../domain/cubeHold'
 import { keyboardTimerElapsedMs } from '../../domain/keyboardTimer'
 import type { SolveRecord, StageRecord } from '../../domain/models'
 import { KINDS, kindOf, ofKind } from '../../domain/solveKind'
 import { repositories, setPenalty } from '../../storage/database'
 import { setInspection, useInspection } from '../../storage/inspection'
-import { defaultPreferences, readPreferences } from '../../storage/preferences'
 import { useConnectAction } from '../shell/CubeStatus'
 import { BreakdownDialog } from './BreakdownDialog'
-import { Cube3D } from './Cube3D'
 import { KindOfferCard, KindPicker } from './KindPicker'
+import { LiveCube, liveAlg } from './LiveCube'
 import { RoundCoach, useDrillByTurning } from './RoundCoach'
 import { SolveAnalysis } from './SolveAnalysis'
 import { SolveCockpit, type SolveMoment } from './SolveCockpit'
@@ -84,22 +82,8 @@ export function SolveRoute() {
   const isReading = useRef(false)
   isReading.current = detailId !== undefined || isShelfOpen
   const inspection = useInspection()
-  const { timer, timerElement } = useHandTimer({ connected, pendingScramble: scramble, isReading, inspection, onSaved: readAgain })
+  const { timer, timerElement, cancel: cancelByHand } = useHandTimer({ connected, pendingScramble: scramble, isReading, inspection, onSaved: readAgain })
   const isByHand = timer.phase !== 'idle' && timer.phase !== 'stopped'
-
-  const [, setTick] = useState(0)
-  useEffect(() => {
-    if (timer.phase !== 'running' && capture.status !== 'solving') return
-    let frame = 0
-    const step = () => { setTick((count) => count + 1); frame = requestAnimationFrame(step) }
-    frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(frame)
-  }, [timer.phase, capture.status])
-
-  const [hold, setHold] = useState({ top: defaultPreferences.diagramTopColor, front: defaultPreferences.diagramFrontColor })
-  useEffect(() => {
-    void readPreferences().then((prefs) => setHold({ top: prefs.diagramTopColor, front: prefs.diagramFrontColor })).catch(() => undefined)
-  }, [])
 
   const moment: SolveMoment = isByHand || capture.status === 'solving' ? 'solving'
     : capture.status === 'ready' ? 'scrambled'
@@ -112,7 +96,12 @@ export function SolveRoute() {
   useStepAside(isBlack || isTurning, isBlack)
   const isAside = useAside() !== 'here'
 
-  useFullTurn(connected && capture.status === 'solving', freshScramble, '', DROP_SOLVE_TURNS)
+  const cancel = () => {
+    if (!isByHand) return void cancelSolve().catch(() => undefined)
+    cancelByHand()
+    if (timer.phase === 'running') freshScramble()
+  }
+  useFullTurn(connected && isBlack && !isByHand, cancel, '', DROP_SOLVE_TURNS)
 
   const [closedTime, setClosedTime] = useState(closedLast)
   const closeTime = () => { closedLast = last?.id ?? 'none'; setClosedTime(closedLast); setJustSolvedMs(undefined) }
@@ -150,9 +139,10 @@ export function SolveRoute() {
     <>
       <SolveCockpit
         moment={moment}
-        scramble={scramble}
-        progress={capture.status === 'scrambling' ? { done: Math.min(capture.matchedIndex ?? 0, countOf(capture.scramble)), offTrack: capture.offTrack, undo: capture.recovery ?? [] } : undefined}
-        elapsed={elapsed()}
+        scramble={capture.status === 'cancelled' ? '' : scramble}
+        progress={capture.status === 'scrambling' ? { done: Math.min(capture.matchedIndex ?? 0, countOf(capture.scramble)), offTrack: capture.offTrack, undo: capture.recovery ?? [], isAfterCancel: capture.isAfterCancel } : undefined}
+        elapsed={elapsed}
+        isRunning={timer.phase === 'running' || capture.status === 'solving'}
         inspection={inspectionView}
         hasInspection={inspection.isOn}
         isTimeClosed={isTimeClosed}
@@ -163,13 +153,15 @@ export function SolveRoute() {
         connecting={link.connecting}
         splits={splits}
         line={line}
-        cube={<Cube3D gyro gyroResetKey={capture.scrambledAt} viewRotation={viewRotationForHold(hold.top, hold.front)} setupAlg={[capture.startAlg ?? '', ...capture.scrambleMoves, ...capture.solveMoves].filter(Boolean).join(' ')} />}
+        cube={<LiveCube alg={liveAlg(capture, connected)} scrambledAt={capture.scrambledAt} />}
         coach={round && <RoundCoach view={round} data={{ solves, stages }} listening={isListening} />}
         offer={kindOffer && <KindOfferCard asked={kindOffer} />}
         reminder={round?.rule}
+        isRound={round?.step === 'round' && !kindOffer}
         isAside={isAside}
         onConnect={() => void connect()}
         onNewScramble={freshScramble}
+        onCancel={cancel}
         onOpenSolve={last && (() => setDetailId(last.id))}
         onOpenShelf={() => setIsShelfOpen(true)}
       />
