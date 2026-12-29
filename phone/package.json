@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "web": "cd .. && NODE_ENV=production bunx panda codegen --silent && NODE_ENV=production bunx vite build --config phone/vite.config.ts",
+    "web": "cd .. && NODE_ENV=production bunx panda codegen --silent && NODE_ENV=production bunx vite build --config phone/vite.config.ts && bun phone/pack.ts",
     "android": "bun run web && bun prepare.ts android",
     "ios": "bun run web && bun prepare.ts ios"
   },
@@ -14,6 +14,7 @@
     "@capacitor/app": "9.0.3",
     "@capacitor/cli": "9.2.1",
     "@capacitor/core": "9.2.1",
-    "@capacitor/ios": "9.2.1"
+    "@capacitor/ios": "9.2.1",
+    "cube-coach-updates": "file:./updates"
   }
 }

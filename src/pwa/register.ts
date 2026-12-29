@@ -21,6 +21,8 @@ export function setCriticalActivity(active: boolean) {
   criticalActivity = Math.max(0, criticalActivity + (active ? 1 : -1))
 }
 
+export const isPractising = () => criticalActivity > 0
+
 /** Runs once when the app starts, so any page makes the app installable and ready for offline use. */
 export async function startPwa() {
   if (!('serviceWorker' in navigator)) return change({ error: 'Offline shell unavailable: this browser has no service worker support' })

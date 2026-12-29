@@ -1,0 +1,11 @@
+{
+  "name": "cube-coach-updates",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lets the phone app start with newer pages from its own website, and go back when they do not start.",
+  "license": "UNLICENSED",
+  "author": "Cube Coach",
+  "repository": { "type": "git", "url": "https://github.com/hamproductions/smartcube-coach.git" },
+  "peerDependencies": { "@capacitor/core": ">=9.0.0" },
+  "capacitor": { "ios": { "src": "ios" }, "android": { "src": "android" } }
+}
