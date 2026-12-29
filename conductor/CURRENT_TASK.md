@@ -1,9 +1,9 @@
 # Current task: everything the owner still opens acubemy for
 
-Live since 2026-12-29, 01:56: `624788c`, version 1.0.16, on the website, Android, iPhone and the owner's iPad. What is in it, how it was checked and the way back to 1.0.12 (`8148d88`): `docs/releases/1.0.16.md`. The version is the run number of `apps.yml`; builds made by hand for the iPad count too, so check the number before a release.
+Live since 2026-12-29, 16:32: `52a5c45`, version 1.0.17, on the website, Android and iPhone. The cube is on the Solve page in every moment, and a solve or its inspection can be cancelled. What is in it, how it was checked and the way back to 1.0.16 (`624788c`): `docs/releases/1.0.17.md`. The owner's iPad has 1.0.16 and gets 1.0.17 as soon as it is unlocked, with a backup before and a comparison after. The version is the run number of `apps.yml`; builds made by hand for the iPad count too, so check the number before a release.
 
 ## First next action
-Next version, on `coach-next-2`, not public: the cube stays on the Solve page in every moment, and a solve or its inspection can be cancelled (key, Escape, one side eight times). Solves in a coach session have both too. Pictures outside the repository under `data/evidence/2026-12-29-cube-always/`. Public only after the owner's word; the next number of `apps.yml` is 17. Wait for the owner's own solves. No further drill before that. The owner's first solves and drills with the real cube decide what comes next; numbers and reasons are in `docs/research/cross-2026-12-28.md`, `pairs-2026-12-28.md` and `finger-tricks-2026-12-28.md`. A dropped cube, a wrong reset or a vanished time comes first.
+Wait for the owner's own solves. No further drill before that. The owner's first solves and drills with the real cube decide what comes next; numbers and reasons are in `docs/research/cross-2026-12-28.md`, `pairs-2026-12-28.md` and `finger-tricks-2026-12-28.md`. A dropped cube, a wrong reset or a vanished time comes first.
 
 After a day of use read the connection log from the iPad (`smartcube-coach:connection-log`, or Settings, Diagnostics): `dropped` entries are faults, and `rested` entries followed at once by `connected` ones mean that the cube does not go to sleep. By 22:53 on 28 December the owner had not opened the app since 1.0.9.
 
@@ -20,7 +20,7 @@ Two timing suspicions from the review of `573b0a8`, not proven and left alone:
 1. `git fetch`; merge `origin/main` if it moved, then the full tests again. The last commit must not say `[skip ci]`.
 2. `git push origin coach-next-2:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
 3. Look at the public page at 390 px: old solves still there, one simulated solve, then with the test account against a local copy of the account service.
-4. Way back: `624788c`. How it is done, for the website and for phones: `docs/releases/1.0.16.md`.
+4. Way back: `52a5c45`. How it is done, for the website and for phones: `docs/releases/1.0.17.md`.
 
 An update keeps the data of an installed app: the iPad's app (its own app id, `phone/install-ios.sh`) still had its solves after several installs over it, and the Android file has the same key and id as before. Installing on a device needs the owner's word each time.
 
