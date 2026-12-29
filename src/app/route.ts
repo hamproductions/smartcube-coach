@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useState } from 'react'
 
 export type Section = 'coach' | 'solve' | 'train' | 'stats' | 'sheets' | 'browse' | 'settings'
 export type Route = { section: Section; detail?: string; item?: string }
@@ -43,16 +43,20 @@ export function navigate(route: Route) {
   window.location.hash = routeHref(route)
 }
 
-export function useRoute() {
+function useAddress(follow: (change: () => void) => void) {
   const [route, setRoute] = useState(() => parseRoute(window.location.hash))
   useEffect(() => {
-    const update = () => {
-      setRoute(parseRoute(window.location.hash))
-      const main = document.querySelector('main')
-      if (main && typeof main.scrollTo === 'function') main.scrollTo({ top: 0 })
-    }
+    const update = () => follow(() => setRoute(parseRoute(window.location.hash)))
     window.addEventListener('hashchange', update)
     return () => window.removeEventListener('hashchange', update)
-  }, [])
+  }, [follow])
   return route
 }
+
+const atOnce = (change: () => void) => change()
+
+/** The page on the screen. A new one is drawn behind the old one first, so the tap that asked for it is answered before that. */
+export const useRoute = () => useAddress(startTransition)
+
+/** Where the last tap leads, also while that page is still being drawn. */
+export const useRouteNow = () => useAddress(atOnce)

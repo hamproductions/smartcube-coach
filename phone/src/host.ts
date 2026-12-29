@@ -1,6 +1,7 @@
 import { App } from '@capacitor/app'
-import { CapacitorHttp } from '@capacitor/core'
+import { Capacitor, CapacitorHttp } from '@capacitor/core'
 import type { PhoneHost } from '../../src/personal/phoneAccount'
+import { handOver } from './shell'
 
 function deviceName({ userAgent, maxTouchPoints } = navigator) {
   if (/iPhone/.test(userAgent)) return 'iPhone'
@@ -23,5 +24,6 @@ export const host: PhoneHost = {
       headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) }
     })
     return { status, body: typeof body === 'object' ? body : null }
-  }
+  },
+  ...(Capacitor.isPluginAvailable('HandOver') && { save: (name, text, type) => handOver.save({ name, text, type }) })
 }

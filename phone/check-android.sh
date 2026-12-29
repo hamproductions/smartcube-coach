@@ -22,6 +22,8 @@ start() {
       echo "$1: the app shows its pages"
       return
     fi
+    # A slow emulator's own home screen hangs now and then, and its dialog lies over the app.
+    if grep -q "isn.t responding" <<<"$screen" && ! grep -q "Cube Coach isn.t" <<<"$screen"; then adb shell am force-stop com.google.android.apps.nexuslauncher; fi
     sleep 2
   done
   adb exec-out screencap -p > "shots/$1.png"
