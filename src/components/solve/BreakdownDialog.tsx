@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { Later } from '../ui/Later'
 import { css } from 'styled-system/css'
 
 export function BreakdownDialog({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
@@ -35,7 +36,7 @@ export function BreakdownDialog({ title, onClose, children }: { title: string; o
             className={css({ px: '4', minH: '44px', borderRadius: 'control', borderWidth: '1px', borderColor: 'floating', bg: 'transparent', color: 'ink', cursor: 'pointer', fontSize: 'sm', _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } })}
           >Close</button>
         </div>
-        <div className={css({ flex: '1', minH: '0', overflowY: 'auto', px: { base: '4', md: '8' }, py: { base: '5', md: '8' } })}>{children}</div>
+        <div className={css({ flex: '1', minH: '0', overflowY: 'auto', px: { base: '4', md: '8' }, py: { base: '5', md: '8' } })}><Later>{children}</Later></div>
       </div>
     </div>
   )

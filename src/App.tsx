@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { memo, useEffect, useLayoutEffect } from 'react'
 import { followCatalogue } from './storage/followCatalogue'
 import { repairSolveTimestamps } from './storage/repairTimestamps'
 import { reanalyseStoredSolves } from './storage/reanalyseSolves'
@@ -26,7 +26,8 @@ import { trainerById } from './components/train/trainers'
 import { PlanPage } from './components/train/plan/PlanPage'
 import { CoachRoute } from './components/coach/CoachRoute'
 import { CoachSessionStrip } from './coaching/session/CoachSessionStrip'
-import { useRoute } from './app/route'
+import { paintFace } from './app/look'
+import { useRoute, useRouteNow, type Route } from './app/route'
 import { CubeConnectionProvider } from './device/CubeConnection'
 import '@fontsource-variable/rubik/index.css'
 import './panda.css'
@@ -54,22 +55,12 @@ function Train({ detail, item }: { detail?: string; item?: string }) {
   return <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage>
 }
 
-function Shell() {
-  const route = useRoute()
+const placeOf = (route: Route) => [route.section, route.detail, route.item].filter(Boolean).join('/')
 
-  useEffect(() => { void repairSolveTimestamps().catch(() => undefined) }, [])
-  useEffect(() => { void followCatalogue().catch(() => undefined) }, [])
-  useEffect(() => {
-    const tell = (done: SolveRecord[]) => { if (done.length) announceSolveUpdated(done[done.length - 1]) }
-    void reanalyseStoredSolves(undefined, tell).then(tell)
-      .catch(() => undefined)
-  }, [])
-
-  const asksForCube = route.section === 'solve' || (route.section === 'train' && (!route.detail || route.detail === 'yours' || trainerById(route.detail)?.kind === 'cases-now'))
-  const place = [route.section, route.detail, route.item].filter(Boolean).join('/')
-
+const Page = memo(function Page({ route }: { route: Route }) {
+  const place = placeOf(route)
   return (
-    <AppShell active={route.section} focused={route.section === 'coach' && Boolean(route.detail)} asksForCube={asksForCube}>
+    <>
       <UnsavedSolves />
       <CoachSessionStrip />
       <ErrorBoundary surface={place} key={place}>
@@ -81,6 +72,31 @@ function Shell() {
         {route.section === 'browse' && <BrowsePage tab={route.detail} item={route.item} />}
         {route.section === 'settings' && <SettingsHub shown={route.detail} />}
       </ErrorBoundary>
+    </>
+  )
+})
+
+function Shell() {
+  const asked = useRouteNow()
+  const route = useRoute()
+
+  useLayoutEffect(() => { document.getElementById('main')?.scrollTo?.({ top: 0 }) }, [route])
+  // With the page and not with the tap: a new colour styles everything that is on the screen again, the large sheet that is about to go included.
+  useLayoutEffect(() => { paintFace(route.section) }, [route.section])
+
+  useEffect(() => { void repairSolveTimestamps().catch(() => undefined) }, [])
+  useEffect(() => { void followCatalogue().catch(() => undefined) }, [])
+  useEffect(() => {
+    const tell = (done: SolveRecord[]) => { if (done.length) announceSolveUpdated(done[done.length - 1]) }
+    void reanalyseStoredSolves(undefined, tell).then(tell)
+      .catch(() => undefined)
+  }, [])
+
+  const asksForCube = route.section === 'solve' || (route.section === 'train' && (!route.detail || route.detail === 'yours' || trainerById(route.detail)?.kind === 'cases-now'))
+
+  return (
+    <AppShell active={asked.section} isOpening={placeOf(asked) !== placeOf(route)} focused={route.section === 'coach' && Boolean(route.detail)} asksForCube={asksForCube}>
+      <Page route={route} />
     </AppShell>
   )
 }

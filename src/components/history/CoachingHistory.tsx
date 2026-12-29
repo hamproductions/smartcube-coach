@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { memo, useMemo, useState, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
 import { token } from 'styled-system/tokens'
 import { StageKey } from '../ui/StageKey'
@@ -15,6 +15,7 @@ import { lastLayerSet, trainerById } from '../train/trainers'
 import { StageTrendChart, type StagePoint } from './StageTrendChart'
 import { InsightCard } from './InsightCard'
 import { DASH, OneThing, Section, Up, card, footKey, mono, plain, primaryButton, secondaryButton } from '../ui/Page'
+import { Later } from '../ui/Later'
 import { Sheet } from '../ui/Sheet'
 
 const STAGES = [
@@ -50,6 +51,7 @@ const thRaw = css.raw({ px: '2', py: '2.5', textAlign: 'right', fontWeight: 'nor
 const tdRaw = css.raw({ px: '2', py: '2.5', textAlign: 'right', whiteSpace: 'nowrap' })
 const th = css(thRaw)
 const td = css(tdRaw)
+const tall = <div className={css({ minH: '80dvh' })} />
 
 export type CoachingHistoryProps = {
   solves: SolveRecord[]
@@ -105,16 +107,18 @@ export function CoachingHistory({ solves, stages, onOpenSolve, isNormal = true, 
       {open === 'solves' && (
         <Sheet label="Solves" onClose={close}>
           {above}
-          <History ordered={ordered} stagesBySolve={stagesBySolve} onOpenSolve={onOpenSolve} />
+          <Later placeholder={tall}><History ordered={ordered} stagesBySolve={stagesBySolve} onOpenSolve={onOpenSolve} /></Later>
         </Sheet>
       )}
       {open === 'charts' && (
         <Sheet label="Charts" onClose={close}>
-          <SolveTimes ordered={ordered} stagesBySolve={stagesBySolve} />
-          <CfopSplit ordered={ordered} stagesBySolve={stagesBySolve} />
-          <StageTrend ordered={ordered} stagesBySolve={stagesBySolve} />
-          <TurnSpeed ordered={ordered} />
-          {isNormal && <Coaching insights={insights} />}
+          <Later placeholder={tall}>
+            <SolveTimes ordered={ordered} stagesBySolve={stagesBySolve} />
+            <CfopSplit ordered={ordered} stagesBySolve={stagesBySolve} />
+            <StageTrend ordered={ordered} stagesBySolve={stagesBySolve} />
+            <TurnSpeed ordered={ordered} />
+            {isNormal && <Coaching insights={insights} />}
+          </Later>
         </Sheet>
       )}
     </>
@@ -174,7 +178,7 @@ function History({ ordered, stagesBySolve, onOpenSolve }: { ordered: SolveRecord
 }
 
 /** The average of five as large as the time on Solve, the others small beside each other. */
-function Averages({ solves }: { solves: SolveRecord[] }) {
+const Averages = memo(function Averages({ solves }: { solves: SolveRecord[] }) {
   const [latest] = solves
   const others = [
     { label: 'single', now: latest.penalty === 'dnf' ? 'DNF' : seconds(effectiveSolveMs(latest)), best: seconds(bestSingle(solves)) },
@@ -191,19 +195,19 @@ function Averages({ solves }: { solves: SolveRecord[] }) {
       </ul>
     </section>
   )
-}
+})
 
-function Line({ solves }: { solves: SolveRecord[] }) {
+const Line = memo(function Line({ solves }: { solves: SolveRecord[] }) {
   const times = solves.slice(0, TREND_WINDOW).reverse().flatMap((solve) => (solve.penalty === 'dnf' ? [] : effectiveSolveMs(solve) ?? []))
   if (times.length < 5) return null
   const low = Math.min(...times)
   const span = Math.max(...times) - low || 1
   const path = times.map((time, index) => `${((index / (times.length - 1)) * 100).toFixed(1)},${(38 - ((time - low) / span) * 36).toFixed(1)}`).join(' L')
   return <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label={`Your last ${times.length} solves, the newest on the right`} className={css({ mt: { base: '6', md: '9' }, w: 'full', h: { base: '16', md: '20' }, overflow: 'visible' })}><path d={`M${path}`} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" /></svg>
-}
+})
 
 /** Where the time goes on average, drawn like the split of one solve. */
-function Split({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stagesBySolve: Map<string, StageRecord[]> }) {
+const Split = memo(function Split({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stagesBySolve: Map<string, StageRecord[]> }) {
   const { rows } = averageSplit(ordered, stagesBySolve)
   const total = sum(rows.map((row) => row.mine))
   if (!total) return null
@@ -215,7 +219,7 @@ function Split({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stagesBySol
       </span>
     </section>
   )
-}
+})
 
 function measuredSolves(ordered: SolveRecord[], stagesBySolve: Map<string, StageRecord[]>) {
   return ordered.filter((solve) => solve.penalty !== 'dnf' && (stagesBySolve.get(solve.id)?.some((stage) => stageDurationMs(stage) > 0) ?? false))

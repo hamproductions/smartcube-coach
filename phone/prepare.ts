@@ -1,5 +1,5 @@
 import { $ } from 'bun'
-import { existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 
 const platform = process.argv[2]
 const build = process.env.BUILD_NUMBER ?? '1'
@@ -16,6 +16,9 @@ const edit = async (path: string, changes: Array<[RegExp, string]>) => {
 }
 
 rmSync(platform, { recursive: true, force: true })
+// Bun copies this folder once and never again, so a changed plugin would be missing from a build on the same computer.
+rmSync('node_modules/cube-coach-updates', { recursive: true, force: true })
+cpSync('updates', 'node_modules/cube-coach-updates', { recursive: true })
 if (platform === 'ios') await $`bunx cap add ios --packagemanager CocoaPods`
 else await $`bunx cap add android`
 

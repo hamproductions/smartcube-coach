@@ -1,6 +1,13 @@
 # Current task: everything the owner still opens acubemy for
 
-Live since 2026-12-29, 16:32: `52a5c45`, version 1.0.17, on the website, Android and iPhone. The cube is on the Solve page in every moment, and a solve or its inspection can be cancelled. What is in it, how it was checked and the way back to 1.0.16 (`624788c`): `docs/releases/1.0.17.md`. The owner's iPad has 1.0.16 and gets 1.0.17 as soon as it is unlocked, with a backup before and a comparison after. The version is the run number of `apps.yml`; builds made by hand for the iPad count too, so check the number before a release.
+Live since 2026-12-30, 01:50: `d9756d6`, version 1.0.19, website and Android (`docs/releases/1.0.19.md`). The iPhone file on the release page was still 1.0.18, because GitHub had no Mac. The version is the run number of `apps.yml`.
+
+## Going out now: 1.0.20
+Branch `feat/updates`, one commit on top of `d9756d6`: the phone app updates itself, saving and printing work inside it, and every tap answers at once. What was checked: `docs/releases/1.0.20.md`.
+- After the push: look at the website with solves stored by 1.0.19, and at `/phone/latest.json`.
+- When GitHub has no Mac: build the iPhone file here (`phone/README.md`).
+- 1.0.20 has to be installed once by hand. Later versions come by themselves.
+- Open: the paid Apple account with TestFlight, recommended in `docs/research/phone-updates-2026-12-30.md`, section 5.
 
 ## First next action
 Wait for the owner's own solves. No further drill before that. The owner's first solves and drills with the real cube decide what comes next; numbers and reasons are in `docs/research/cross-2026-12-28.md`, `pairs-2026-12-28.md` and `finger-tricks-2026-12-28.md`. A dropped cube, a wrong reset or a vanished time comes first.
@@ -18,9 +25,9 @@ Two timing suspicions from the review of `573b0a8`, not proven and left alone:
 
 ## Release, after the owner's word
 1. `git fetch`; merge `origin/main` if it moved, then the full tests again. The last commit must not say `[skip ci]`.
-2. `git push origin coach-next-2:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
+2. One push to `main` with everything in it. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
 3. Look at the public page at 390 px: old solves still there, one simulated solve, then with the test account against a local copy of the account service.
-4. Way back: `52a5c45`. How it is done, for the website and for phones: `docs/releases/1.0.17.md`.
+4. Way back: in the notes of each release, `docs/releases/`.
 
 An update keeps the data of an installed app: the iPad's app (its own app id, `phone/install-ios.sh`) still had its solves after several installs over it, and the Android file has the same key and id as before. Installing on a device needs the owner's word each time.
 

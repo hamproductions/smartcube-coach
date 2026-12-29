@@ -11,6 +11,8 @@ export type PhoneHost = {
   onOpened(listener: (address: string) => void): void
   /** Past the web view, which may not talk to the account. Rejects when the account cannot be reached. */
   post(address: string, body: Json, token?: string): Promise<{ status: number; body: Json }>
+  /** A page inside an app has no downloads, so the phone asks where the file should go. */
+  save?(name: string, text: string, type: string): Promise<unknown>
 }
 
 declare global {

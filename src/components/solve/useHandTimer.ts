@@ -15,6 +15,7 @@ import {
   type KeyboardTimerState
 } from '../../domain/keyboardTimer'
 import { ANALYSIS_VERSION, type SolveRecord } from '../../domain/models'
+import { setCriticalActivity } from '../../pwa/register'
 import type { Inspection } from '../../storage/inspection'
 import { saveSolve } from '../../storage/saveSolve'
 import { isOnCancel } from './CancelKey'
@@ -67,6 +68,13 @@ export function useHandTimer({ connected, pendingScramble, isReading, inspection
       window.removeEventListener('keyup', onKeyUp)
     }
   }, [useInspection])
+
+  const isTiming = timer.phase !== 'idle' && timer.phase !== 'stopped'
+  useEffect(() => {
+    if (!isTiming) return
+    setCriticalActivity(true)
+    return () => setCriticalActivity(false)
+  }, [isTiming])
 
   const timerElement = useRef<HTMLDivElement>(null)
   useEffect(() => {
