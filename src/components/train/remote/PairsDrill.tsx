@@ -16,7 +16,7 @@ export function PairsDrill() {
   const puzzle = usePuzzle()
   const opener = useRef<HTMLButtonElement>(null)
   const { rotation, isOpen, setIsOpen, pose, lean, isLive, place, tip, drag } = useDrillScreen()
-  const pairs = usePairs({ puzzle, rotation, pose, active: !isOpen, onShown: place, onRecord: library.saveAttempt })
+  const pairs = usePairs({ puzzle, rotation, pose, active: !isOpen, onShown: place, onRecord: library.saveAttempt, onTakeBack: library.removeAttempt })
   const { turned, start, passed, last } = pairs
   const saved = useMemo(() => savedPairs(library.attempts), [library.attempts])
   const results = useMemo(() => [...saved, ...pairs.fresh.filter((result) => !saved.some(({ id }) => id === result.id))], [saved, pairs.fresh])

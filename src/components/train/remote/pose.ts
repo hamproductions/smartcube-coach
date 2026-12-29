@@ -1,46 +1,22 @@
 import { conjugateQuaternion, gyroSensorQuaternion, multiplyQuaternions, normalizeQuaternion, type Quaternion } from '../../../domain/gyro'
+import { STANDS, STILL, apart } from '../../../domain/stands'
+import type { CubeSide } from '../../../domain/turnedRound'
 import { solverMove } from '../cases/caseState'
 import { GRIPS, STRAIGHT, after, undo, type Grip } from './grips'
 
 const FACES = 'URFDLB'
-const NORMALS: Record<string, [number, number, number]> = { U: [0, 1, 0], R: [1, 0, 0], F: [0, 0, 1], D: [0, -1, 0], L: [-1, 0, 0], B: [0, 0, -1] }
-const STILL: Quaternion = { x: 0, y: 0, z: 0, w: 1 }
 /** How far the middle of the hands moves towards where a case was started from. The sensor drifts, and people shift in their seat. */
 const RECENTRE = 0.35
 
 const dot = (a: Quaternion, b: Quaternion) => a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w
 
-function turned(rotation: Quaternion, [x, y, z]: [number, number, number]) {
-  const result = multiplyQuaternions(multiplyQuaternions(rotation, { x, y, z, w: 0 }), conjugateQuaternion(rotation))
-  return [result.x, result.y, result.z]
-}
-
-const sideAt = (direction: number[]) => [...FACES].reduce((best, face) => {
-  const along = (side: string) => NORMALS[side].reduce((sum, value, index) => sum + value * direction[index], 0)
-  return along(face) > along(best) ? face : best
-})
-
-const quarter = (x: number, y: number, z: number): Quaternion => ({ x: x * Math.SQRT1_2, y: y * Math.SQRT1_2, z: z * Math.SQRT1_2, w: Math.SQRT1_2 })
-
-/** The 24 ways a cube can stand, by where each side goes. */
-const STANDS = (() => {
-  const found = new Map<Grip, Quaternion>()
-  const open = [STILL]
-  while (open.length) {
-    const rotation = open.pop()!
-    const sides = [...FACES].map((face) => sideAt(turned(rotation, NORMALS[face]))).join('')
-    if (found.has(sides)) continue
-    found.set(sides, rotation)
-    open.push(...[quarter(1, 0, 0), quarter(0, 1, 0), quarter(0, 0, 1)].map((step) => multiplyQuaternions(step, rotation)))
-  }
-  return found
-})()
-
 /** A cube is leaned far more often than it is turned over. Another side on top has to be this much nearer, a turn round the top this much. */
 const TURNED_OVER = 25
 const TURNED_ROUND = 5
 
-const apart = (a: Quaternion, b: Quaternion) => 2 * Math.acos(Math.min(1, Math.abs(dot(a, b)))) * 180 / Math.PI
+/** No hand holds a cube as still as a table does. */
+const MOVED_DEGREES = 1
+const PUT_DOWN_MS = 3000
 
 /** Two stands this close to each other in cost cannot be told apart by a leaning cube. */
 const AMBIGUOUS = 45
@@ -70,9 +46,15 @@ export class Pose {
   private readonly hold: Grip
   private home?: Quaternion
   private sensor?: Quaternion
+  /** How the cube lay when its gyroscope was heard for the first time. */
+  lay?: Quaternion
+  /** Where the cube lay when it last moved, and since when it has lain there. */
+  private rest?: { sensor: Quaternion; since: number }
   /** For each reported side, the side of the hands it lies on when the cube is home. */
   private atHome: Grip
   private stand: Grip = STRAIGHT
+  /** When the cube was last taken up after it had been put down. */
+  pickedUpAt = Number.NEGATIVE_INFINITY
   /** Whether a case has shown how the cube is held. */
   isSure = false
   /** Other ways the cube may have been held when the case began, the likeliest first. */
@@ -85,15 +67,29 @@ export class Pose {
 
   get isLive() { return this.sensor !== undefined }
 
-  feel(quaternion: Quaternion) {
+  feel(quaternion: Quaternion, at = performance.now()) {
     const sensor = gyroSensorQuaternion(quaternion)
     if (!sensor) return
     this.sensor = sensor
+    this.lay ??= sensor
+    if (!this.rest || apart(this.rest.sensor, sensor) > MOVED_DEGREES) {
+      if (this.rest && at - this.rest.since > PUT_DOWN_MS) this.pickedUpAt = at
+      this.rest = { sensor, since: at }
+    }
     this.home ??= sensor
   }
 
   private get away() {
     return this.home && this.sensor ? multiplyQuaternions(conjugateQuaternion(this.home), this.sensor) : STILL
+  }
+
+  /** How the cube lies, as its gyroscope says. */
+  get lies() { return this.sensor }
+
+  /** The cube's own side that is on top, in the hold the case that began last is turned in. */
+  get top() {
+    const grip = this.gripFor(this.stand)
+    return ([...FACES].find((_, reported) => grip[FACES.indexOf(this.hold[reported])] === 'U') ?? 'U') as CubeSide
   }
 
   private gripFor(stand: Grip) { return after(undo(this.hold), after(stand, this.atHome)) }

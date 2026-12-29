@@ -15,6 +15,7 @@ export const TRAINERS: TrainerInfo[] = [
   { id: 'cross-plan', kind: 'cases-now', name: 'Cross in one go', purpose: 'A cross on the screen that is covered from your first turn on, so the whole plan has to be there.', face: '.w.www.w.', sheets: ['cross'] },
   { id: 'cross-write', kind: 'eyes', name: 'Write down a cross', purpose: 'Read a scramble and type or tap the whole cross.', face: '.w.www.w.', sheets: ['cross'] },
   { id: 'pairs', kind: 'cases-now', name: 'Easy pairs first', purpose: 'Four pairs on a finished cross. Take the ones with both pieces on top before the stuck ones.', face: '...gg.gg.', sheets: ['f2l'] },
+  { id: 'held-still', kind: 'cases-now', name: 'Pairs held still', purpose: 'A pair you turn the whole cube round for, solved without it. Needs a cube with a gyroscope.', face: '...ggogg.', sheets: ['f2l', 'inserts'] },
   { id: 'f2l-cube', kind: 'cases-now', name: 'F2L cases', purpose: 'An F2L case on the screen, solved with your turns.', face: '...gggggg', sheets: ['f2l'] },
   { id: 'free-pair', kind: 'cube', name: 'Free pair', purpose: 'Pick the finish that solves one pair and leaves another free.', face: '..gggoggo', sheets: ['inserts'] },
   { id: 'cases', kind: 'cases-now', name: 'Algorithm cases', purpose: 'A case on the screen, solved with your turns, then the next.', face: '.y.yyy.yy', sheets: ['oll', 'pll'] },

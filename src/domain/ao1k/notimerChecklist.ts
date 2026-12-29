@@ -40,6 +40,8 @@ export type NotimerSolveRecord = {
   solveResult: number
   solveModifier: NotimerSolveModifier
   comment: string | null
+  /** Its list was stored as it stood, also when it was empty. */
+  hasList?: true
 }
 
 export type NotimerCheckRecord = {
@@ -63,6 +65,7 @@ export type NotimerCheckTemplateRecord = {
  * other domain tests).
  */
 export interface NotimerChecklistStore {
+  getSolve(id: string): Promise<NotimerSolveRecord | undefined>
   getLastSolve(): Promise<NotimerSolveRecord | undefined>
   getPreviousSolve(beforeSequence: number): Promise<NotimerSolveRecord | undefined>
   getNextSolve(afterSequence: number): Promise<NotimerSolveRecord | undefined>
@@ -71,6 +74,8 @@ export interface NotimerChecklistStore {
   addCheck(check: NotimerCheckRecord): Promise<void>
   updateCheck(check: NotimerCheckRecord): Promise<void>
   deleteCheck(id: string): Promise<void>
+  /** All checks of a solve in one step, so a closed window never leaves half a list. */
+  replaceChecks(solveId: string, checks: NotimerCheckRecord[]): Promise<void>
   getCheckTemplateById(id: string): Promise<NotimerCheckTemplateRecord | undefined>
   getCheckTemplateByText(text: string): Promise<NotimerCheckTemplateRecord | undefined>
   putCheckTemplate(template: NotimerCheckTemplateRecord): Promise<void>
@@ -169,65 +174,40 @@ export async function parseChecklistItems(
   return items
 }
 
+const isBlank = (text: string) => !text.replace(/<[^>]*>|&nbsp;/g, '').trim()
+
 /**
- * Ported from app/notimer/page.tsx saveLatestChecks: upserts a template
- * per unique check text and a check row per template that doesn't
- * already have one on this solve.
+ * Ported from app/notimer/page.tsx saveLatestChecks, which only ever adds. Here the stored list becomes exactly the one on the
+ * page, in its order: what was deleted or renamed is gone, and an item nobody has written anything in yet is not stored. Templates
+ * are shared by text, so the same text may stand once before and once after the solve.
  */
-export async function persistChecklist(
-  store: NotimerChecklistStore,
-  solveId: string,
-  items: ChecklistItem[]
-): Promise<void> {
+export async function persistChecklist(store: NotimerChecklistStore, solveId: string, items: ChecklistItem[]): Promise<void> {
   const existing = await store.getChecksForSolve(solveId)
+  const checks: NotimerCheckRecord[] = []
   for (const item of items) {
+    if (isBlank(item.text)) continue
     const template = await resolveTemplate(store, item.text)
-    // Upstream skips an item whose template already has a row on this solve, which
-    // means the very first save wins and every later toggle is discarded — ticking a
-    // box then reloading the solve shows it unticked. Persist the new state instead.
-    // Scoped by location as well as template. Templates are deliberately shared by
-    // text upstream, so a pre-solve and a post-solve item that read the same — two
-    // freshly added blank ones, for instance — resolve to one template; keying only on
-    // that made the second item collapse into the first and never persist.
-    const alreadyExists = existing.find((check) => check.checkTemplateId === template.id && check.location === item.location)
-    if (alreadyExists) {
-      if (alreadyExists.checked !== item.checked || alreadyExists.location !== item.location) {
-        await store.updateCheck({ ...alreadyExists, checked: item.checked, location: item.location })
-      }
-      continue
-    }
-    await store.addCheck({
-      id: store.nextId(),
-      notimerSolveId: solveId,
-      checkTemplateId: template.id,
-      checked: item.checked,
-      location: item.location
-    })
+    const isSame = (check: NotimerCheckRecord) => check.checkTemplateId === template.id && check.location === item.location
+    if (checks.some(isSame)) continue
+    checks.push({ id: existing.find(isSame)?.id ?? store.nextId(), notimerSolveId: solveId, checkTemplateId: template.id, checked: item.checked, location: item.location })
   }
+  await store.replaceChecks(solveId, checks)
 }
 
 /**
- * Loads (or derives from the previous solve) the checklist for a solve
- * that has no persisted checks yet. Ported from
- * app/notimer/page.tsx createCardData.
+ * The checklist of a solve, or the one it takes over from the solves before it, unticked. After app/notimer/page.tsx createCardData.
+ * Solves from before the list was kept with each of them have none, so the way back goes on to the last one that has.
  */
-export async function loadOrDeriveChecklist(
-  store: NotimerChecklistStore,
-  solveId: string
-): Promise<ChecklistItem[]> {
-  const existing = await store.getChecksForSolve(solveId)
-  if (existing.length > 0) {
-    return parseChecklistItems(store, existing)
+export async function loadOrDeriveChecklist(store: NotimerChecklistStore, solveId: string): Promise<ChecklistItem[]> {
+  const written = async (id: string) => (await parseChecklistItems(store, await store.getChecksForSolve(id))).filter(({ text }) => !isBlank(text))
+  const own = await written(solveId)
+  // An empty list that was kept is one the solver has emptied.
+  if (own.length > 0 || (await store.getSolve(solveId))?.hasList) return own
+  for (let solve = await store.getLastSolve(); solve; solve = await store.getPreviousSolve(solve.sequence)) {
+    const items = await written(solve.id)
+    if (items.length > 0 || solve.hasList) return deriveNextChecklist(items, () => store.nextId())
   }
-
-  const lastSolve = await store.getLastSolve()
-  if (!lastSolve) return []
-
-  const lastChecks = await store.getChecksForSolve(lastSolve.id)
-  if (lastChecks.length === 0) return []
-
-  const parsed = await parseChecklistItems(store, lastChecks)
-  return deriveNextChecklist(parsed, () => store.nextId())
+  return []
 }
 
 /*

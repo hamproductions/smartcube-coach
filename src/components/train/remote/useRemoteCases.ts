@@ -9,6 +9,7 @@ import { anyTop, solverMove, withTopTurned, type Top } from '../cases/caseState'
 import { buildPass, requeueFailed, type F2lOrder } from '../f2l/queue'
 import { OUT_OF_PLAN_MS, TRIED } from './crossRun'
 import type { Pose } from './pose'
+import { useGap } from './useGap'
 import { RemoteRun } from './remoteRun'
 import { asCovered, asPartOfRun, bestTurn, type RemoteResult } from './savedResults'
 
@@ -38,6 +39,8 @@ type Options = {
   active: boolean
   onShown: () => void
   onRecord: (attempt: TrainerAttempt, updated: AlgorithmRecord) => Promise<void>
+  /** A miss that was none: the connection had been lost. The case is again as it was before. */
+  onTakeBack: (id: string, before: AlgorithmRecord) => Promise<void>
 }
 
 export type RunInHand = { id: string; cases: number; results: RemoteResult[]; startedAt?: number; endedAt?: number }
@@ -128,6 +131,7 @@ export function useRemoteCases(options: Options) {
     if (!remote) return
     const { record } = m
     if (!record || m.isOut) return
+    const { queue } = m
     const { history, failedFirst, onRecord } = latest.current
     const isShown = latest.current.algorithmShown(record.id)
     const startedAt = m.startedAt ?? at
@@ -142,9 +146,31 @@ export function useRemoteCases(options: Options) {
     const updated = updateMastery(record, success, turnMs)
     m.updated.set(record.id, updated)
     const finish = m.run && !m.queue.length ? { totalMs: at - (m.run.startedAt ?? at), solved: m.run.results.filter((entry) => entry.success).length } : undefined
-    onRecord(m.run ? asPartOfRun(attempt, m.run.id, m.run.cases, finish) : result.isCovered ? asCovered(attempt) : attempt, updated).catch(() => setError('This attempt could not be saved. Local storage is unavailable.'))
+    const saved = onRecord(m.run ? asPartOfRun(attempt, m.run.id, m.run.cases, finish) : result.isCovered ? asCovered(attempt) : attempt, updated).catch(() => setError('This attempt could not be saved. Local storage is unavailable.'))
     if (!success && failedFirst && !m.run) m.queue = requeueFailed([record, ...m.queue], 0, record).slice(1)
+    return { id: attempt.id, record, queue, saved }
   }, [])
+
+  /** A miss that was none: the connection had been lost. */
+  const takeBack = useCallback(({ id, record, queue, saved }: NonNullable<ReturnType<typeof save>>) => {
+    const m = machine.current
+    m.results = m.results.filter((result) => result.id !== id)
+    m.updated.set(record.id, record)
+    if (m.isOut && m.record?.id === record.id) {
+      m.queue = queue
+      if (latest.current.active) show(m.record)
+    }
+    void saved.then(() => latest.current.onTakeBack(id, record)).catch(() => setError('This attempt could not be taken back. Local storage is unavailable.'))
+  }, [show])
+
+  const doubt = useGap(() => {
+    const m = machine.current
+    if (!m.record || m.isOut || (!latest.current.active && !m.run)) return
+    // The clock of a run leaves out all that belongs to the case that starts over.
+    if (m.run?.startedAt !== undefined) m.run = { ...m.run, startedAt: m.run.results.length ? m.run.startedAt + performance.now() - m.shownAt : undefined }
+    show(m.record)
+    refresh()
+  })
 
   const solved = useCallback((at: number) => {
     save(true, at)
@@ -152,7 +178,7 @@ export function useRemoteCases(options: Options) {
   }, [save, takeNext])
 
   /** Leaves the case. It counts as missed only when it was really tried, and in a run always. */
-  const leave = useCallback((to: 'next' | 'again', at = performance.now()) => {
+  const leave = useCallback((to: 'next' | 'again', at = performance.now(), isByTurn = false) => {
     const m = machine.current
     const { record } = m
     if (!record || !m.hands?.remote) return
@@ -162,7 +188,8 @@ export function useRemoteCases(options: Options) {
       return takeNext(at)
     }
     const isTried = (m.hands?.tried ?? 0) >= (latest.current.isCovered ? TRIED : 1)
-    if (isTried) save(false, at)
+    const missed = isTried ? save(false, at) : undefined
+    if (missed && !isByTurn) doubt(() => takeBack(missed))
     if (to === 'next') takeNext()
     else if (isTried || !m.before) show(record)
     else {
@@ -170,7 +197,7 @@ export function useRemoteCases(options: Options) {
       show(m.before)
       m.before = undefined
     }
-  }, [save, show, takeNext])
+  }, [doubt, save, show, takeBack, takeNext])
 
   const start = useCallback((at: number) => {
     const m = machine.current
@@ -186,12 +213,13 @@ export function useRemoteCases(options: Options) {
     if (!active || !m.record || m.isOut || m.startedAt === undefined || algorithmShown(m.record.id)) return
     if ((m.hands?.remote?.turns ?? 0) < TRIED) show(m.record)
     else {
-      save(false, at)
+      const missed = save(false, at)
+      if (missed) doubt(() => takeBack(missed))
       m.isOut = true
       onOut(m.record.id)
     }
     refresh()
-  }, [save, show, refresh])
+  }, [doubt, save, show, refresh, takeBack])
 
   const turn = useCallback((move: string, at: number) => {
     const m = machine.current
@@ -206,7 +234,7 @@ export function useRemoteCases(options: Options) {
     if (outcome === 'trailing') return
     start(at)
     if (outcome === 'solved') solved(at)
-    else if (outcome !== 'turned') leave(outcome, at)
+    else if (outcome !== 'turned') leave(outcome, at, true)
     else if (latest.current.isCovered) {
       window.clearTimeout(patience.current)
       patience.current = window.setTimeout(() => runOut(at), OUT_OF_PLAN_MS)

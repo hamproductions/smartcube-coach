@@ -103,6 +103,27 @@ describe('coached session on a turned cube', () => {
     expect(hands.drilling.at(-1)).toBe(false)
   })
 
+  it('does not count a try with a gap in the connection, and shows the same one again', async () => {
+    for (const plan of [skill('coach:flow-1', 1), cases(['pll-aa'])]) {
+      const hands = new Hands(plan, ['pll-aa'])
+      await hands.start()
+      const { cube, record } = hands.engine.snapshot
+      const moves = record ? faceTurns(record.algorithm) : undo(hands.mix)
+      hands.look()
+      for (const move of moves.slice(0, 4)) hands.turn(move)
+      hands.now += 20_000
+      hands.engine.startOver()
+      expect(hands.engine.snapshot).toMatchObject({ phase: 'ready', cube, startedAt: undefined, rep: 0, skipped: 0 })
+      expect(hands.results).toHaveLength(0)
+      hands.look()
+      for (const move of moves) hands.turn(move)
+      await hands.until('finished')
+      expect(hands.results).toHaveLength(1)
+      expect(hands.results[0].clean).toBe(true)
+      expect(hands.results[0].totalMs).toBeLessThan(moves.length * 400)
+    }
+  })
+
   it('counts a flow rep only when the cross and the pairs are in', async () => {
     const hands = new Hands(skill('coach:flow-1', 1), [])
     await hands.start()

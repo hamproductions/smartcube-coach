@@ -75,6 +75,16 @@ describe('Memo trainer', () => {
     expect(screen.getByTestId('session-correct')).toHaveTextContent('1')
   })
 
+  it('takes another memo that solves the same edges', async () => {
+    const user = userEvent.setup()
+    render(<BlindfoldTrainer />)
+
+    expect(drill.memo).toBe('JC XK CE MO SF GV RH')
+    await answerAll(user, 'JX KC XV RH UT EM OS', drill.cornerMemo)
+
+    expect(within(screen.getByTestId('bld-verdict')).getByRole('heading')).toHaveTextContent('Correct')
+  })
+
   it('marks a wrong memo and shows the correct one, then moves on with Space', async () => {
     const user = userEvent.setup()
     render(<BlindfoldTrainer />)

@@ -1,10 +1,10 @@
 import { useMemo } from 'react'
-import { css, cx } from 'styled-system/css'
+import { css } from 'styled-system/css'
 import { dearestIn, sayDearest, type DearStage } from '../../coaching/costs'
 import { caseRecords } from '../../coaching/run/caseRecords'
 import { navigate } from '../../app/route'
 import { composeSpot, type CoachData } from '../../coaching/compose'
-import { drillFor, isAboutOrder, ROUND } from '../../coaching/round'
+import { drillFor, isAboutOrder } from '../../coaching/round'
 import { openOtherExercise } from '../../coaching/otherExercise'
 import { startRun, tellDrill, wantOrderDrill } from '../../coaching/run/savedRun'
 import type { RoundView } from '../../coaching/useRound'
@@ -14,6 +14,7 @@ import { reportedSides } from '../../domain/cubeHold'
 import { useHoldRotation } from '../train/cases/hooks'
 import { launchDrill } from '../train/launch'
 import { CasePicture } from '../ui/CaseTag'
+import { Marks } from '../ui/Marks'
 import { primaryButton, secondaryButton } from '../ui/Page'
 
 const otherFor = (view: RoundView) => view.weeks?.find((entry) => entry.kind === view.loss?.kind && entry.other)
@@ -25,6 +26,7 @@ const WHY_OTHER = {
 }
 
 async function drill(view: RoundView, data: Omit<CoachData, 'attempts'>) {
+  if (view.isAboutRounds) return navigate({ section: 'train', detail: 'held-still' })
   if (!view.loss) return
   const reason = { kind: view.loss.kind, shown: view.loss.shown, of: view.marks.length }
   if (isAboutOrder(view.loss)) {
@@ -56,10 +58,10 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
   const good = view.weeks?.find((entry) => !entry.isOld && (entry.outcome === 'helped' || entry.outcome === 'better'))
   const small = css({ fontSize: 'md', lineHeight: '1.35', color: 'inkVariant' })
   return (
-    <section aria-label="Coach" className={css({ w: 'full', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '2', textAlign: 'center' })}>
-      {view.step !== 'before' && (
+    <section aria-label="Coach" className={css({ w: 'full', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1.5', textAlign: 'center' })}>
+      {view.step !== 'before' && !view.isAboutRounds && (
         <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: '3', rowGap: '1' })}>
-          <Marks marks={view.marks} />
+          <Marks marks={view.marks} label="without it" />
           {view.step === 'round' && view.ao5 !== undefined && <p className={small}>These five: {(view.ao5 / 1000).toFixed(2)}{view.best && ', your best five this month'}</p>}
         </div>
       )}
@@ -70,7 +72,7 @@ export function RoundCoach({ view, data, listening }: { view: RoundView; data: O
         {!dear && <p className={small}>{view.cue}</p>}
       </div>
       {dear && <DearCase dear={dear} />}
-      {view.step === 'solve' && !view.clean && view.loss && <button type="button" className={cx(secondaryButton, css({ mt: '1' }))} onClick={start}>Train that</button>}
+      {view.step === 'solve' && !view.clean && (view.loss || view.isAboutRounds) && <button type="button" className={secondaryButton} onClick={start}>Train that</button>}
       {view.step === 'round' && switched && <p className={small}>{WHY_OTHER[switched.outcome]}</p>}
       {view.step === 'round' && isBack && <p className={small}>The other exercise has not helped either. Back to the drill.</p>}
       {view.step === 'round' && view.loss && (
@@ -92,13 +94,5 @@ function DearCase({ dear }: { dear: DearStage }) {
       <CasePicture record={record} size={52} />
       <span>{sayDearest(dear)}<span className={css({ display: 'block', fontSize: 'sm', fontWeight: 'medium', color: 'inkVariant' })}>Cost you most. Train it</span></span>
     </button>
-  )
-}
-
-function Marks({ marks }: { marks: boolean[] }) {
-  return (
-    <span role="img" aria-label={`${marks.filter(Boolean).length} of ${marks.length} without it`} className={css({ display: 'flex', gap: '3px', p: '3px', bg: 'body', borderRadius: '8px' })}>
-      {Array.from({ length: ROUND }, (_, index) => <span key={index} className={css({ w: '4', h: '4', borderRadius: '5px', bg: marks[index] === undefined ? 'key' : marks[index] ? 'go' : 'stop' })} />)}
-    </span>
   )
 }

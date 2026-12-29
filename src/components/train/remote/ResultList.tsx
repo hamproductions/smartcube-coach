@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from 'react'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
 import { NO_FILTER, inOrder, inWords, narrow, type Filtered } from '../../../domain/resultFilter'
 import { FilterBar, type QuickChoice } from '../../ui/FilterBar'
@@ -16,7 +16,7 @@ export function ResultList<T extends { id: string }>({ results, nouns, read, sum
   nouns: [one: string, many: string]
   read: (result: T) => Filtered
   sums: (found: T[]) => Array<[label: string, value: string | undefined]>
-  line: (result: T) => { title: string; detail: string }
+  line: (result: T) => { title: ReactNode; detail: string }
   onRemove: (id: string) => void
 }) {
   const [filter, setFilter] = useState(NO_FILTER)

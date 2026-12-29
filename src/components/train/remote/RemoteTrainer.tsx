@@ -87,6 +87,11 @@ export function RemoteTrainer({ wanted, isForYours = false, isCovered = false }:
     await library.saveAlgorithms([updated])
   }, [library.saveAttempt, library.saveAlgorithms])
 
+  const takeBack = useCallback(async (id: string, before: AlgorithmRecord) => {
+    await library.removeAttempt(id)
+    await library.saveAlgorithms([before])
+  }, [library.removeAttempt, library.saveAlgorithms])
+
   const canBeNamed = !pool.some((record) => record.set === 'F2L')
   const askedWay = givenWay ?? wayOf(choice)
   const way = askedWay === 'name' && !canBeNamed ? 'drill' : askedWay
@@ -97,7 +102,7 @@ export function RemoteTrainer({ wanted, isForYours = false, isCovered = false }:
   const { pose, lean, isLive, upright, atOnce } = useLean(rotation, choice.gyro !== false)
   const isAsking = way === 'name'
   const isShown = useCallback((caseId: string) => way === 'learn' || peeked === caseId, [way, peeked])
-  const run = useRemoteCases({ puzzle, rotation, pose, pool, attempts: library.attempts, history: saved, order: choice.order, failedFirst: choice.failedFirst, isRun: way === 'run', isCovered: way === 'covered', onOut: setPeeked, algorithmShown: isShown, active: !picking && !isOpen && !isAsking, onShown: atOnce, onRecord: record })
+  const run = useRemoteCases({ puzzle, rotation, pose, pool, attempts: library.attempts, history: saved, order: choice.order, failedFirst: choice.failedFirst, isRun: way === 'run', isCovered: way === 'covered', onOut: setPeeked, algorithmShown: isShown, active: !picking && !isOpen && !isAsking, onShown: atOnce, onRecord: record, onTakeBack: takeBack })
   const results = useMemo(() => withFresh(saved, run.results.filter((result) => chosen.inSet.some((entry) => entry.id === result.record.id)), removed), [saved, run.results, chosen.inSet, removed])
   const everything = useMemo(() => isOpen ? withFresh(savedResults(library.attempts, library.algorithms), run.results, removed) : [], [isOpen, library.attempts, library.algorithms, run.results, removed])
   isTouched.current ||= run.startedAt !== undefined || run.results.length > 0 || run.run?.startedAt !== undefined || picking || isOpen

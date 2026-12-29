@@ -12,6 +12,7 @@ import { Cube3D } from '../../solve/Cube3D'
 import { useNow } from '../cases/hooks'
 import { buildAttempt } from '../lookahead/attempt'
 import { Stage, big, clock, row, say, type StageTone } from '../Stage'
+import { useGap } from '../remote/useGap'
 import { SessionStrip, type RoundResult } from './SessionStrip'
 
 type Phase = 'waiting' | 'memo' | 'turning' | 'solved' | 'failed'
@@ -63,6 +64,9 @@ export function BlindSolve() {
     go('memo', { memoAt: performance.now() })
   }, [put, go])
   useEffect(() => { void begin() }, [begin])
+
+  /** What was turned during the gap is missing, so this cube could not come out solved any more. */
+  useGap(() => { if (live.current.phase === 'memo' || live.current.phase === 'turning') void begin() })
 
   useCubeInUse(phase === 'memo' || phase === 'turning')
   useFullTurn(phase === 'turning', () => finish(false))

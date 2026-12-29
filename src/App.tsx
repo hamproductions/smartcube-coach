@@ -16,6 +16,7 @@ import { AppShell } from './components/shell/AppShell'
 import { MorePage } from './components/train/MorePage'
 import { useRemembered } from './components/train/cases/hooks'
 import { CrossDrill } from './components/train/remote/CrossDrill'
+import { HeldDrill } from './components/train/remote/HeldDrill'
 import { PairsDrill } from './components/train/remote/PairsDrill'
 import { FIRST_PRACTISED, PRACTISED_KEY } from './components/train/remote/usePractised'
 import { RemoteTrainer } from './components/train/remote/RemoteTrainer'
@@ -36,9 +37,9 @@ function Trainer({ id }: { id: string }) {
 }
 
 function LastPractised() {
-  const [{ what }, , ready] = useRemembered(PRACTISED_KEY, FIRST_PRACTISED)
+  const [{ what, isHeld }, , ready] = useRemembered(PRACTISED_KEY, FIRST_PRACTISED)
   if (!ready) return null
-  return what === 'cross' ? <CrossDrill /> : what === 'pairs' ? <PairsDrill /> : <RemoteTrainer />
+  return what === 'cross' ? <CrossDrill /> : what === 'pairs' ? isHeld ? <HeldDrill /> : <PairsDrill /> : <RemoteTrainer />
 }
 
 function Train({ detail, item }: { detail?: string; item?: string }) {
@@ -47,6 +48,7 @@ function Train({ detail, item }: { detail?: string; item?: string }) {
   if (detail === 'more') return <MorePage />
   if (detail === 'cross-plan') return <CrossDrill key={item} goal={item === 'pair' ? 'pair' : item === 'alone' ? 'cross' : undefined} />
   if (detail === 'pairs') return <PairsDrill />
+  if (detail === 'held-still') return <HeldDrill />
   if (!detail) return <LastPractised />
   if (!trainer || trainer.kind === 'cases-now') return <RemoteTrainer key={`${detail}/${item}`} wanted={detail === 'f2l-cube' ? 'F2L' : CASE_SETS.find((set) => set === item)} isForYours={detail === 'yours'} isCovered={item === 'covered'} />
   return <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage>

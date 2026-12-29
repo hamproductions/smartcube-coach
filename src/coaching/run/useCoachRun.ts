@@ -9,6 +9,7 @@ import { repositories } from '../../storage/database'
 import type { CoachData } from '../compose'
 import { median, paceTarget, readPace } from '../form'
 import type { Pose } from '../../components/train/remote/pose'
+import { useGap } from '../../components/train/remote/useGap'
 import { RunEngine, type RunState } from './engine'
 import { saveRun, type SavedRun } from './savedRun'
 import { mixingTurns } from './setups'
@@ -115,6 +116,8 @@ export function useCoachRun(saved: SavedRun, puzzle: KPuzzle | undefined, rotati
       setEngine(undefined)
     }
   }, [saved, puzzle, rotation, records, data, gyro?.pose, gyro?.atOnce])
+
+  useGap(() => engine?.startOver())
 
   const state = useSyncExternalStore(engine?.subscribe ?? never, () => engine?.snapshot ?? idle)
   return { engine, state, error }

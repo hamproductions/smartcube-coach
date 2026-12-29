@@ -1,12 +1,12 @@
-import type { SmartCubeCoachBackup } from '../domain/models'
-import type { Json } from '../personal-sync'
+import type { AlgorithmRecord, SmartCubeCoachBackup, SolveRecord } from '../domain/models'
+import type { Collection, Json } from '../personal-sync'
 import { createDirect } from '../personal-sync/direct'
 import { isCubeConnected } from '../device/CubeConnection'
 import { announceSolveUpdated } from '../device/recordCapture'
 import { onRecordChange } from '../storage/changes'
 import { repositories } from '../storage/database'
 import { parseRoute } from '../app/route'
-import { createAccount, isSent } from '../personal-sync/pages'
+import { createAccount } from '../personal-sync/pages'
 import { collections, fromBackup, isSyncedSetting } from './collections'
 import { createPhoneAccount } from './phoneAccount'
 
@@ -80,14 +80,25 @@ export type Handover = { backup: SmartCubeCoachBackup; choices?: Array<[string, 
 
 const LISTS = ['solves', 'stages', 'attempts', 'algorithms', 'studies', 'revisions'] as const
 const hasId = (record: unknown) => typeof (record as { id?: unknown } | null)?.id === 'string'
+const isSolve = ({ scramble, startedAt, endedAt, moves }: SolveRecord) => typeof scramble === 'string' && typeof startedAt === 'number' && typeof endedAt === 'number' && Array.isArray(moves)
 
-/** Checks the whole file before anything is written. Records are only added, so a closed window leaves nothing half replaced. */
+/**
+ * Checks the whole file before anything is written. Records are only added: one that is here stays exactly as it is, except a case
+ * that is still as the app made it. Nothing is sent anywhere unless this device is connected to the account.
+ */
 export async function addBackup({ backup, choices }: Handover) {
   if (backup?.format !== 'smartcube-coach-backup') throw new Error('That is not a Smartcube Coach backup')
   const isWhole = LISTS.every((name) => Array.isArray(backup[name]) && (backup[name] as unknown[]).every(hasId))
-    && Array.isArray(backup.settings) && backup.settings.every((record) => typeof record?.key === 'string')
+    && backup.solves.every(isSolve) && Array.isArray(backup.settings) && backup.settings.every((record) => typeof record?.key === 'string')
   if (!isWhole) throw new Error('This backup is damaged. Nothing was changed')
-  for (const [name, records] of fromBackup(backup, choices)) await sync.adopt(name, records)
-  await sync.syncNow()
-  return isSent(sync)
+  const isUntouched = await (await import('./untouchedCases')).untouchedCases()
+  for (const [name, records] of fromBackup(backup, choices)) {
+    const collection: Collection = collections[name]
+    for (const [id, content] of records) {
+      await collection.replace(id, (current) => (current === undefined || (name === 'algorithms' && isUntouched(current as AlgorithmRecord)) ? { write: content } : undefined))
+    }
+  }
+  if (direct && !direct.isConnected()) return
+  sync.compareSoon()
+  void sync.syncNow()
 }

@@ -27,6 +27,10 @@ describe('records the account keeps', () => {
     expect(JSON.stringify(content)).not.toContain('gyro')
     expect(await collections.recordings.read('a')).toEqual({ gyro, gyroReference: [0, 0, 0, 1] })
     expect(collections.solves.title!('a', content)).toBe('Solve 11.42 s, 1970-01-01')
+    const morning = new Date(2027, 0, 1, 8, 30).getTime()
+    expect(collections.solves.title!('a', { ...(content as object), solve: { ...(content as unknown as { solve: object }).solve, startedAt: morning, endedAt: morning + 9000 } })).toBe('Solve 9.00 s, 2027-01-01')
+    // The clock of a drill starts with the page, so its start says nothing about the day.
+    expect(collections.attempts.title!('a', { startedAt: 301_270, recordedAt: morning })).toBe('Drill, 2027-01-01')
   })
 
   it('writes a solve from another device without losing the rotation samples here', async () => {

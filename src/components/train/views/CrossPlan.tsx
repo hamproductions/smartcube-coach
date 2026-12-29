@@ -82,11 +82,13 @@ export function CrossPlanTrainer() {
     setError(undefined)
     const endedAt = performance.now()
     const startedAt = round.startedAt ?? endedAt
-    const [graded, solution] = await Promise.all([gradeCrossPlan(round.scramble, parsed, frame), optimalCrossPlan(round.scramble, frame)])
+    const answers = await Promise.all([gradeCrossPlan(round.scramble, parsed, frame), optimalCrossPlan(round.scramble, frame)]).catch(() => undefined)
+    setChecking(false)
+    if (!answers) { setError('This plan could not be checked. Try again or skip it.'); return }
+    const [graded, solution] = answers
     const result: Verdict = { solved: graded.solved, yours: parsed.length, optimal: graded.optimal, solution }
     setVerdict(result)
     setHistory((existing) => [...existing, result].slice(-50))
-    setChecking(false)
     const attempt: TrainerAttempt = {
       id: createId(),
       sessionId: `trainer-${new Date().toISOString().slice(0, 10)}`,
@@ -187,7 +189,7 @@ export function CrossPlanTrainer() {
             <div className={row}>
               <Button type="submit" variant="solid" disabled={!round || checking || !plan.trim()}>{checking ? 'Checking' : 'Check plan'}</Button>
               <Button type="button" disabled={!plan.trim()} onClick={() => setPlan((current) => current.trim().split(/\s+/).slice(0, -1).join(' '))}>Undo move</Button>
-              <Button type="button" onClick={() => void next()}>Skip</Button>
+              <Button type="button" disabled={checking} onClick={() => void next()}>Skip</Button>
             </div>
             {error && <p role="alert" className={css({ color: 'error', fontSize: 'sm' })}>{error}</p>}
           </form>

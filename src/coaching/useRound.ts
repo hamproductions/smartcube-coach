@@ -3,6 +3,8 @@ import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { bestAverageOf } from '../domain/statistics'
 import { repositories } from '../storage/database'
 import { solveTrace, type Trace, type Verdict } from './feedback'
+import { dayOf } from './mastery'
+import { pairsHeld } from './rounds'
 import { lastDrill, subscribeDrill } from './run/savedRun'
 import { ROUND, baselineCosts, goodLevel, isOwn, judgeSolve, losses, readSitting, sayChange, sayLoss, shows, solveCosts, stagesBySolve, type Focus, type Loss, type SolveCosts, ruleOf, tookStuck } from './round'
 import { readOtherExercise, useOtherVerdicts } from './otherExercise'
@@ -22,6 +24,8 @@ export type RoundView = {
   rule?: string
   /** Said once, on the fifth solve after a drill. */
   change?: { good: boolean; text: string }
+  /** The one thing worth a word in this solve was turning the whole cube round. It has a drill of its own on Train. */
+  isAboutRounds?: boolean
   /** What the drills for the last thing drilled did over the weeks, and whether this one needs another exercise. */
   weeks?: Weeks[]
 } & (
@@ -30,7 +34,25 @@ export type RoundView = {
   | { step: 'round'; ao5?: number; best: boolean }
 )
 
-export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: Focus | undefined, now: number): RoundView | undefined {
+/** So many of the four pairs are worth a word. Fewer happen to everybody now and then. */
+const OFTEN_ROUND = 3
+const ROUNDS_TOLD = 'coach.rounds.told'
+/** The solve after which it was said last. */
+export type Told = { solveId: string; at: number }
+
+/** Said after the first solve of a day in which it shows, and then no more that day. */
+function sayRounds(last: SolveRecord, stages: StageRecord[], told: Told | undefined) {
+  if (told && told.solveId !== last.id && dayOf(told.at) === dayOf(last.endedAt)) return undefined
+  const round = pairsHeld(last, stages).filter(({ isRound }) => isRound)
+  if (round.length < OFTEN_ROUND) return undefined
+  const inFront = round.filter(({ slot }) => slot?.startsWith('F')).length
+  return {
+    headline: `You turned the whole cube round for ${round.length} of 4 pairs.`,
+    cue: inFront > 1 ? `For ${inFront} of them the slot was already in front of you.` : 'Each time costs about a third of a second.'
+  }
+}
+
+export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: Focus | undefined, now: number, told: Told | undefined | 'unknown' = undefined): RoundView | undefined {
   const grouped = stagesBySolve(stages)
   const read = (solve: SolveRecord) => solveCosts(solve, grouped.get(solve.id) ?? [])
   const known = (list: SolveRecord[]) => list.flatMap((solve): SolveCosts | SolveCosts[] => read(solve) ?? [])
@@ -67,7 +89,10 @@ export function readRound(solves: SolveRecord[], stages: StageRecord[], drill: F
     const inLast = losses([lastCosts], good)
     // The button trains what the words above it are about.
     const about = verdict.clean ? undefined : inLast.find(({ kind }) => kind === carried) ?? inLast[0]
+    // What came of a drill is said once, so it comes before everything else.
+    const rounds = waiting || change || told === 'unknown' ? undefined : sayRounds(last, grouped.get(last.id) ?? [], told)
     const rule = [...inOpen, ...losses(known(lately), good)].find((loss) => loss.kind === carried)
+    if (rounds) return { step: 'solve', clean: false, ...rounds, isAboutRounds: true, marks: [], rule: rule && ruleOf(rule) }
     return {
       rule: rule && ruleOf(rule), change,
       step: 'solve', clean: verdict.clean, headline: verdict.headline, cue: verdict.cue,
@@ -95,10 +120,17 @@ export function useRound(solves: SolveRecord[], stages: StageRecord[]) {
     read()
     return subscribeDrill(read)
   }, [])
+  const [told, setTold] = useState<Told | 'unknown' | undefined>('unknown')
+  useEffect(() => { void repositories.settings.get(ROUNDS_TOLD).then((stored) => setTold(stored?.value as Told | undefined)).catch(() => undefined) }, [])
   const weeks = useMemo(() => (others ? readWeeks(solves, stages, attempts, others) : []), [solves, stages, attempts, others])
   useOtherVerdicts(weeks)
-  return useMemo(() => {
-    const view = solves.length ? readRound(solves, stages, drill, Date.now()) : undefined
-    return view && { ...view, weeks }
-  }, [solves, stages, drill, weeks])
+  const view = useMemo(() => (solves.length ? readRound(solves, stages, drill, Date.now(), told) : undefined), [solves, stages, drill, told])
+  const last = view?.isAboutRounds ? solves.reduce((newest, solve) => (solve.endedAt > newest.endedAt ? solve : newest)) : undefined
+  useEffect(() => {
+    if (!last || (told && told !== 'unknown' && told.solveId === last.id)) return
+    const now = { solveId: last.id, at: last.endedAt }
+    setTold(now)
+    void repositories.settings.put({ key: ROUNDS_TOLD, value: now }).catch(() => undefined)
+  }, [last, told])
+  return useMemo(() => view && { ...view, weeks }, [view, weeks])
 }

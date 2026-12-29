@@ -25,6 +25,9 @@ function createInMemoryStore(): NotimerChecklistStore {
   let counter = 0
 
   return {
+    async getSolve(id) {
+      return solves.get(id)
+    },
     async getLastSolve() {
       return [...solves.values()].sort((a, b) => b.sequence - a.sequence)[0]
     },
@@ -52,6 +55,12 @@ function createInMemoryStore(): NotimerChecklistStore {
     },
     async deleteCheck(id) {
       checks.delete(id)
+    },
+    async replaceChecks(solveId, next) {
+      for (const check of [...checks.values()]) if (check.notimerSolveId === solveId) checks.delete(check.id)
+      for (const check of next) checks.set(check.id, check)
+      const solve = solves.get(solveId)
+      if (solve) solves.set(solveId, { ...solve, hasList: true })
     },
     async getCheckTemplateById(id) {
       return templates.get(id)

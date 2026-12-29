@@ -1,5 +1,6 @@
 import type { AlgorithmRecord, KeyValueRecord, SmartCubeCoachBackup, SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { OTHER_EXERCISE, type OtherVerdict } from '../coaching/weeks'
+import { localDay } from '../domain/localDay'
 import { localStorageCollection } from '../personal-sync/browser'
 import type { Collection, Decision, Json } from '../personal-sync'
 import { getDatabase, repositories, solveCache, stageCache } from '../storage/database'
@@ -40,6 +41,9 @@ function solveEntries(solves: SolveRecord[], stages: StageRecord[]): Entries {
 const recordingEntries = (solves: SolveRecord[]): Entries =>
   solves.flatMap((solve): Entries => { const recording = toRecording(solve); return recording ? [[solve.id, recording]] : [] })
 
+/** `startedAt` of a drill counts from when the page was opened, so only `recordedAt` says when it was. */
+const drillTitle = ({ recordedAt }: TrainerAttempt) => (recordedAt === undefined ? 'Drill, day unknown' : `Drill, ${localDay(recordedAt)}`)
+
 const solves: Collection = {
   keepBase: false,
   ids: async () => (await repositories.solves.all()).map((solve) => solve.id),
@@ -71,7 +75,7 @@ const solves: Collection = {
   },
   title(_id, content) {
     const { solve } = content as SyncedSolve
-    return `Solve ${((solve.endedAt - solve.startedAt) / 1000).toFixed(2)} s, ${new Date(solve.startedAt).toISOString().slice(0, 10)}`
+    return `Solve ${((solve.endedAt - solve.startedAt) / 1000).toFixed(2)} s, ${localDay(solve.startedAt)}`
   }
 }
 
@@ -139,7 +143,7 @@ export const isSyncedSetting = (key: string) => !ONLY_HERE.has(key)
 /** Everything that cannot be worked out again. Solves come first, because recordings belong to them. */
 export const collections = {
   solves,
-  attempts: plain('attempts', { keepBase: false, title: (_id, content) => `Drill, ${new Date((content as TrainerAttempt).startedAt).toISOString().slice(0, 10)}` }),
+  attempts: plain('attempts', { keepBase: false, title: (_id, content) => drillTitle(content as TrainerAttempt) }),
   sessions: plain('sessions', { rule: () => (path) => (path[0] === 'createdAt' ? 'min' : undefined), title: (_id, content) => (content as { name: string }).name }),
   algorithms: plain('algorithms', { keepBase: false, live: false, rule: () => (path) => (path.length ? undefined : practisedCase), title: (_id, content) => (content as AlgorithmRecord).name }),
   studies: plain('studies', { title: (_id, content) => (content as { solver?: string }).solver }),
@@ -158,9 +162,10 @@ export function fromBackup(backup: SmartCubeCoachBackup, choices: Entries = []):
   const keyed = (records: Array<{ id: string }>): Entries => records.map((record) => [record.id, record])
   return [
     ['solves', solveEntries(backup.solves, backup.stages)],
+    // Before the attempts: a case with attempts counts as practised here, so a backup that was cut off between the two could not be finished.
+    ['algorithms', keyed(backup.algorithms)],
     ['attempts', keyed(backup.attempts)],
     ['sessions', keyed(backup.sessions ?? [])],
-    ['algorithms', keyed(backup.algorithms)],
     ['studies', keyed(backup.studies)],
     ['revisions', keyed(backup.revisions)],
     ['settings', backup.settings.filter(({ key }) => isSyncedSetting(key)).map((record): [string, Json] => [record.key, record])],

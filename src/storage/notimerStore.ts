@@ -65,6 +65,10 @@ function mutate(change: (bucket: Bucket) => Bucket): Promise<void> {
 
 export function createNotimerChecklistStore(): NotimerChecklistStore {
   return {
+    async getSolve(id) {
+      const { solves } = await read()
+      return solves.find((solve) => solve.id === id)
+    },
     async getLastSolve() {
       const { solves } = await read()
       return [...solves].sort((a, b) => b.sequence - a.sequence)[0]
@@ -78,7 +82,7 @@ export function createNotimerChecklistStore(): NotimerChecklistStore {
       return solves.filter((solve) => solve.sequence > afterSequence).sort((a, b) => a.sequence - b.sequence)[0]
     },
     async putSolve(solve) {
-      await mutate((bucket) => ({ ...bucket, solves: [...bucket.solves.filter((entry) => entry.id !== solve.id), solve] }))
+      await mutate((bucket) => ({ ...bucket, solves: [...bucket.solves.filter((entry) => entry.id !== solve.id), { ...bucket.solves.find((entry) => entry.id === solve.id), ...solve }] }))
     },
     async getChecksForSolve(solveId) {
       const { checks } = await read()
@@ -99,6 +103,13 @@ export function createNotimerChecklistStore(): NotimerChecklistStore {
     },
     async deleteCheck(id) {
       await mutate((bucket) => ({ ...bucket, checks: bucket.checks.filter((check) => check.id !== id) }))
+    },
+    async replaceChecks(solveId, checks) {
+      await mutate((bucket) => ({
+        ...bucket,
+        solves: bucket.solves.map((solve) => solve.id === solveId ? { ...solve, hasList: true } : solve),
+        checks: [...bucket.checks.filter((check) => check.notimerSolveId !== solveId), ...checks]
+      }))
     },
     async getCheckTemplateById(id) {
       const { templates } = await read()

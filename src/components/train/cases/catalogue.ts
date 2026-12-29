@@ -21,6 +21,8 @@ export const cubedexIdPrefix = (category: CubedexExtraSet) => `cubedex-${slugify
 
 export const cubedexCaseId = (category: CubedexExtraSet, caseName: string) => `${cubedexIdPrefix(category)}${slugify(caseName)}`
 
+export const cubedexIds = (category: CubedexExtraSet) => cubedexAllCasesForCategory(category).map((entry) => cubedexCaseId(category, entry.name))
+
 export const recordSetFor = (set: CaseSet): AlgorithmRecord['set'] =>
   set === 'OCLL' || set === '2-Look OLL' ? 'OLL' : set === '2-Look PLL' ? 'PLL' : set
 

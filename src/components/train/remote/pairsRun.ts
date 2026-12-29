@@ -64,7 +64,7 @@ export class PairsRun {
   private readonly spin = new Spin()
   private shownAt = 0
   private moves: Turned[] = []
-  private isOver = false
+  isOver = false
   private overAt = Number.NEGATIVE_INFINITY
   private lastTurnAt = Number.NEGATIVE_INFINITY
 

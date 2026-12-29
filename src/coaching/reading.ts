@@ -41,7 +41,7 @@ const OPPOSITE: Record<string, string> = { U: 'D', D: 'U', R: 'L', L: 'R', F: 'B
 const ENOUGH_TURNS = 12
 
 /** The side of the last layer. Of 986 solves whose cross colour was known, it was the side turned most during the pairs in all. */
-function topSide(moves: string[] | undefined, pairs: StageRecord[]) {
+export function topSide(moves: string[] | undefined, pairs: StageRecord[]) {
   const counts = new Map<string, number>()
   const turned = pairs.flatMap((stage) => moves?.slice(stage.startEvent, stage.endEvent + 1) ?? [])
   if (turned.length < ENOUGH_TURNS) return undefined

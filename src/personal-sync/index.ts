@@ -1,4 +1,4 @@
-import { hashOf, merge } from './merge'
+import { hashOf } from './merge'
 import { fetchContents, pushQueue, stage } from './push'
 import { keyOf, settle, splitKey, type Known, type Queued, type Staged } from './records'
 import type { Collection, Json, Phase, Status, SyncOptions, Write } from './types'
@@ -335,21 +335,6 @@ export function createSync({ collections, platform, backup, onApplied }: SyncOpt
         if (!signal.aborted) await pause(Math.min(2_000 * 2 ** attempt, 30_000), signal)
       }
       return false
-    },
-    /** Joins records from a file or another copy of the app into this one. What is already here wins a clash. */
-    async adopt(name: string, records: Array<[string, Json]>) {
-      const collection = collections[name]
-      let added = 0
-      for (const [id, content] of records) {
-        await collection.replace(id, (current) => {
-          const value = current === undefined ? content : merge(undefined, current, content, 'mine', collection.rule?.(id)).value
-          if (current !== undefined && hashOf(value) === hashOf(current)) return undefined
-          added += 1
-          return { write: value }
-        })
-      }
-      this.compareSoon()
-      return added
     },
     getStatus: () => status,
     subscribe(listener: () => void) {

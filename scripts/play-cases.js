@@ -7,6 +7,7 @@
 //   await __play.crosses(5, { only: 3 })   the shortest way of each cross under "Cross", or only its first turns. With { pair: 700 } the first pair follows after that many ms
 //   await __play.covered(10)           the cases of the way "Covered", known by their position alone
 //   await __play.pairs(3, { stuck: false })   four pairs each, easy ones first, or a stuck one first
+//   await __play.held(5, { round: [1] })   the pairs held still, with the whole cube turned round in the second one
 //   await __play.undo()                solves the cube on the screen, whichever page shows it
 //   await __play.real(30, recorded, { speed: 3 })   turns recorded from a real cube
 // `grip` names the sides as they lie in the hands, `wrong` is the share of cases with two wrong turns that are taken back.
@@ -167,6 +168,36 @@
       P.solved++
     }
     return P.report()
+  }
+  /** The pairs of "Held still": solved the way the page would show, with the cube leaning in the hands. `round` says for which tries (0, 1, ...) it is turned round on the way, `peek` for which it is only turned to see its back, and home again or on all the way round. */
+  P.held = async (count, { gap = 120, look = 700, lean = 18, round = [], peek = [] } = {}) => {
+    const { multiplyQuaternions: times } = await load('/src/domain/gyro.ts')
+    const about = (x, y, z, degrees) => { const half = degrees * Math.PI / 360; return { x: x * Math.sin(half), y: y * Math.sin(half), z: z * Math.sin(half), w: Math.cos(half) } }
+    const zero = about(0.3, 0.86, 0.41, 75)
+    P.yaw ??= 0
+    const lies = (yaw) => {
+      const slant = about(Math.random() - 0.5, 0, Math.random() - 0.5, (Math.random() - 0.5) * 2 * lean)
+      const { x, y, z, w } = times(zero, times(slant, times(about(0, 1, 0, -yaw), about(0, 0, 1, 180))))
+      __cube.stand({ x, y: -z, z: y, w })
+    }
+    const swing = async (to) => { const from = P.yaw; for (let i = 1; i <= 6; i++) { lies(from + (to - from) * i / 6); await wait(35) } P.yaw = to }
+    lies(P.yaw)
+    for (let i = 0; i < count; i++) {
+      await wait(look)
+      if (peek.includes(i)) { const home = P.yaw; await swing(home + 150); await wait(250); await swing(i % 2 ? home + 360 : home); P.yaw = home }
+      const before = P.shown()
+      const quartersRound = Math.round(P.yaw / 90)
+      const sides = reportedSides(`${viewRotationForHold(prefs.diagramTopColor, prefs.diagramFrontColor)} ${Array(((quartersRound % 4) + 4) % 4).fill('y').join(' ')}`.trim())
+      const moves = back(quarters(faceTurnsOnly(before.replace(/^([xyz][2']? ?)+/, '')).moves))
+      for (const [index, move] of moves.entries()) {
+        if (round.includes(i) && index === Math.floor(moves.length / 2)) await swing(P.yaw + 90)
+        if (index % 3 === 2) lies(P.yaw)
+        await __cube.turn(sides[move[0]] + move.slice(1), gap)
+      }
+      if ((await until(() => !(P.shown() ?? '').startsWith(before) || P.algorithm().length, 1500)) === undefined) { P.missed.push([i, before, P.shown()]); return P.report() }
+      P.solved++
+    }
+    return P.report() + ' ' + document.querySelector('[role=status]').textContent
   }
   /** Recorded turns of a real cube: { caseId: [{ hand, at, follows }] }, with the pauses of the recording divided by `speed`. */
   P.real = async (count, recorded, { speed = 1, look = 450 } = {}) => {

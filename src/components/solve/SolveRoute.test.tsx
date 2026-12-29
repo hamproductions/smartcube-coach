@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
-import { CubeConnectionProvider, currentTargetScramble, ensureSharedCapture, resetTrackedCubeToSolved, suspendSolveCapture } from '../../device/CubeConnection'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { CubeConnectionProvider, currentTargetScramble, ensureSharedCapture, resetTrackedCubeToSolved, setSharedScramble, subscribeScramble, suspendSolveCapture, useCubeConnection } from '../../device/CubeConnection'
 import { ANALYSIS_VERSION, type SolveRecord } from '../../domain/models'
 import { setInspection } from '../../storage/inspection'
 import { clearDatabase, repositories } from '../../storage/database'
@@ -107,6 +107,60 @@ describe('the Solve page', () => {
     expect(screen.queryByText('Scramble from here, or solve it first.')).not.toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: 'Inspection off' }))
     expect(screen.getByRole('switch', { name: 'Inspection on' })).toBeChecked()
+  }, 60_000)
+
+  it('takes a chosen scramble from where the cube is, and saves the solve with the chosen one', async () => {
+    const cube = fakeCube()
+    renderWithCube(<SolveRoute />, cube.source)
+    await waitFor(() => expect(currentTargetScramble()).not.toBe(''), { timeout: 20_000 })
+    await act(async () => resetTrackedCubeToSolved())
+    const turn = async (moves: string[]) => { for (const move of moves) await act(async () => cube.turn(move)) }
+    await turn([currentTargetScramble()[0] === 'R' ? 'L' : 'R', 'U'])
+    const chosen = "R2 U F2 D' B2 L"
+    await act(async () => { await setSharedScramble(chosen) })
+    expect(currentTargetScramble()).not.toBe(chosen)
+    await turn(quarter(currentTargetScramble()))
+    await waitFor(() => expect(ensureSharedCapture().snapshot.status).toBe('ready'))
+    await turn(undo(chosen))
+    await waitFor(async () => expect(await repositories.solves.all()).toMatchObject([{ scramble: chosen }]), { timeout: 10_000 })
+  }, 60_000)
+
+  it('counts a turn made while the way to a chosen scramble is worked out', async () => {
+    const cube = fakeCube()
+    renderWithCube(<SolveRoute />, cube.source)
+    await waitFor(() => expect(currentTargetScramble()).not.toBe(''), { timeout: 20_000 })
+    await act(async () => resetTrackedCubeToSolved())
+    const turn = async (moves: string[]) => { for (const move of moves) await act(async () => cube.turn(move)) }
+    await turn([currentTargetScramble()[0] === 'R' ? 'L' : 'R', 'U'])
+    await act(async () => {
+      const going = setSharedScramble("R2 U F2 D' B2 L")
+      cube.turn('F')
+      await going
+    })
+    const { scrambleMoves, offTrack } = ensureSharedCapture().snapshot
+    if (scrambleMoves.length || offTrack) await turn(["F'"])
+    await turn(quarter(currentTargetScramble()))
+    await waitFor(() => expect(ensureSharedCapture().snapshot.status).toBe('ready'))
+  }, 60_000)
+
+  it('keeps a scramble that was chosen while the cube was away when the cube is back', async () => {
+    const cube = fakeCube()
+    let link: ReturnType<typeof useCubeConnection> | undefined
+    const Link = () => { link = useCubeConnection(); return null }
+    renderWithCube(<><Link /><SolveRoute /></>, cube.source)
+    await waitFor(() => expect(currentTargetScramble()).not.toBe(''), { timeout: 20_000 })
+    await act(async () => resetTrackedCubeToSolved())
+    for (const move of ['R', 'U', 'F']) await act(async () => cube.turn(move))
+    await act(async () => cube.leave())
+    const chosen = "R2 U F2 D' B2 L"
+    await act(async () => { await setSharedScramble(chosen) })
+    expect(currentTargetScramble()).toBe(chosen)
+    const heard = vi.fn()
+    const stop = subscribeScramble(heard)
+    await act(async () => { await link!.connect(cube.source) })
+    await waitFor(() => expect(heard).toHaveBeenCalled(), { timeout: 15_000 })
+    stop()
+    expect(heard).toHaveBeenLastCalledWith(chosen)
   }, 60_000)
 
   it('gives up a solve timed by hand with Escape, while any other key stops and saves it', async () => {

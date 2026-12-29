@@ -65,4 +65,11 @@ describe('local data transfer', () => {
     expect(stored?.sessionId).toBe('session-imported')
     expect(stored?.moves).toEqual([])
   })
+
+  it('writes the solves for csTimer in the order they were made, whatever their ids are', async () => {
+    const seconds = [30, 28, 26, 24, 22, 20, 18, 16]
+    for (const [index, time] of seconds.entries()) await repositories.solves.put({ ...solve, id: `${(index * 5) % 8}-id`, sessionId: 'default', startedAt: index * 100_000, endedAt: index * 100_000 + time * 1000 })
+    const lines = (await exportSessionAsCsTimerCsv('default')).trim().split('\n').slice(1)
+    expect(lines.map((line) => Number(/;(\d+)\.\d+/.exec(line)?.[1]))).toEqual(seconds)
+  })
 })

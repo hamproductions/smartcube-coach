@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { css } from 'styled-system/css'
 import { Cube3D } from '../solve/Cube3D'
 import { Button } from '../ui/Button'
@@ -63,7 +63,9 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
       const lastSolve = await store.getLastSolve()
       const active = lastSolve ?? (await createFreshSolve(store, -1))
       const items = await loadOrDeriveChecklist(store, active.id)
+      if (cancelled) return
       if (!lastSolve) await store.putSolve(active)
+      await persistChecklist(store, active.id, items)
       if (cancelled) return
       setSolve(active)
       setModifier(active.solveModifier)
@@ -76,23 +78,39 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
     }
   }, [store])
 
+  /** One list after the other, and the next solve waits for the last of them. */
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
+  const keep = useCallback((solveId: string, items: ChecklistItem[]) => {
+    saving.current = saving.current.catch(() => undefined).then(() => persistChecklist(store, solveId, items))
+    return saving.current
+  }, [store])
+
   const commitCurrent = async (nextChecklist: ChecklistItem[]) => {
     if (!solve) return
     setChecklist(nextChecklist)
-    await persistChecklist(store, solve.id, nextChecklist)
+    await keep(solve.id, nextChecklist)
   }
 
+  /** A second press while the next solve is made would store two solves with one number. */
+  const isGoingOn = useRef(false)
   const goToNext = useCallback(async () => {
-    if (!solve) return
-    const existingNext = await store.getNextSolve(solve.sequence)
-    const nextSolve = existingNext ?? (await createFreshSolve(store, solve.sequence))
-    const items = await loadOrDeriveChecklist(store, nextSolve.id)
-    if (!existingNext) await store.putSolve(nextSolve)
-    setSolve(nextSolve)
-    setModifier(nextSolve.solveModifier)
-    setChecklist(items)
-    setOnCube('scrambled')
-  }, [solve, store])
+    if (!solve || isGoingOn.current) return
+    isGoingOn.current = true
+    try {
+      await saving.current.catch(() => undefined)
+      const existingNext = await store.getNextSolve(solve.sequence)
+      const nextSolve = existingNext ?? (await createFreshSolve(store, solve.sequence))
+      const items = await loadOrDeriveChecklist(store, nextSolve.id)
+      if (!existingNext) await store.putSolve(nextSolve)
+      await keep(nextSolve.id, items)
+      setSolve(nextSolve)
+      setModifier(nextSolve.solveModifier)
+      setChecklist(items)
+      setOnCube('scrambled')
+    } finally {
+      isGoingOn.current = false
+    }
+  }, [solve, store, keep])
   useAnyTurn(connected && onCube === 'solved', () => void goToNext())
   useFullTurn(connected && onCube !== 'solved', () => void goToNext(), `${solve?.id}-${onCube}`)
 
@@ -110,6 +128,7 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
 
   const goToPrevious = async () => {
     if (!solve) return
+    await saving.current.catch(() => undefined)
     const previous = await store.getPreviousSolve(solve.sequence)
     if (!previous) return
     const items = await loadOrDeriveChecklist(store, previous.id)

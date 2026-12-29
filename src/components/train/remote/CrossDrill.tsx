@@ -23,7 +23,7 @@ export function CrossDrill({ goal }: { goal?: 'cross' | 'pair' } = {}) {
   const opener = useRef<HTMLButtonElement>(null)
   const { rotation, isOpen, setIsOpen, pose, lean, isLive, upright, place, tip, drag } = useDrillScreen()
   const saved = useMemo(() => savedCrosses(library.attempts), [library.attempts])
-  const crosses = useCrosses({ puzzle, rotation, pose, history: ready && library.loaded ? saved : undefined, turns: CROSS_TURNS.find((turns) => turns === choice.turns), withPair, active: !isOpen, onShown: place, onRecord: library.saveAttempt })
+  const crosses = useCrosses({ puzzle, rotation, pose, history: ready && library.loaded ? saved : undefined, turns: CROSS_TURNS.find((turns) => turns === choice.turns), withPair, active: !isOpen, onShown: place, onRecord: library.saveAttempt, onTakeBack: library.removeAttempt })
   const { remote, phase, isAnswered, start } = crosses
   const results = useMemo(() => [...saved, ...crosses.fresh.filter((result) => !saved.some(({ id }) => id === result.id))], [saved, crosses.fresh])
   const { last } = crosses

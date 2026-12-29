@@ -1,5 +1,5 @@
 import { InspectionSwitches } from '../solve/InspectionSwitches'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { navigate, routeHref } from '../../app/route'
 import { Icon } from '../ui/Icon'
 import { Sheet } from '../ui/Sheet'
@@ -16,6 +16,7 @@ import { downloadBackup, downloadCsTimerCsv, exportAllData, exportSessionAsCsTim
 import { readPreferences, writePreference, type Preferences } from '../../storage/preferences'
 import { parseAppSettings, type SettingsStore } from '../../domain/ao1k/settings'
 import { Ao1kSettingsPanel } from '../ao1k/Ao1kSettingsPanel'
+import { AddBackup } from './AddBackup'
 import { DiagnosticsPanel } from './DiagnosticsPanel'
 import { InstallSection } from './InstallSection'
 import { PwaStatus } from '../PwaStatus'
@@ -57,12 +58,15 @@ export function SettingsHub({ shown }: { shown?: string }) {
   const [diagnostics, setDiagnostics] = useState(false)
   const bluetooth = supportsWebBluetooth()
 
-  useEffect(() => {
-    void readPreferences().then(setPrefs).catch(() => undefined)
+  const countAgain = useCallback(() => {
     void Promise.all([repositories.solves.all(), repositories.stages.all(), repositories.studies.all()])
       .then(([solves, stages, studies]) => setCounts({ solves: solves.length, stages: stages.length, studies: studies.length, kinds: KINDS.map(({ id }) => id).filter((id) => solves.some((solve) => kindOf(solve) === id)) }))
       .catch(() => undefined)
   }, [])
+  useEffect(() => {
+    void readPreferences().then(setPrefs).catch(() => undefined)
+    countAgain()
+  }, [countAgain])
 
   const setPref = <K extends keyof Preferences>(key: K, value: Preferences[K]) => {
     void writePreference(key, value).then(setPrefs)
@@ -196,8 +200,9 @@ export function SettingsHub({ shown }: { shown?: string }) {
                 className={secondaryButton}
               >{busy === kind ? 'Exporting...' : kind === 'default' ? 'Export solves for csTimer' : `Export ${KINDS.find(({ id }) => id === kind)!.name.toLowerCase()} solves for csTimer`}</button>
             ))}
+            <AddBackup onAdded={countAgain} />
           </div>
-          <p className={note}>The full export is a JSON backup of every solve, stage, study and setting. A csTimer file holds the times of one kind of solves.</p>
+          <p className={note}>The full export is a JSON backup of every solve, stage, study and setting. Adding one only fills in what is missing here. A csTimer file holds the times of one kind of solves.</p>
         </div>
       </Section>
     ) },

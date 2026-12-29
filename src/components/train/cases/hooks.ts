@@ -3,25 +3,28 @@ import type { KPuzzle } from 'cubing/kpuzzle'
 import { puzzles } from 'cubing/puzzles'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import { buildF2lCases } from '../../../domain/f2lCases'
-import { cmllCases, collCases, eollCases, toAlgorithmRecord } from '../../../domain/algorithmCatalogue'
+import { f2lCatalogue } from '../../../domain/f2lCatalogue'
+import { cmllCases, collCases, eollCases, toAlgorithmRecord, type CatalogueCase } from '../../../domain/algorithmCatalogue'
 import { f2lCatalogueRecords, orderByCatalogue, planDefaultAlgorithmSync } from '../../../domain/training'
 import { viewRotationForHold } from '../../../domain/cubeHold'
-import { repositories } from '../../../storage/database'
+import { getDatabase, repositories } from '../../../storage/database'
 import { defaultPreferences, readPreferences } from '../../../storage/preferences'
 import { heirOf } from '../remote/savedResults'
-import { cubedexIdPrefix, cubedexRecords, isCubedexExtraSet, type CaseSet } from './catalogue'
+import { cubedexIds, cubedexRecords, isCubedexExtraSet, type CaseSet } from './catalogue'
 
-const HALF_OF_F2L = 20
-
-/** `enough`: single cases are stored as they are practised, so a few of a set are not yet the set. */
-async function seedMissing(prefix: string, build: () => AlgorithmRecord[] | Promise<AlgorithmRecord[]>, enough = 1) {
-  const existing = await repositories.algorithms.all()
-  if (existing.filter((record) => record.id.startsWith(prefix)).length >= enough) return false
-  const known = new Set(existing.map((record) => record.id))
-  const generated = await build()
-  await Promise.all(generated.filter((record) => !known.has(record.id)).map((record) => repositories.algorithms.put(record)))
+/** Goes by the ids: single cases are stored as they are practised, and a page closed early leaves a set half stored. */
+export async function seedMissing(ids: string[], build: () => AlgorithmRecord[] | Promise<AlgorithmRecord[]>) {
+  const known = new Set((await repositories.algorithms.all()).map((record) => record.id))
+  if (ids.every((id) => known.has(id))) return false
+  const built = await build()
+  // Looked up again in the same step as the writing: a case may have been practised while the set was built.
+  const transaction = (await getDatabase()).transaction('algorithms', 'readwrite')
+  await Promise.all(built.map(async (record) => { if (await transaction.store.getKey(record.id) === undefined) await transaction.store.put(record) }))
+  await transaction.done
   return true
 }
+
+const seedCases = (cases: CatalogueCase[]) => seedMissing(cases.map((entry) => entry.id), () => cases.map((entry) => toAlgorithmRecord(entry)))
 
 /** Built-in names that were corrected after a browser had already saved them. */
 async function renameStored(current: AlgorithmRecord[]) {
@@ -44,9 +47,10 @@ export function useCaseLibrary(set: CaseSet | undefined) {
       const { missing, superseded } = planDefaultAlgorithmSync(existing)
       await Promise.all(missing.map(repositories.algorithms.put))
       await Promise.all(superseded.map(repositories.algorithms.remove))
-      await seedMissing('eoll-', () => eollCases.map((entry) => toAlgorithmRecord(entry)))
-      if (!await seedMissing('coll-', () => collCases.map((entry) => toAlgorithmRecord(entry)))) await renameStored(collCases.map((entry) => toAlgorithmRecord(entry)))
-      await seedMissing('cmll-', () => cmllCases.map((entry) => toAlgorithmRecord(entry)))
+      await seedCases(eollCases)
+      await seedCases(collCases)
+      await renameStored(collCases.map((entry) => toAlgorithmRecord(entry)))
+      await seedCases(cmllCases)
       const [stored, storedAttempts] = await Promise.all([repositories.algorithms.all(), repositories.attempts.all()])
       if (cancelled) return
       setAlgorithms(orderByCatalogue(stored))
@@ -61,13 +65,13 @@ export function useCaseLibrary(set: CaseSet | undefined) {
   useEffect(() => {
     if (!loaded || !set) return
     const job = set === 'F2L'
-      ? { prefix: 'f2l-fr-', build: async () => f2lCatalogueRecords(await buildF2lCases(['FR', 'FL', 'BL', 'BR'])) }
-      : isCubedexExtraSet(set) ? { prefix: cubedexIdPrefix(set), build: () => cubedexRecords(set) } : undefined
+      ? { ids: f2lCatalogue.map((entry) => `f2l-${entry.slot.toLowerCase()}-${entry.caseNumber}`), build: async () => f2lCatalogueRecords(await buildF2lCases(['FR', 'FL', 'BL', 'BR'])) }
+      : isCubedexExtraSet(set) ? { ids: cubedexIds(set), build: () => cubedexRecords(set) } : undefined
     if (!job) return
     let cancelled = false
     setBuilding(set)
     void (async () => {
-      const added = await seedMissing(job.prefix, job.build, set === 'F2L' ? HALF_OF_F2L : 1)
+      const added = await seedMissing(job.ids, job.build)
       if (added && !cancelled) setAlgorithms(orderByCatalogue(await repositories.algorithms.all()))
     })()
       .catch(() => { if (!cancelled) setError(`The ${set} cases could not be built`) })

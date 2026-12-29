@@ -173,10 +173,34 @@ export function generateBldDrill(seed: string, buffer = 'A', letterScheme = defa
   }
 }
 
-export function validateMemo(drill: BldDrill, input: string) {
-  return input.replaceAll(/\s+/g, '').toUpperCase() === drill.memo.replaceAll(/\s+/g, '')
+/**
+ * Plays a memo: letter by letter the piece in the buffer changes places with the one the letter names. Every memo that brings all
+ * pieces home is right, because where a new cycle begins is the solver's choice. Pieces that only lie the wrong way round in their
+ * own place are asked for separately, so they may be left as they are, and with them the buffer. One the memo names has to end right.
+ */
+function bringsHome(drill: BldDrill, permutation: string[], perPiece: number, input: string) {
+  const at = new Array<number>(permutation.length)
+  permutation.forEach((letter, home) => { at[drill.letterScheme.indexOf(letter)] = home })
+  const buffer = drill.letterScheme.indexOf(drill.buffer)
+  const [pieceOf, stickerOf] = [(sticker: number) => Math.floor(sticker / perPiece), (piece: number, turn: number) => piece * perPiece + (turn % perPiece)]
+  const pieces = [...Array(permutation.length / perPiece).keys()]
+  const isIn = (piece: number) => pieceOf(at[stickerOf(piece, 0)]) === piece
+  const isSolved = (piece: number) => at[stickerOf(piece, 0)] === stickerOf(piece, 0)
+  const isLoose = new Set([pieceOf(buffer), ...pieces.filter((piece) => isIn(piece) && !isSolved(piece))])
+  for (const letter of input.replaceAll(/\s+/g, '').toUpperCase()) {
+    const target = drill.letterScheme.indexOf(letter)
+    if (target < 0 || pieceOf(target) === pieceOf(buffer)) return false
+    isLoose.delete(pieceOf(target))
+    for (let turn = 0; turn < perPiece; turn += 1) {
+      const [here, there] = [stickerOf(pieceOf(buffer), buffer + turn), stickerOf(pieceOf(target), target + turn)]
+      const held = at[here]
+      at[here] = at[there]
+      at[there] = held
+    }
+  }
+  return pieces.every((piece) => isIn(piece) && (isLoose.has(piece) || isSolved(piece)))
 }
 
-export function validateCornerMemo(drill: BldDrill, input: string) {
-  return input.replaceAll(/\s+/g, '').toUpperCase() === drill.cornerMemo.replaceAll(/\s+/g, '')
-}
+export const validateMemo = (drill: BldDrill, input: string) => bringsHome(drill, drill.permutation, 2, input)
+
+export const validateCornerMemo = (drill: BldDrill, input: string) => bringsHome(drill, drill.cornerPermutation, 3, input)

@@ -4,6 +4,7 @@ import type { AlgorithmRecord } from '../../../domain/models'
 import { subscribeResolvedMoves } from '../../../device/CubeConnection'
 import type { Pose } from '../remote/pose'
 import { RemoteRun } from '../remote/remoteRun'
+import { useGap } from '../remote/useGap'
 import type { AttemptInput } from './attempts'
 import { solverMove } from './caseState'
 
@@ -73,6 +74,11 @@ export function useCaseAttempt({ puzzle, rotation, cube, pose, onShown, onDone }
       if (outcome !== 'turned') finish(outcome === 'solved', at)
     }
   }), [commit, finish])
+
+  useGap(() => {
+    const { current } = stateRef
+    if (current && current.endedAt === undefined) begin(current.record)
+  })
 
   return { state, begin, finish, stop }
 }

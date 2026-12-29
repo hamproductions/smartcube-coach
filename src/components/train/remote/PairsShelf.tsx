@@ -1,10 +1,10 @@
 import { css } from 'styled-system/css'
-import { routeHref } from '../../../app/route'
+import { navigate, routeHref } from '../../../app/route'
 import { isEasyFirst, passedBy, type PairsResult } from '../../../coaching/pairsDrill'
 import type { Filtered } from '../../../domain/resultFilter'
 import { Sheet } from '../../ui/Sheet'
 import { seconds } from '../cases/hooks'
-import { plain } from './look'
+import { pill, plain } from './look'
 import { ResultList, mean } from './ResultList'
 import { WhatToPractise } from './WhatToPractise'
 
@@ -25,10 +25,24 @@ const line = (result: PairsResult) => ({
   detail: `${turns(result)} turns, ${seconds(standing(result))} before the pairs, look ${seconds(result.lookMs)}`
 })
 
+/** The two ways to practise pairs. */
+export function PairsWays({ isHeld, onStay }: { isHeld: boolean; onStay: () => void }) {
+  const to = (held: boolean) => () => held === isHeld ? onStay() : navigate({ section: 'train', detail: held ? 'held-still' : 'pairs' })
+  return (
+    <div role="group" aria-label="How" className={css({ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '2' })}>
+      <button type="button" aria-pressed={!isHeld} className={pill} onClick={to(false)}>Easy ones first</button>
+      <button type="button" aria-pressed={isHeld} className={pill} onClick={to(true)}>Held still</button>
+    </div>
+  )
+}
+
 export function PairsShelf({ results, onRemove, onClose }: { results: PairsResult[]; onRemove: (id: string) => void; onClose: () => void }) {
   return (
     <Sheet label="Practice" isBlack onClose={onClose}>
-      <WhatToPractise now="pairs" onStay={onClose} />
+      <div className={css({ display: 'flex', flexDirection: 'column', gap: '3' })}>
+        <WhatToPractise now="pairs" onStay={onClose} />
+        <PairsWays isHeld={false} onStay={onClose} />
+      </div>
       <section aria-label="Results"><ResultList results={results} nouns={['cube', 'cubes']} read={read} sums={sums} line={line} onRemove={onRemove} /></section>
       <section aria-label="With the cube" className={css({ fontSize: 'sm', lineHeight: '1.5', color: 'onBodyDim' })}>
         <p>A pair is easy when its corner and its edge are both on top. A stuck piece often comes free while you do the easy ones.</p>

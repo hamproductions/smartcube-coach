@@ -1,3 +1,4 @@
+import { localDay } from '../domain/localDay'
 import type { SmartCubeCoachBackup } from '../domain/models'
 import { kindOf } from '../domain/solveKind'
 import { exportCsTimerCsv, importCsTimerCsv } from '../domain/csTimerFormat'
@@ -87,13 +88,13 @@ export function downloadBackup(backup: SmartCubeCoachBackup) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `smart-cube-coach-backup-${new Date(backup.exportedAt).toISOString().slice(0, 10)}.json`
+  anchor.download = `smart-cube-coach-backup-${localDay(backup.exportedAt)}.json`
   anchor.click()
   URL.revokeObjectURL(url)
 }
 
 export async function exportSessionAsCsTimerCsv(sessionId: string) {
-  const solves = (await repositories.solves.all()).filter((solve) => solve.sessionId === sessionId || kindOf(solve) === sessionId)
+  const solves = (await repositories.solves.all()).filter((solve) => solve.sessionId === sessionId || kindOf(solve) === sessionId).sort((left, right) => left.endedAt - right.endedAt)
   return exportCsTimerCsv(solves)
 }
 

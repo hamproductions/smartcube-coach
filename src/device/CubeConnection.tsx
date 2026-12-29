@@ -66,7 +66,10 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
   const link = useRef<CubeLink>(undefined)
   link.current ??= new CubeLink({
     deliver: async (event) => {
-      if (event.type === 'DISCONNECT') comingBack.lose()
+      if (event.type === 'DISCONNECT') {
+        hasDropped = true
+        comingBack.lose()
+      }
       if (event.type === 'BATTERY') setBatteryLevel(event.batteryLevel)
       for (const listener of [...listeners.current]) await listener(event)
     },
@@ -77,6 +80,7 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
     show: (next) => {
       if (next.handle !== undefined) {
         connectedCubeName = next.handle?.name || undefined
+        if (next.handle) hasDropped = false
         setHandle(next.handle ?? undefined)
         setBatteryLevel(undefined)
       }
@@ -183,6 +187,11 @@ let connectedCubeName: string | undefined
 
 /** A page that loads again loses the cube, so nothing may do that by itself while one is connected. */
 export const isCubeConnected = () => connectedCubeName !== undefined
+let hasDropped = false
+/** The connection broke by itself. A cube that was let go, by the solver or to sleep, was not dropped. */
+export const wasDropped = () => hasDropped
+/** Asked for while no cube was there. A cube that comes back turned gets the way to this one, not another. */
+let chosenAway: string | undefined
 let movedWhileSuspended = false
 const cubeMemory = new CubeMemory(() => trackedPattern())
 const comingBack = new CatchUp(cubeMemory, {
@@ -190,7 +199,7 @@ const comingBack = new CatchUp(cubeMemory, {
   capture: () => ensureSharedCapture(),
   adopt: (pattern) => sharedMoveTracker.current?.adopt(pattern),
   reset: () => sharedMoveTracker.current?.reset(),
-  newScramble: () => newSharedScramble(),
+  newScramble: () => newSharedScramble(chosenAway !== undefined && chosenAway === sharedRawScramble ? chosenAway : undefined),
   isDrilling: () => captureSuspended,
   movedInDrill: () => { movedWhileSuspended = true }
 })
@@ -441,24 +450,30 @@ export async function ensureSharedScramble() {
  * Aim the whole app at a specific position — used by "retry from this step", where the
  * setup is the original scramble plus everything solved up to that stage.
  */
-export async function setSharedScramble(next: string) {
-  sharedTargetScramble = next
-  sharedRawScramble = next
-  ensureSharedTrackers(next)
-  sharedSolveTracker.current = new CubedexSolveTracker(next)
-  await sharedMoveTracker.current?.reset()
-  await ensureSharedCapture().setScramble(next)
-  for (const listener of scrambleListeners) listener(next)
-  return next
+export function setSharedScramble(next: string) {
+  // From where the connected cube is: taking it for solved would put app and cube at odds for every solve after it.
+  chosenAway = isCubeConnected() ? undefined : next
+  return newSharedScramble(next, isCubeConnected())
 }
 
-export async function newSharedScramble(kept?: string) {
+/** How often the way to a scramble is worked out again because the cube was turned meanwhile. */
+const WAYS_TRIED = 4
+
+export async function newSharedScramble(kept?: string, isFromCube = true) {
   const next = kept ?? await generateScramble()
   ensureSharedTrackers(next)
-  const pattern = trackedPattern()
-  ensureSharedCapture().dropPending()
-  const unsolved = pattern && !(await isSolvedPattern(pattern).catch(() => true))
-  const route = unsolved ? await getScrambleToSolution(new Alg(next).invert().toString(), pattern).catch(() => undefined) : undefined
+  // Between two solves the capture holds the turns back and makes them after the scramble is set. At any other time they would be lost.
+  const isHeld = ['complete', 'cancelled'].includes(ensureSharedCapture().snapshot.status)
+  let pattern = trackedPattern()
+  let unsolved: boolean | null = false
+  let route: string | undefined
+  for (let way = 0; way < WAYS_TRIED; way += 1) {
+    pattern = trackedPattern()
+    ensureSharedCapture().dropPending()
+    unsolved = isFromCube && pattern && !(await isSolvedPattern(pattern).catch(() => true))
+    route = unsolved && pattern ? await getScrambleToSolution(new Alg(next).invert().toString(), pattern).catch(() => undefined) : undefined
+    if (route === undefined || isHeld || trackedPattern() === pattern) break
+  }
   // Replace, don't ensure: the solve tracker is built once at app start, before the first
   // scramble exists, so it was permanently targeting '' and reported "already solved" for
   // the rest of the session. Every new scramble needs a tracker aimed at it.

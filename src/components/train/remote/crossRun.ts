@@ -25,7 +25,7 @@ export class CrossRun {
   private shownAt = 0
   /** Its answer has been seen, or it was solved before: whatever is turned now is no plan. */
   private isKnown = false
-  private isOver = false
+  isOver = false
   /** Shown again after it was tried, answered or asked for. A sheet over it or a stray turn is none of these. */
   private isRepeat = false
   private moves: Array<{ move: string; at: number }> = []
@@ -58,6 +58,13 @@ export class CrossRun {
     this.moves = []
     this.shownAt = at
     this.hands.show(start && crossRecord(start))
+  }
+
+  /** The same cross once more after a gap in the connection, as if it had not been begun. */
+  startOver(at: number) {
+    const { isRepeat } = this
+    this.show(this.start, at)
+    this.isRepeat = isRepeat
   }
 
   /** The same cross from its start, with the shortest way beside it. Asked again, it is covered again. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateBldDrill, normalizeLetterScheme, traceMemo, validateCornerMemo } from './bld'
+import { generateBldDrill, normalizeLetterScheme, traceMemo, validateCornerMemo, validateMemo } from './bld'
 
 describe('BLD drill configuration', () => {
   it('maps generated cycles through a reproducible custom lettering scheme', () => {
@@ -104,5 +104,54 @@ describe('memo parity', () => {
       const count = drill.memo.replaceAll(/\s+/g, '').length
       expect(drill.parity).toBe(count % 2 === 1)
     }
+  })
+})
+
+describe('a memo', () => {
+  it('is right when it brings every piece home, wherever its cycles begin', () => {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWX'
+    let others = 0
+    for (let round = 0; round < 200; round += 1) {
+      const drill = generateBldDrill(`any-${round}`, letters[(round * 7) % 24])
+      expect(validateMemo(drill, drill.memo), drill.scramble).toBe(true)
+      expect(validateCornerMemo(drill, drill.cornerMemo), drill.scramble).toBe(true)
+      // The same cycles, but every one that does not start at the buffer is entered at its second letter.
+      for (const [cycles, isRight] of [[drill.cycles, validateMemo], [drill.cornerCycles, validateCornerMemo]] as const) {
+        const free = cycles.filter((cycle) => cycle[0] !== drill.buffer)
+        if (!free.length || free.some((cycle) => cycle[0] !== cycle.at(-1))) continue
+        const memo = cycles.flatMap((cycle) => cycle[0] === drill.buffer ? cycle.slice(1) : [...cycle.slice(1), cycle[1]]).join('')
+        expect(isRight(drill, memo), drill.scramble).toBe(true)
+        others += 1
+      }
+    }
+    expect(others).toBeGreaterThan(50)
+  })
+
+  it('is wrong when it turns a twisted corner the other wrong way', () => {
+    let checked = 0
+    for (let seed = 0; seed < 200; seed += 1) {
+      const drill = generateBldDrill(`twist-${seed}`)
+      const twisted = [...Array(8).keys()].slice(1).filter((piece) => {
+        const at = drill.cornerPermutation.slice(piece * 3, piece * 3 + 3).map((letter) => drill.letterScheme.indexOf(letter))
+        return Math.floor(at[0] / 3) === piece && at[0] !== piece * 3
+      })
+      for (const piece of twisted) {
+        const letters = drill.letterScheme.slice(piece * 3, piece * 3 + 3)
+        const ends = [...letters].flatMap((first) => [...letters].filter((second) => second !== first).map((second) => validateCornerMemo(drill, `${drill.cornerMemo} ${first}${second}`)))
+        expect(ends.filter(Boolean), drill.scramble).toHaveLength(3)
+        checked += 1
+      }
+    }
+    expect(checked).toBeGreaterThan(20)
+  })
+
+  it('is right for the scramble that was reported, and wrong with a letter missing, changed or unknown', () => {
+    const drill = generateBldDrill('any-1')
+    const memo = drill.memo.replaceAll(' ', '')
+    expect(validateMemo(drill, memo.slice(0, -1))).toBe(false)
+    expect(validateMemo(drill, memo.slice(2))).toBe(false)
+    expect(validateMemo(drill, `${memo}?`)).toBe(false)
+    expect(validateMemo(drill, `${memo}${drill.buffer}`)).toBe(false)
+    expect(validateMemo(drill, '')).toBe(memo === '')
   })
 })

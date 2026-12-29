@@ -77,6 +77,8 @@ export function readableTokens(moves: string[]): ReadableToken[] {
     sequence.push(move)
     const formatted = sequence.moves.map(format)
     if (formatted.length > emitted) {
+      // A half turn after a quarter of the same side is written the other way round, so the token before may read differently now.
+      if (emitted > 0) output[output.length - 1].text = formatted[formatted.length - 2]
       output.push({ text: formatted[formatted.length - 1], start: index, end: index })
     } else if (output.length > 0) {
       // Merged into the token before it: rewrite that token and widen its span.

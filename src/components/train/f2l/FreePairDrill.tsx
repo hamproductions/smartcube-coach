@@ -12,6 +12,7 @@ import { SLOT_LABEL } from './queue'
 import { readChoice, writeChoice } from './remember'
 import { CHOICE_KEYS } from '../lookahead/positions'
 import { useOptionalCubeConnection } from '../../../device/CubeConnection'
+import { useGap } from '../remote/useGap'
 import { useCubeFreePair } from './useCubeFreePair'
 import { Cue, SkipHint } from '../../ui/CubeCue'
 import { useAnyTurn, useFullTurn } from '../../../device/cubeRemote'
@@ -111,6 +112,8 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
   })
 
   useAnyTurn(connected && answered, nextPosition)
+  /** The clock ran on during the gap, and this position is known by now. */
+  useGap(() => { if (!answered) nextPosition() })
   useFullTurn(connected && !answered, nextPosition, round)
 
   const correct = results.filter((result) => result.success).length

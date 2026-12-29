@@ -76,6 +76,8 @@ export class RunEngine {
   private recent: string[] = []
   private milestones: Trace['joins'] = []
   private start?: KPattern
+  /** The turns that mixed the cube on the screen. */
+  private mixed = ''
   private ticket = 0
   private stopped = false
 
@@ -94,6 +96,11 @@ export class RunEngine {
 
   begin() { this.prepare() }
 
+  /** The connection was gone in the middle of a try. It does not count, and the same one comes again. */
+  startOver() {
+    if (this.state.phase === 'ready' || this.state.phase === 'turning') this.prepare(true)
+  }
+
   stop() {
     this.stopped = true
     this.ticket += 1
@@ -105,7 +112,7 @@ export class RunEngine {
     for (const listener of this.listeners) listener()
   }
 
-  private prepare() {
+  private prepare(isAgain = false) {
     this.ticket += 1
     this.turns = []
     this.recent = []
@@ -123,7 +130,8 @@ export class RunEngine {
     if (isCase && !record) { this.advance(); return }
     this.run.show(record)
     if (record && !this.state.record) this.run.endedBefore(this.lastTurnAt)
-    const cube = record ? heldSetup(record.setup) : this.deps.mix().join(' ')
+    if (!record && !isAgain) this.mixed = this.deps.mix().join(' ')
+    const cube = record ? heldSetup(record.setup) : this.mixed
     this.pattern = this.deps.puzzle.defaultPattern().applyAlg(new Alg(cube))
     this.start = this.pattern
     this.isTrailing = true

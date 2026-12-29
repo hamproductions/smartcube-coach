@@ -50,12 +50,6 @@ export async function readAll(app: string, collections: Record<string, Collectio
   return { format: 'personal-records', app, savedAt: new Date().toISOString(), records }
 }
 
-/** `syncNow` also ends when there is no connection. */
-export function isSent(sync: Sync) {
-  const { phase, waiting, refused } = sync.getStatus()
-  return phase === 'idle' && waiting === 0 && refused === 0
-}
-
 /** One small line over the running app. It leaves by itself, or stays while it offers something. */
 export function showNote(text: string, action?: { label: string; run: () => void }) {
   document.querySelector('.ps-note')?.remove()

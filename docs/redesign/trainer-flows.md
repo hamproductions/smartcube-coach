@@ -29,6 +29,8 @@ Turns that follow the last one within 400 ms still belong to what was just finis
 
 Turns are read in the solver's own hold, except hidden colours, which goes by centre colour. Pacing starts with the first turn and ends four seconds after the last. Picking what to practise (set, cases, targets, goal) is still done on screen, once, and remembered. So are ticking the checklist and marking +2 or DNF. The letter version of Memo is typed; "Solve it blind" is the version on the cube.
 
+A try with a gap in the connection does not count and comes again (`src/components/train/remote/useGap.ts`). Where the same one would be known by then (a finished cross before its pair, a blind solve, a free pair) another one comes. A miss that no turn brought about is taken back when the connection turns out to have been lost, for up to 20 seconds, unless a turn was heard since or the cube was let go on purpose.
+
 ## Shared shape
 
 Every trainer follows the same loop so learning one teaches all of them:
@@ -136,6 +138,7 @@ The address `#/train/more` holds the other trainers.
 | Cross to pairs | `cross-goal` | With the cube |
 | Cross in one go | `cross-plan` | Train itself, behind the line |
 | Easy pairs first | `pairs` | Train itself, behind the line |
+| Pairs held still | `held-still` | Train itself, behind the line |
 | Write down a cross | `cross-write` | Looking and memory |
 | Free pair | `free-pair` | With the cube |
 | Target times | `time-attack` | With the cube |
@@ -197,6 +200,17 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 - When one was passed by, a tap on the cube, or one side four times back while the next cube is untouched, shows that moment with the two pieces of the easy pair lit; the next tap the next moment, and then the cube in hand again. Any turn goes on with the cube in hand.
 - Any side four times: next. Four times back: the same cube again. A cube that was left counts as missed once two turns were made.
 
+### Pairs held still (`held-still`, on Train under "Pairs")
+
+How it is measured: `src/domain/turnedRound.ts`.
+
+- One pair on the screen, the last layer grey, in the slot where the solver turns the whole cube round for it. First the solver's own dearest ones.
+- Solved with the cube held still: green, and the next one. Turned round: the time stays white, one sentence says so, and the same pair is there again with a way above it.
+- Five stickers above the cube show the round. The ones that did not go well come first in the next.
+- Any side four times: next. Four times back: again. A tap on the cube shows a way; then the pair is not counted.
+- Needs a gyroscope. Without one the page says so and names the other way to practise pairs.
+- When the connection is gone in the middle of a pair, the pair does not count and starts over. Nobody knows what was turned meanwhile.
+
 ### Cross in one go (`cross-plan`, on Train under "Cross")
 - Prompt: a mixed cube on the screen whose cross takes a known number of turns. With a gyroscope it follows the hands, without one it is dragged, or turned with the keys, to see its back.
 - Answer: plan the whole cross, then turn it. The first turn starts the clock and covers the cube, only the centres stay. How the cube is held does not matter.
@@ -240,10 +254,11 @@ Progress is never typed in. The page counts today's attempts for the drill's tra
 
 ### Solve checklist (`checklist`)
 - Pre-solve and post-solve notes per solve, with the scramble to solve. The scrambled cube is on the screen; once it is solved, any turn brings the next.
+- The list goes from solve to solve with its ticks taken off. What is deleted or renamed stays so; earlier solves keep the list they had.
 
 ### Memo (`blindfold`)
 - With a cube, "Solve it blind": memorise the cube on the screen, seen from both sides (clock running), eyes closed, solve with the one in your hands. The first turn ends the memo time and the cube says when it is solved.
 - "Type the memo", and the only version without a cube:
 - Prompt: the scramble and the cube.
 - Answer: edge memo and corner memo as letter pairs, parity, flips and twists.
-- Verdict: each part right or wrong with the correct memo.
+- Verdict: each part right or wrong with a correct memo. The typed letters are played as swaps, so every memo that brings all pieces home is right, wherever a new cycle is started.

@@ -29,6 +29,7 @@ import { Stage, clock, cubeBox, row, say } from '../train/Stage'
 import { useFullTurn } from '../../device/cubeRemote'
 import { SkipHint } from '../ui/CubeCue'
 import { card } from '../ui/Page'
+import { useGap } from '../train/remote/useGap'
 
 const DASH = '–'
 const seconds = (ms: number) => (ms / 1000).toFixed(2)
@@ -65,6 +66,7 @@ export function CrossF2lPractice() {
   const [now, setNow] = useState(() => Date.now())
   const [lastId, setLastId] = useState<string>()
   const startPattern = useRef<KPattern>(undefined)
+  const scramble = useRef('')
 
   const screen = useScreenCube(({ move, rawMoves, pattern }) => {
     const turned: PracticeMove = { move, cube: rawMoves[rawMoves.length - 1]?.cubeTimestamp ?? null, wall: Date.now() }
@@ -72,12 +74,15 @@ export function CrossF2lPractice() {
     dispatch({ type: 'move', move: turned, goal: goalRef.current, reached: live ? goalReached(pattern, goalRef.current) : undefined })
   })
   const { put } = screen
-  const generate = useCallback(async () => {
-    const pattern = await put(await generateScramble())
+  const show = useCallback(async (next: string) => {
+    const pattern = await put(next)
     if (!pattern) return
+    scramble.current = next
     startPattern.current = pattern
     dispatch({ type: 'ready', wall: Date.now() })
   }, [put])
+  const generate = useCallback(async () => show(await generateScramble()), [show])
+  useGap(() => { if (scramble.current && (stateRef.current.phase === 'ready' || stateRef.current.phase === 'solving')) void show(scramble.current) })
 
   useEffect(() => {
     void readAttempts().then(setAttempts).catch(() => undefined)

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { clearDatabase } from './database'
 import { createNotimerChecklistStore } from './notimerStore'
-import { persistChecklist } from '../domain/ao1k/notimerChecklist'
+import { loadOrDeriveChecklist, persistChecklist } from '../domain/ao1k/notimerChecklist'
 import type { NotimerCheckRecord, NotimerSolveRecord } from '../domain/ao1k/notimerChecklist'
 
 const solve = (id: string, sequence: number): NotimerSolveRecord => ({
@@ -132,18 +132,54 @@ describe('notimer checklist locations', () => {
   beforeEach(async () => clearDatabase())
   afterEach(async () => clearDatabase())
 
+  const item = (text: string, location: 'pre' | 'post' = 'pre', checked = false) => ({ id: text, templateId: '', text, checked, location })
+  const texts = async (store: ReturnType<typeof createNotimerChecklistStore>, solveId: string) => (await loadOrDeriveChecklist(store, solveId)).map(({ text }) => text)
+
   it('keeps a pre-solve and a post-solve item that share the same text', async () => {
     const store = createNotimerChecklistStore()
     await store.putSolve(solve('s1', 1))
+    await persistChecklist(store, 's1', [item('Breathe'), item('Breathe', 'post')])
+    expect((await store.getChecksForSolve('s1')).map((entry) => entry.location).sort()).toEqual(['post', 'pre'])
+  })
 
-    // Templates are keyed by text, so two blank items resolve to one template. They
-    // are still two distinct checklist entries and both must persist.
-    await persistChecklist(store, 's1', [
-      { id: 'a', templateId: '', text: '', checked: false, location: 'pre' },
-      { id: 'b', templateId: '', text: '', checked: false, location: 'post' }
-    ])
+  it('stores the list as it stands: nothing blank, nothing deleted, nothing under its old name, in its order', async () => {
+    const store = createNotimerChecklistStore()
+    await store.putSolve(solve('s1', 1))
+    await persistChecklist(store, 's1', [item('Plan the cross'), item('')])
+    await persistChecklist(store, 's1', [item('Plan the cross'), item('Breathe'), item('Go slowly')])
+    await persistChecklist(store, 's1', [item('Plan the whole cross', 'pre', true), item('Go slowly')])
+    expect(await texts(store, 's1')).toEqual(['Plan the whole cross', 'Go slowly'])
+    expect((await loadOrDeriveChecklist(store, 's1')).map(({ checked }) => checked)).toEqual([true, false])
+  })
 
-    const checks = await store.getChecksForSolve('s1')
-    expect(checks.map((entry) => entry.location).sort()).toEqual(['post', 'pre'])
+  it('takes the list over from solve to solve without a tick, and leaves it empty once it was emptied', async () => {
+    const store = createNotimerChecklistStore()
+    await store.putSolve(solve('s1', 1))
+    await persistChecklist(store, 's1', [item('Plan the cross', 'pre', true)])
+    for (const [id, sequence] of [['s2', 2], ['s3', 3], ['s4', 4]] as const) {
+      const list = await loadOrDeriveChecklist(store, id)
+      expect(list.map(({ text, checked }) => [text, checked])).toEqual([['Plan the cross', false]])
+      await store.putSolve(solve(id, sequence))
+      await persistChecklist(store, id, list)
+    }
+    await persistChecklist(store, 's4', [])
+    expect(await texts(store, 's4')).toEqual([])
+    expect(await texts(store, 's5')).toEqual([])
+    await store.putSolve(solve('s5', 5))
+    await persistChecklist(store, 's5', [item('Breathe')])
+    expect(await texts(store, 's4')).toEqual([])
+  })
+
+  it('finds a list again that went missing before every solve kept its own', async () => {
+    const store = createNotimerChecklistStore()
+    await store.putSolve(solve('s1', 1))
+    await store.putCheckTemplate({ id: 't', text: 'Plan the cross' })
+    await store.putCheckTemplate({ id: 'blank', text: '' })
+    await store.addCheck({ ...check('c', 's1'), checkTemplateId: 't' })
+    await store.addCheck({ ...check('d', 's1'), checkTemplateId: 'blank' })
+    await store.putSolve(solve('s2', 2))
+    await store.putSolve(solve('s3', 3))
+    await store.addCheck({ ...check('e', 's3'), checkTemplateId: 'blank' })
+    expect(await texts(store, 's3')).toEqual(['Plan the cross'])
   })
 })

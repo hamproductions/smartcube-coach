@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { composeSpot } from './compose'
 import { pickDemo } from './demo'
-import { drillFor, goodLevel, isAboutOrder, judgeSolve, losses, readSitting, ruleOf, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
+import { type Focus, drillFor, goodLevel, isAboutOrder, judgeSolve, losses, readSitting, ruleOf, sayChange, sayLoss, solveCosts, stagesBySolve } from './round'
 import { lastDrill, orderDrillDone, subscribeDrill, tellDrill, wantOrderDrill } from './run/savedRun'
-import { readRound } from './useRound'
+import { readRound, type Told } from './useRound'
 import { clearDatabase, repositories } from '../storage/database'
 
 const NAMES = ['Cross', 'F2L 1', 'F2L 2', 'F2L 3', 'F2L 4', 'OLL', 'PLL']
@@ -159,6 +159,44 @@ describe('a sitting in fives', () => {
     expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: undefined })
     for (let minute = 2000; minute < 2005; minute += 1) solve(minute)
     expect(readRound(solves, stages, drill, now())).toMatchObject({ step: 'round', change: undefined })
+  })
+})
+
+describe('turning the whole cube round', () => {
+  const turning = (record: SolveRecord, pairs: number) => {
+    record.moves = record.moves.map((move, index) => (index % 2 ? 'U' : move))
+    const yawAt = (event: number) => Math.min(pairs, Math.max(0, (event - 5) / 6)) * 90 * Math.PI / 360
+    record.gyro = record.moveOffsetsMs!.map((at, event) => [at, 0, 0, Math.sin(yawAt(event)), Math.cos(yawAt(event))])
+    record.gyroReference = [0, 0, 0, 1]
+    return record
+  }
+  const view = (told?: Told, drill?: Focus) => readRound(solves, stages, drill, solves.at(-1)!.endedAt + 1000, told)
+
+  it('is said once a day, after a solve, from three pairs on, and stays as long as that solve is the last one', () => {
+    turning(solve(0), 2)
+    expect(view()).not.toMatchObject({ isAboutRounds: true })
+    const first = turning(solve(1), 3)
+    const told = { solveId: first.id, at: first.endedAt }
+    expect(view()).toMatchObject({ step: 'solve', isAboutRounds: true, headline: 'You turned the whole cube round for 3 of 4 pairs.', marks: [] })
+    expect(view(told)).toMatchObject({ isAboutRounds: true })
+    turning(solve(2), 4)
+    expect(view(told)).not.toMatchObject({ isAboutRounds: true })
+    turning(solve(60 * 24), 4)
+    expect(view(told)).toMatchObject({ isAboutRounds: true })
+  })
+
+  it('waits while a drill is being judged, and until its result was said', () => {
+    solve(0)
+    const drill: Focus = { kind: 'pairs', shown: 3, of: 5, at: solves[0].endedAt + 1 }
+    solve(1); solve(2)
+    turning(solve(100), 4)
+    expect(view(undefined, drill)).not.toMatchObject({ isAboutRounds: true })
+    solve(101)
+    turning(solve(102), 4)
+    expect(view(undefined, drill)).toMatchObject({ step: 'solve', change: expect.anything() })
+    expect(view(undefined, drill)).not.toMatchObject({ isAboutRounds: true })
+    turning(solve(103), 4)
+    expect(view(undefined, drill)).toMatchObject({ isAboutRounds: true })
   })
 })
 

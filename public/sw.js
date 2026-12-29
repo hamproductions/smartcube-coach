@@ -5,11 +5,12 @@ const CACHE = `${CACHE_PREFIX}-${BUILD}`
 const BASE = new URL('./', self.location.href).pathname
 const path = (value) => new URL(value, self.registration.scope).pathname
 const INDEX = path('index.html')
-const SHELL = ['', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'maskable.svg', 'offline.svg', ...BUILD_ASSETS].map(path)
+const SHELL = ['', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'maskable.svg', 'offline.svg'].map(path)
 
 async function precache() {
   const cache = await caches.open(CACHE)
   const response = await fetch(INDEX, { cache: 'no-cache' })
+  if (!response.ok) throw new Error(`The page answered ${response.status}`)
   const html = await response.clone().text()
   await cache.put(INDEX, response)
   const assets = [...html.matchAll(/(?:src|href)="([^"]+)"/g)]
@@ -17,6 +18,8 @@ async function precache() {
     .filter((url) => url.origin === self.location.origin)
     .map((url) => `${url.pathname}${url.search}`)
   await Promise.allSettled([...new Set([...SHELL, ...assets])].map((asset) => cache.add(asset)))
+  // A file of the build that is missing stops the update: the version before stays, and the browser tries again.
+  await Promise.all(BUILD_ASSETS.map(async (asset) => await cache.match(path(asset)) ?? cache.add(path(asset))))
 }
 
 self.addEventListener('install', (event) => {
