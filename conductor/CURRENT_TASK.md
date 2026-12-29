@@ -1,13 +1,16 @@
 # Current task: everything the owner still opens acubemy for
 
-Live since 2026-12-30, 01:50: `d9756d6`, version 1.0.19, website and Android (`docs/releases/1.0.19.md`). The iPhone file on the release page was still 1.0.18, because GitHub had no Mac. The version is the run number of `apps.yml`.
+Live since 2026-12-30, 04:26: `fcff96b`, version 1.0.22, new texts in the app's messages, native part as in 1.0.21. Its phone pages are `1d852a21d668`. GitHub had no Mac, so the iPhone file was made from the released 1.0.21 with the new pages. The emulator check of run 22 broke off before the app was installed. Way back for the website: `gh run rerun 52590808002` (1.0.21); phones follow it.
 
-## Going out now: 1.0.21, with everything of 1.0.20
-Branch `feat/updates`, one commit on top of `d9756d6`: the phone app updates itself, saving and printing work inside it, and every tap answers at once. What was checked: `docs/releases/1.0.20.md`.
-- After the push: look at the website with solves stored by 1.0.19, and at `/phone/latest.json`.
-- When GitHub has no Mac: build the iPhone file here (`phone/README.md`).
-- 1.0.21 has to be installed once by hand. Later versions come by themselves.
-- Open: the paid Apple account with TestFlight, recommended in `docs/research/phone-updates-2026-12-30.md`, section 5.
+Before it, 04:00: `798a43f`, version 1.0.21 (`docs/releases/1.0.20.md`, both numbers). The phone app updates itself, saving and printing work inside it, and every tap answers at once. The version is the run number of `apps.yml`.
+
+1.0.21 was looked at live with 2,000 made-up solves stored by 1.0.19: all unchanged, a solve with a simulated cube and one by hand are counted, 64 of 64 files for the phone app have the right checksum.
+
+## Open
+- 1.0.21 or later has to be installed once by hand. Later versions come by themselves. An installed 1.0.21 gets the pages of 1.0.22 this way, which is the first proof on a real phone.
+- Not tried: the dialogs for saving and printing on a phone.
+- The paid Apple account with TestFlight, recommended in `docs/research/phone-updates-2026-12-30.md`, section 5.
+- The branches `check/1.0.19`, `check/taps` and `check/updates` to `check/updates-5` on GitHub are no longer needed.
 
 ## First next action
 Wait for the owner's own solves. No further drill before that. The owner's first solves and drills with the real cube decide what comes next; numbers and reasons are in `docs/research/cross-2026-12-28.md`, `pairs-2026-12-28.md` and `finger-tricks-2026-12-28.md`. A dropped cube, a wrong reset or a vanished time comes first.
