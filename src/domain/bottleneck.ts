@@ -81,7 +81,8 @@ export function solveSplits(solveId: string, stages: StageRecord[]): SolveSplits
     if (name.includes('cross')) splits.cross = (splits.cross ?? 0) + ms
     else if (name.includes('f2l') || stage.slot !== undefined) splits.f2l = (splits.f2l ?? 0) + ms
     else if (name.includes('oll')) splits.oll = (splits.oll ?? 0) + ms
-    else if (name.includes('pll')) splits.pll = (splits.pll ?? 0) + ms
+    // The solve ends with the last turn of the top, so without it the parts would not add up to the time.
+    else if (name.includes('pll') || name === 'auf') splits.pll = (splits.pll ?? 0) + ms
   }
   return splits
 }

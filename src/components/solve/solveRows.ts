@@ -1,5 +1,6 @@
 import { averageOf, bestAverageOf } from '../../domain/statistics'
 import type { SolveRecord, StageRecord } from '../../domain/models'
+import { countTurns } from '../../domain/turnCount'
 
 export type SolveRow = { id: string; tps: string; time: string; best?: boolean; selected?: boolean; endedAt?: number }
 export type StageSplit = { label: string; seconds: number }
@@ -13,8 +14,8 @@ export const secondsOf = (solve: SolveRecord) => ((solve.endedAt - solve.started
 export const timeOf = (solve: SolveRecord) => solve.penalty === 'dnf' ? 'DNF' : secondsOf(solve).toFixed(2)
 
 function tpsOf(solve: SolveRecord) {
-  const elapsed = secondsOf(solve)
-  return elapsed <= 0 || solve.moves.length === 0 ? DASH : (solve.moves.length / elapsed).toFixed(2)
+  const elapsed = (solve.endedAt - solve.startedAt) / 1000
+  return elapsed <= 0 || solve.moves.length === 0 ? DASH : (countTurns(solve.moves) / elapsed).toFixed(2)
 }
 
 const inSeconds = (milliseconds: number | undefined) => milliseconds === undefined ? DASH : (milliseconds / 1000).toFixed(2)
@@ -47,7 +48,7 @@ export function averageRows(solves: SolveRecord[], selected?: SolveRecord): Aver
 /** Cross, the four pairs together, OLL and PLL. */
 export function splitsOf(stages: StageRecord[]): StageSplit[] {
   const bands: Array<[string, (stage: StageRecord) => boolean]> = [
-    ['Cross', (stage) => stage.name === 'Cross'], ['F2L', (stage) => stage.name.startsWith('F2L')], ['OLL', (stage) => stage.name === 'OLL'], ['PLL', (stage) => stage.name === 'PLL']
+    ['Cross', (stage) => stage.name === 'Cross'], ['F2L', (stage) => stage.name.startsWith('F2L')], ['OLL', (stage) => stage.name === 'OLL'], ['PLL', (stage) => stage.name === 'PLL' || stage.name === 'AUF']
   ]
   return bands.flatMap(([label, belongs]) => {
     const measured = stages.filter((stage) => belongs(stage) && (stage.executionMs !== undefined || stage.recognitionMs !== undefined))

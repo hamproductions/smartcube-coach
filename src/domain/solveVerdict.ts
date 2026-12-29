@@ -23,6 +23,8 @@ const THRESHOLD_MS = 250
 const WINDOW = 50
 
 const total = (stage: StageRecord) => stage.recognitionMs === undefined && stage.executionMs === undefined ? undefined : (stage.recognitionMs ?? 0) + (stage.executionMs ?? 0)
+/** A half turn counts once, as everywhere a turn is named. */
+const turnsOf = (stage: StageRecord) => stage.turns ?? stage.moveCount
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 
 export function solveVerdict(stages: StageRecord[], history: StageRecord[]): SolveVerdict {
@@ -42,7 +44,7 @@ export function solveVerdict(stages: StageRecord[], history: StageRecord[]): Sol
       deltaMs: ms - usualMs,
       lookDeltaMs: (stage.recognitionMs ?? 0) - usualLook,
       turnDeltaMs: (stage.executionMs ?? 0) - usualTurn,
-      usualMoves: mean(peers.map((peer) => peer.moveCount)),
+      usualMoves: mean(peers.map(turnsOf)),
       samples: peers.length
     }
   })
@@ -54,9 +56,9 @@ export function solveVerdict(stages: StageRecord[], history: StageRecord[]): Sol
 export function lossReason(verdict: StageVerdict) {
   const look = verdict.lookDeltaMs ?? 0
   const turn = verdict.turnDeltaMs ?? 0
-  const extraMoves = verdict.usualMoves === undefined ? 0 : verdict.stage.moveCount - verdict.usualMoves
+  const extraMoves = verdict.usualMoves === undefined ? 0 : turnsOf(verdict.stage) - verdict.usualMoves
   if (look >= turn && look > 0) return `you looked ${(look / 1000).toFixed(2)}s longer than usual before turning`
-  if (extraMoves >= 2) return `you turned ${Math.round(extraMoves)} more moves than usual`
+  if (extraMoves >= 2) return `you took ${Math.round(extraMoves)} more turns than usual`
   if (turn > 0) return `you turned ${(turn / 1000).toFixed(2)}s slower than usual`
   return 'it took longer than usual'
 }

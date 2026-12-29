@@ -61,15 +61,13 @@ function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: Tra
 
 export function PlanPage() {
   const [attempts, setAttempts] = useState<TrainerAttempt[]>([])
-  const [measured, setMeasured] = useState<boolean>()
   const since = startOfToday()
   useEffect(() => {
-    void repositories.solves.all().then((solves) => setMeasured(solves.length > 0)).catch(() => setMeasured(false))
     void repositories.attempts.all().then(setAttempts).catch(() => undefined)
   }, [])
   return (
     <div className={pageFrame}>
-      <PageHeader title="Your plan" line={measured === undefined ? undefined : measured ? 'Written from your 1000 solves up to 20 November 2026.' : "Written from one solver's 1000 solves, not yours."} back={{ href: routeHref({ section: 'train', detail: 'more' }), label: 'Other trainers' }} />
+      <PageHeader title="A practice plan" line="Written from one solver's 1000 solves up to 20 November 2026. “You” in it means that solver." back={{ href: routeHref({ section: 'train', detail: 'more' }), label: 'Other trainers' }} />
       {PLAN.map((group) => (
         <Section key={group.id} id={`plan-${group.id}`} title={group.title} description={group.problem}>
           <div className={css({ display: 'grid', gap: '3', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>

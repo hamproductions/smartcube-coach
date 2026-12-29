@@ -35,7 +35,7 @@ export function SessionEnd({ plan, results, before }: { plan: SessionPlan; resul
             {results.map((result) => <span key={result.id} className={css({ w: { base: '7', md: '10' }, h: { base: '7', md: '10' }, borderRadius: 'control', bg: result.clean ? 'go' : 'stop' })} />)}
           </div>
         )}
-        {backToSolving && <p className={css({ fontSize: { base: 'lg', md: '2xl' }, fontWeight: 'bold' })}>{reps && plan.reason ? 'Turn any side. The next five solves show if it helped.' : 'Turn any side to go on solving.'}</p>}
+        {backToSolving && <p className={css({ fontSize: { base: 'lg', md: '2xl' }, fontWeight: 'bold' })}>{reps && plan.reason ? 'Turn any side. Five solves come next, to use it for real.' : 'Turn any side to go on solving.'}</p>}
         {data && <PracticeWeek days={practiceWeek(data.attempts)} />}
       </header>
       {changes.length > 0 && (

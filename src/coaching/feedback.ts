@@ -98,7 +98,7 @@ export function gradeSolve(solve: Pick<SolveRecord, 'id' | 'moveOffsetsMs' | 'mo
   if (!reading) return { clean: false, stops: 0, headline: 'Solve saved.', cue: 'There is no move timing on this one to coach from.' }
   const stops = reading.pairStops.length
   const broke = [reading.oll, reading.pll].find((entry) => entry && entry.stopsInside > 0 && entry.stage.caseId && !entry.stage.caseId.endsWith('-skip'))
-  const broken = broke ? `${caseLabel(broke.stage.caseId!, broke.stage.caseName)} broke in the middle.` : undefined
+  const broken = broke ? `${sentence(caseLabel(broke.stage.caseId!, broke.stage.caseName))} ${broke.stage.isTwoSteps ? 'took you two algorithms. One does it.' : 'broke in the middle.'}` : undefined
   if (focus === 'cross') {
     if (reading.crossStops > 0) return { clean: false, stops: reading.crossStops, headline: 'You stopped inside the cross.', cue: 'Take longer before you start. Inspection is not timed here.' }
     return { clean: true, stops: 0, headline: 'Cross in one go.', cue: stops ? pairCue(reading.longestPairStop?.pair) : broken ?? 'Nothing stopped you. Do it again.' }

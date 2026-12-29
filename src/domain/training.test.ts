@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TrainerAttempt } from './models'
 import { cmllCases, collCases, toAlgorithmRecord } from './algorithmCatalogue'
-import { caseAverages, caseSubset, caseTrainingStats, createAlgorithmRecord, defaultAlgorithms, deriveTwoSidedRecognitionView, filterByLearningState, filterBySubset, isOcllCase, isTwoLookPllCase, learningBadgeClass, learningState, ocllCases, orderByCatalogue, planDefaultAlgorithmSync, setLearningState, subsetsFor, caseStats, twoLookPllCases } from './training'
+import { caseAverages, caseSubset, caseTrainingStats, caseWeights, createAlgorithmRecord, defaultAlgorithms, deriveTwoSidedRecognitionView, filterByLearningState, filterBySubset, isOcllCase, isTwoLookPllCase, learningBadgeClass, learningState, ocllCases, orderByCatalogue, planDefaultAlgorithmSync, setLearningState, subsetsFor, caseStats, twoLookPllCases } from './training'
 
 const record = {
   id: 'case-1',
@@ -14,6 +14,16 @@ const record = {
   dueAt: 0,
   orientations: ['FR']
 }
+
+describe('which case comes next', () => {
+  const tried = (caseId: string, ms: number, count: number) => Array.from({ length: count }, (_, index) => ({ caseId, outcome: 'success', totalMs: ms * (index % 2 ? 0.7 : 1.3), endedAt: 0, recordedAt: index }) as TrainerAttempt)
+
+  it('asks for the case never tried and the slow one more often than for the ones that sit', () => {
+    const cases = ['known', 'also known', 'slow', 'new'].map((id) => ({ ...record, id }))
+    const [known, alsoKnown, slow, fresh] = caseWeights(cases, [...tried('known', 1500, 15), ...tried('also known', 1500, 15), ...tried('slow', 4500, 15)]).map(({ weight }) => weight)
+    expect([known, alsoKnown, slow, fresh]).toEqual([1, 1, 3, 3])
+  })
+})
 
 describe('trainer learning states', () => {
   it('derives unlearned, learning, and finished from durable mastery', () => {

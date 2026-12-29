@@ -10,11 +10,13 @@ import type { AlgorithmRecord, StageRecord } from './models'
 export type BetterAlgorithm = {
   caseName: string
   algorithm: string
+  /** Turns as a solver counts them, like `moveCount`. */
+  turns: number
   moveCount: number
   savedMoves: number
 }
 
-const countMoves = (algorithm: string) => algorithm.trim().split(/\s+/).filter(Boolean).length
+const countMoves = (algorithm: string) => algorithm.trim().split(/\s+/).filter((move) => move && !/^[xyz]/.test(move)).length
 
 export function betterAlgorithmFor(stage: StageRecord, catalogue: AlgorithmRecord[]): BetterAlgorithm | undefined {
   const name = stage.caseName?.trim()
@@ -25,10 +27,11 @@ export function betterAlgorithmFor(stage: StageRecord, catalogue: AlgorithmRecor
     ?? (stage.caseId ? catalogue.find((entry) => entry.id === stage.caseId) : undefined)
   if (!record?.algorithm.trim()) return undefined
 
-  const moveCount = countMoves(record.algorithm)
-  const savedMoves = stage.moveCount - moveCount
+  const turns = stage.turns ?? stage.moveCount
+  const moveCount = stage.neededTurns ?? countMoves(record.algorithm)
+  const savedMoves = turns - moveCount
   // Only worth saying when their execution was actually longer than the known algorithm.
   if (savedMoves < 2) return undefined
 
-  return { caseName: record.name, algorithm: record.algorithm.trim(), moveCount, savedMoves }
+  return { caseName: record.name, algorithm: record.algorithm.trim(), turns, moveCount, savedMoves }
 }

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAside, useStepAside } from '../../app/stepAside'
 import { deepenImportedSolve } from '../../coaching/history/importHistory'
+import { insightsFrom } from '../../coaching/insights'
 import { useRound } from '../../coaching/useRound'
 import type { CaptureSnapshot } from '../../device/capture'
 import { cancelSolve, currentTargetScramble, ensureSharedCapture, ensureSharedScramble, newSharedScramble, subscribeCapture, subscribeScramble, useCubedexCubeTracker } from '../../device/CubeConnection'
 import { DROP_SOLVE_TURNS, useFullTurn, useTurning } from '../../device/cubeRemote'
 import { setCurrentKind, useCurrentKind } from '../../device/currentKind'
 import { subscribeSolveSaved } from '../../device/recordCapture'
-import { buildInsights } from '../../domain/coachInsights'
 import { keyboardTimerElapsedMs } from '../../domain/keyboardTimer'
 import type { SolveRecord, StageRecord } from '../../domain/models'
+import { recentStages } from '../../domain/recentStages'
 import { KINDS, kindOf, ofKind } from '../../domain/solveKind'
 import { repositories, setPenalty } from '../../storage/database'
 import { setInspection, useInspection } from '../../storage/inspection'
@@ -118,13 +119,18 @@ export function SolveRoute() {
   // The coach reads normal solves only. The others are practice with a rule of their own.
   const isNormal = kind === 'default'
   const round = useRound(isNormal ? solves : NONE, isNormal ? stages : NONE)
-  const insights = useMemo(() => (isNormal ? buildInsights(stages).slice(0, 2) : []), [isNormal, stages])
+  const insights = useMemo(() => (isNormal ? insightsFrom(solves, stages).slice(0, 2) : []), [isNormal, solves, stages])
   const averages = useMemo(() => averageRows(solves, last), [solves, last])
   const splits = useMemo(() => splitsOf(stages.filter((stage) => stage.solveId === last?.id)), [stages, last])
   const kindName = KINDS.find((entry) => entry.id === kind)!.name
   const line = [kindName, ...averages.filter((row) => row.emphasis && /\d/.test(row.now)).map((row) => `${row.label} ${row.now}`)].join('  ·  ')
 
   const detail = allSolves.find((record) => record.id === detailId)
+  const history = useMemo(() => {
+    if (!detail) return []
+    const same = ofKind(allSolves, allStages, kindOf(detail))
+    return recentStages(same.solves, same.stages, detail.endedAt)
+  }, [detail, allSolves, allStages])
   useEffect(() => {
     if (!detail) return
     let cancelled = false
@@ -182,7 +188,7 @@ export function SolveRoute() {
           <SolveAnalysis
             solve={detail}
             stages={allStages.filter((stage) => stage.solveId === detail.id).sort((left, right) => left.startEvent - right.startEvent)}
-            history={ofKind(allSolves, allStages, kindOf(detail)).stages}
+            history={history}
             onDeleted={() => { closeDetail(); readAgain() }}
             penalty={detail.penalty === '+2' ? 'plus_two' : detail.penalty === 'dnf' ? 'dnf' : 'none'}
             onPenalty={(next) => { void setPenalty(detail.id, next === 'plus_two' ? '+2' : next === 'dnf' ? 'dnf' : 'none').then(readAgain) }}

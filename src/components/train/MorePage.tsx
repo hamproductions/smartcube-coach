@@ -23,7 +23,7 @@ export function MorePage() {
         <section key={group.kind} aria-labelledby={`more-${group.kind}`} className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
           <h2 id={`more-${group.kind}`} className={sectionTitle}>{group.title}</h2>
           <ul className={css({ listStyle: 'none', m: '0', p: '0', display: 'grid', gap: '1.5', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>
-            {group.kind === 'cube' && <li><a href={routeHref({ section: 'train', detail: 'plan' })} className={rowClass}><Face stickers="yyyyyy..." size={36} />Your plan</a></li>}
+            {group.kind === 'cube' && <li><a href={routeHref({ section: 'train', detail: 'plan' })} className={rowClass}><Face stickers="yyyyyy..." size={36} />A practice plan</a></li>}
             {TRAINERS.filter((trainer) => trainer.kind === group.kind).map((trainer) => <li key={trainer.id}><a href={routeHref({ section: 'train', detail: trainer.id })} className={rowClass}><Face stickers={trainer.face} size={36} />{trainer.name}</a></li>)}
           </ul>
         </section>

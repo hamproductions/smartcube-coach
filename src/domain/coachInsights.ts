@@ -62,6 +62,9 @@ function f2lInOrder(solveStages: StageRecord[]) {
 
 type Family = 'Cross' | 'F2L' | 'OLL' | 'PLL'
 
+/** Fewer solves than this are those solves, not a habit. */
+const ENOUGH_SOLVES = 12
+
 const FAMILY_ADVICE: Record<Family, { look: string; lookTrainer: string; turns: string; turnsTrainer: string }> = {
   Cross: {
     look: 'Plan the whole cross in inspection so the first turn starts the solve instead of a search.',
@@ -108,7 +111,7 @@ function quantile(values: number[], q: number) {
  */
 function recognitionShare(stages: StageRecord[]): Insight | undefined {
   const solves = bySolve(stages)
-  if (solves.length < 2) return undefined
+  if (solves.length < ENOUGH_SOLVES) return undefined
   const perFamily = new Map<Family, Array<{ solveId: string; ms: number }>>()
   for (const group of solves) {
     const totals = new Map<Family, number>()
@@ -120,7 +123,7 @@ function recognitionShare(stages: StageRecord[]): Insight | undefined {
     for (const [family, value] of totals) perFamily.set(family, [...(perFamily.get(family) ?? []), { solveId: group[0].solveId, ms: value }])
   }
   const ranked = [...perFamily.entries()]
-    .filter(([, rows]) => rows.length >= 2)
+    .filter(([, rows]) => rows.length >= ENOUGH_SOLVES)
     .map(([family, rows]) => {
       const values = rows.map((row) => row.ms)
       const usual = mean(values)
@@ -136,7 +139,7 @@ function recognitionShare(stages: StageRecord[]): Insight | undefined {
     id: 'recognition-share',
     stage: top.family,
     headline: `You lose about ${ms(top.saving)}s a solve looking before ${top.family === 'F2L' ? 'F2L pairs' : `the ${top.family}`}`,
-    evidence: `Your usual ${top.family} recognition is ${ms(top.usual)}s per solve; your best quarter of solves does it in ${ms(top.best)}s.`,
+    evidence: `Your usual ${top.family} recognition is ${ms(top.usual)}s per solve; in your best quarter of solves it is ${ms(top.best)}s or less.`,
     savingMs: top.saving,
     action: advice.look,
     trainer: advice.lookTrainer,
@@ -148,7 +151,7 @@ function recognitionShare(stages: StageRecord[]): Insight | undefined {
  * Lookahead: the first pair is planned during inspection, the rest must be found.
  *
  * Reported by position in the F2L sequence rather than by slot, because position is what
- * the measurements separate — see slotBias below for why the slot version is withheld.
+ * the measurements separate — a slot that is always solved last looks slow because it is last.
  */
 function lookaheadCollapse(stages: StageRecord[]): Insight | undefined {
   const solves = bySolve(stages)
@@ -170,16 +173,14 @@ function lookaheadCollapse(stages: StageRecord[]): Insight | undefined {
     if (recognitions[0] === Math.min(...recognitions)) firstWasFastest += 1
   }
   if (counted === 0 || first.length === 0 || later.length === 0) return undefined
-  // A gap that only appears in a minority of solves is noise, not a pattern. Reporting
-  // it as "your lookahead stops" would be the same mistake as the slot bottleneck.
+  // A gap that only appears in a minority of solves is noise, not a pattern.
   if (firstWasFastest * 2 <= counted) return undefined
 
   const firstMean = mean(first)
   const laterMean = mean(later)
-  if (firstMean <= 0) return undefined
-  if (laterMean <= firstMean) return undefined
-  // One solve is a solve, not a habit. slotBias already holds this line; so must this.
-  if (counted < 2) return undefined
+  if (firstMean <= 0 || counted < ENOUGH_SOLVES) return undefined
+  // The first pair comes a little sooner to everybody: the turn of the top that brings a later one into place is still looking.
+  if (laterMean < firstMean * 1.5 || laterMean - firstMean < 300) return undefined
 
   // If every later pair were found as fast as the first, this is what each solve returns.
   const savingMs = (laterMean - firstMean) * (later.length / counted)
@@ -189,106 +190,12 @@ function lookaheadCollapse(stages: StageRecord[]): Insight | undefined {
     headline: `Your lookahead stops after the first pair`,
     action: FAMILY_ADVICE.F2L.look,
     trainer: 'pair-tracking',
-    evidence: `First pair is found in ${ms(firstMean)}s, the rest average ${ms(laterMean)}s, ${(laterMean / firstMean).toFixed(1)}x slower, in ${firstWasFastest} of ${counted} solve${counted === 1 ? '' : 's'}.`,
+    evidence: `First pair is found in ${ms(firstMean)}s, the rest average ${ms(laterMean)}s, ${(laterMean / firstMean).toFixed(1)}x slower, in ${firstWasFastest} of ${counted} solves.`,
     savingMs,
     detail: 'The first pair is planned during inspection. After that you are searching with the cube stopped, which is why the gap is this wide.',
     // The measured first-pair time is the target: it is this solver's own demonstrated
     // recognition speed, not an aspirational number from someone else's solves.
     finding: findingFor('pair_transition_pause', laterMean, firstMean, Math.round(firstMean), savingMs, solves[0][0]?.solveId ?? '', 'F2L')
-  }
-}
-
-/** Pauses that land after the same move are a habit, not noise. */
-function pauseTrigger(stages: StageRecord[]): Insight | undefined {
-  const pairs = stages.filter((stage) => stage.name.startsWith('F2L'))
-  const counts = new Map<string, number>()
-  let withPause = 0
-  for (const stage of pairs) {
-    const move = stage.longestPauseAfter
-    if (!move) continue
-    withPause += 1
-    counts.set(move, (counts.get(move) ?? 0) + 1)
-  }
-  if (withPause < 4) return undefined
-  // Four pairs of ONE solve is that solve's shape. A habit has to recur across solves.
-  const pausingSolves = new Set(pairs.filter((stage) => stage.longestPauseAfter).map((stage) => stage.solveId))
-  if (pausingSolves.size < 2) return undefined
-
-  // D and D' are the same habit — turning the bottom layer to hunt for the next pair.
-  const grouped = new Map<string, number>()
-  for (const [move, count] of counts) {
-    const family = move.replace(/['2]/g, '')
-    grouped.set(family, (grouped.get(family) ?? 0) + count)
-  }
-  const [family, count] = [...grouped.entries()].sort((left, right) => right[1] - left[1])[0]
-  if (count / withPause < 0.5) return undefined
-
-  return {
-    id: 'pause-trigger',
-    headline: `Your longest pause lands right after a ${family} move`,
-    evidence: `${count} of ${withPause} timed F2L pairs stall immediately after ${family}.`,
-    detail: `You are turning ${family} to bring the next pair into view, then stopping to look for it. Tracking the pair before the ${family} turn removes the pause.`
-  }
-}
-
-/**
- * Reports turn speed only when it is genuinely healthy, so no finger drill is prescribed
- * against a problem that is not there. The bar is the measured turn rate itself — an
- * earlier version fired whenever recognition passed half of execution, which asserted
- * "your hands are fine" on solves whose own numbers showed more turning than looking.
- */
-const HEALTHY_TPS = 5
-
-function executionHealth(stages: StageRecord[]): Insight | undefined {
-  const timed = stages.filter((stage) => stage.name.startsWith('F2L') && (stage.tps ?? 0) > 0)
-  if (timed.length < 4) return undefined
-  // One solve has exactly four F2L pairs, so the length gate alone let this fire off a
-  // single solve — the same defect already closed in slotBias and pauseTrigger.
-  if (bySolve(stages).length < 2) return undefined
-  const tpsMean = mean(timed.map((stage) => stage.tps as number))
-  if (tpsMean < HEALTHY_TPS) return undefined
-
-  const recognition = stages.reduce((sum, stage) => sum + (stage.recognitionMs ?? 0), 0)
-  const execution = stages.reduce((sum, stage) => sum + (stage.executionMs ?? 0), 0)
-  if (recognition + execution === 0) return undefined
-  if (recognition / (recognition + execution) < 0.3) return undefined
-
-  return {
-    id: 'execution-health',
-    headline: `Your turn speed is already there`,
-    evidence: `F2L turning averages ${tpsMean.toFixed(1)} TPS, and ${Math.round((recognition / (recognition + execution)) * 100)}% of total solve time is recognition rather than turning.`,
-    detail: 'Turning faster is not where the remaining time is. Drill finding the next pair, not executing it.'
-  }
-}
-
-/**
- * The slot-versus-position question, answered honestly.
- *
- * A slow slot and a late slot look identical until you have seen each slot solved at
- * several positions. Reporting a slot bottleneck before then blames a pair for what is
- * really the order it was solved in, which sends the solver to the wrong drill.
- */
-function slotBias(stages: StageRecord[]): Insight | undefined {
-  const positions = new Map<string, number[]>()
-  for (const group of bySolve(stages)) {
-    f2lInOrder(group).forEach((stage, index) => {
-      if (!stage.slot) return
-      const seen = positions.get(stage.slot) ?? []
-      seen.push(index)
-      positions.set(stage.slot, seen)
-    })
-  }
-  if (positions.size === 0) return undefined
-  // Over a single solve every slot is trivially solved once, so the verdict carries no
-  // information — it would just be noise on the per-solve panel.
-  if (bySolve(stages).length < 2) return undefined
-  const separable = [...positions.values()].every((seen) => new Set(seen).size > 1)
-  if (separable) return undefined
-  return {
-    id: 'slot-not-separable',
-    headline: `No slot is provably your weak one yet`,
-    evidence: `Each slot has only been solved at ${[...positions.values()].map((seen) => new Set(seen).size).join('/')} distinct position${positions.size === 1 ? '' : 's'} in the pair order.`,
-    detail: 'A slot that is always solved last will look slow because it is last. Capture more solves before trusting any per-slot verdict.'
   }
 }
 
@@ -301,7 +208,7 @@ function moveEfficiency(stages: StageRecord[]): Insight | undefined {
   const scored = stages.filter((stage) => stage.neededTurns !== undefined && stage.moveCount > 0 && familyOf(stage))
   if (scored.length === 0) return undefined
   const solves = new Set(scored.map((stage) => stage.solveId)).size
-  if (solves < 2) return undefined
+  if (solves < ENOUGH_SOLVES) return undefined
   const waste = (stage: StageRecord) => Math.max(0, turnsOf(stage) - stage.neededTurns!)
   const turning = stages.reduce((sum, stage) => sum + (stage.executionMs ?? 0), 0)
   const turns = stages.reduce((sum, stage) => sum + turnsOf(stage), 0)
@@ -334,10 +241,7 @@ export function buildInsights(stages: StageRecord[]): Insight[] {
   const built = [
     recognitionShare(stages),
     moveEfficiency(stages),
-    lookaheadCollapse(stages),
-    pauseTrigger(stages),
-    executionHealth(stages),
-    slotBias(stages)
+    lookaheadCollapse(stages)
   ].filter((insight): insight is Insight => insight !== undefined)
   // Anything with a measured time saving outranks context.
   return built.sort((left, right) => (right.savingMs ?? 0) - (left.savingMs ?? 0))

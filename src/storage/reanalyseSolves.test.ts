@@ -77,6 +77,35 @@ describe('reanalyseStoredSolves', () => {
     }
   }, 60_000)
 
+  describe('when the analyser now draws a boundary elsewhere', () => {
+    const timed = reco.moves.map((move, index) => ({ move, timestamp: index * 200 }))
+    const timing = ({ name, recognitionMs, executionMs, tps }: StageRecord) => ({ name, recognitionMs, executionMs, tps })
+    const inOrder = (stages: StageRecord[]) => [...stages].sort((left, right) => left.startEvent - right.startEvent)
+    const putOlder = async (stages: StageRecord[]) => {
+      const [first, second] = inOrder(stages).filter((stage) => stage.name.startsWith('F2L') && stage.moveCount > 0)
+      for (const stage of stages) await repositories.stages.put(stage === first ? { ...stage, endEvent: stage.endEvent + 1 } : stage === second ? { ...stage, startEvent: stage.startEvent + 1 } : stage)
+      return [first.name, second.name]
+    }
+
+    it('times the stages from the recorded turns', async () => {
+      await repositories.solves.put(solve({ moveOffsetsMs: timed.map((event) => event.timestamp) }))
+      const stages = await segmentCfop(reco.scramble, timed, 'solve-1')
+      await putOlder(stages)
+      await reanalyseStoredSolves()
+      expect(inOrder(await repositories.stages.forSolve('solve-1')).map(timing)).toEqual(inOrder(stages).map(timing))
+    }, 60_000)
+
+    it('leaves those stages without a time when the turns were never timed', async () => {
+      await repositories.solves.put(solve())
+      const moved = await putOlder(await segmentCfop(reco.scramble, timed, 'solve-1'))
+      await reanalyseStoredSolves()
+      for (const stage of await repositories.stages.forSolve('solve-1')) {
+        if (moved.includes(stage.name)) expect(timing(stage)).toEqual({ name: stage.name })
+        else expect(stage.executionMs).toBeGreaterThanOrEqual(200)
+      }
+    }, 60_000)
+  })
+
   it('does not touch a solve already on the current version', async () => {
     await repositories.solves.put(solve({ analysisVersion: ANALYSIS_VERSION }))
     await repositories.stages.put({

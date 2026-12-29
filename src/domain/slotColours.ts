@@ -38,6 +38,9 @@ const SLOT_FACES: Record<string, [keyof typeof FACE_INDEX, keyof typeof FACE_IND
 
 export type SlotColour = { name: string; hex: string }
 
+/** The colour in the middle of a side of the cube as it reports itself: white on top, green in front. */
+export const colourOf = (side: keyof typeof FACE_INDEX): SlotColour => ({ ...CENTRE_COLOUR[FACE_INDEX[side]] })
+
 /**
  * The slot's two side colours in the frame the pattern is expressed in. The centre sitting on
  * each face says what colour that face is, so nothing has to be inferred about orientation.

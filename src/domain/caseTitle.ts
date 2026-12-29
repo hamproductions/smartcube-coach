@@ -2,13 +2,19 @@ import { ollCases } from './algorithmCatalogue'
 
 const ollNames = new Map(ollCases.map((entry) => [Number(entry.id.slice(4)), entry.name.replace(/^OLL \d+ /, '')]))
 
+/** Names this app gave OLL cases before they were corrected. Browsers have stored them. A name a solver wrote is none of them. */
+const CORRECTED = new Set([
+  'Anti-Mounted Fish', 'Mounted Fish', 'Lightning Bolt', 'Anti-Lightning Bolt', 'Mario', 'Luigi', 'Double Sune', 'Anti-Double Sune', 'Bowtie', 'Anti-Bowtie',
+  'Duck', 'Anti-Mounted Fish Salad', 'Mounted Fish Salad', 'Mario Head', 'Luigi Head', 'Mario Cap', 'Anti-Awkward Fish', 'Seein Headlights', 'Right Front Squishy', 'H'
+])
+
 /**
  * The name a cuber says for a case, or nothing when all it has is a catalogue number.
  * Cases are shown by their picture. A number never reaches the screen.
  */
 export function caseTitle(name = ''): string {
   const oll = name.match(/^OLL (\d+)(?: (.+))?$/)
-  if (oll) return oll[2] ?? ollNames.get(Number(oll[1])) ?? ''
+  if (oll) return (oll[2] && !CORRECTED.has(oll[2]) && oll[2]) || (ollNames.get(Number(oll[1])) ?? oll[2] ?? '')
   const ollcp = name.match(/^OLLCP(\d+) \d+$/)
   if (ollcp) return ollNames.get(Number(ollcp[1])) ?? ''
   const slot = name.match(/^F2L \d+ - (\w+) (\w+)$/)

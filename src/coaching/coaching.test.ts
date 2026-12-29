@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest'
 import { Alg } from 'cubing/alg'
 import { puzzles } from 'cubing/puzzles'
 import { casePattern, patternMeetsGoal } from '../components/train/cases/caseState'
-import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
+import type { AlgorithmRecord, SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { caseLabel, listed } from './caseNames'
 import { composeSession, composeSpot, habitWhy, pickFocus } from './compose'
 import { gradeCase, gradeSolve } from './feedback'
+import { heldAttempt } from './heldDrill'
 import { importAcubemyRows, parseAcubemyExport, type AcubemyRow } from './history/acubemy'
 import { countTurns } from '../domain/turnCount'
 import { paceTarget } from './form'
@@ -137,6 +138,8 @@ describe('what the coach picks', () => {
     const solves = [1, 2, 3].map((id) => ({ id: `s${id}`, endedAt: id, moves: turned }) as never)
     const stages = [1, 2, 3].map((id) => ({ solveId: `s${id}`, caseId: 'pll-aa', startEvent: 0, endEvent: turned.length - 1, moveCount: turned.length, executionMs: 1000 }) as never)
     const own = ownAlgorithm(puzzle, record, solves, stages)
+    // Done with two algorithms it is still to be learned, so what was turned is no answer to show.
+    expect(ownAlgorithm(puzzle, record, solves, stages.map((stage) => ({ ...stage, isTwoSteps: true })))).toBeUndefined()
     expect(own).toMatchObject({ uses: 3, others: 0 })
     expect(patternMeetsGoal(puzzle, casePattern(puzzle, record).applyAlg(new Alg(own!.algorithm)), 'solved')).toBe(true)
     expect(own?.algorithm).toBe("l' U R' D2 R U' R' D2 R2")
@@ -197,6 +200,43 @@ describe('what the coach picks', () => {
     expect(habitWhy('flow', history(20, [2, 3]))).toBe(shown)
     expect(habitWhy('flow', history(8, [2, 3]))).not.toBe(shown)
     expect(habitWhy('flow', history(20, [2]))).not.toBe(shown)
+  })
+
+  it('answers too many turns with the case that still takes two algorithms', () => {
+    const { solves, stages } = importAcubemyRows([...Array.from({ length: 12 }, (_, index) => row(index)), ...Array.from({ length: 6 }, (_, index) => row(100 + index, { pll: 'Aa', slowPll: 1500 }))])
+    const twoSteps = stages.map((stage) => (stage.caseId === 'pll-aa' ? { ...stage, isTwoSteps: true } : stage))
+    const [block] = composeSpot({ solves, stages: twoSteps, attempts: [] }, { lever: 'turns' }).blocks
+    expect(block).toMatchObject({ kind: 'cases', goals: { 'pll-aa': 'whole' } })
+    expect(block.why).toContain('you do it with two algorithms, and one is enough')
+  })
+
+  it('brings a case back that was begun and still breaks, whatever the list for a new solver says', () => {
+    const first = (marks: string, day: number) => composeSession({ solves: [], stages: [], attempts: reps('pll-aa', marks, NOW - DAY) }, 'short', NOW + day * DAY).blocks.find((block) => block.kind === 'cases')
+    for (const day of [0, 1, 5]) expect(first('000', day)).toMatchObject({ caseIds: expect.arrayContaining(['pll-aa']) })
+    expect(first('111', 0)).toMatchObject({ caseIds: expect.arrayContaining(['pll-aa']) })
+    expect(first('111', 0)?.why).toContain('is back to see if it stuck')
+  })
+
+  it('takes no drill for pairs into the calendar of the cases', () => {
+    const held = heldAttempt('held', { id: 'f2l-fr-3', algorithm: 'R', setup: "R'" } as AlgorithmRecord, { success: true, isRound: false, isHelped: false, lookMs: 500, ms: 900 }, ['R'], 0)
+    const attempts = [0, 1, 2].map((index) => ({ ...held, id: `held-${index}`, recordedAt: NOW - DAY + index * 1000 }))
+    expect(caseProgress(attempts).size).toBe(0)
+    expect(composeSession({ solves: [], stages: [], attempts }, 'short', NOW)).toEqual(composeSession({ solves: [], stages: [], attempts: [] }, 'short', NOW))
+  })
+
+  it('asks for a case in one piece first when it still takes two algorithms, however slow it is', () => {
+    const { solves, stages } = importAcubemyRows([...Array.from({ length: 12 }, (_, index) => row(index)), ...Array.from({ length: 6 }, (_, index) => row(100 + index, { pll: 'Aa', slowPll: 480 }))])
+    const goals = (isTwoSteps: boolean) => {
+      const block = composeSession({ solves, stages: stages.map((stage) => (isTwoSteps && stage.caseId === 'pll-aa' ? { ...stage, isTwoSteps } : stage)), attempts: [] }, 'short', NOW).blocks.find((entry) => entry.kind === 'cases')
+      return block?.kind === 'cases' ? block.goals?.['pll-aa'] : undefined
+    }
+    expect([goals(false), goals(true)]).toEqual(['pace', 'whole'])
+  })
+
+  it('starts a new solver with cases that come up often, and counts them right', () => {
+    const cases = (size: 'short' | 'full') => composeSession({ solves: [], stages: [], attempts: [] }, size, NOW).blocks.find((block) => block.kind === 'cases')!
+    expect(cases('short').why).toMatch(/^T perm and T Shape: two to start with/)
+    expect(cases('full').why).toContain(': three to start with')
   })
 
   it('alternates the focus and opens with the pause between pairs', () => {

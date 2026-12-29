@@ -3,7 +3,9 @@ import { css, cx } from 'styled-system/css'
 import { token } from 'styled-system/tokens'
 import { StageKey } from '../ui/StageKey'
 import { solveSplits, stageDurationMs } from '../../domain/bottleneck'
-import { buildInsights, type Insight } from '../../domain/coachInsights'
+import { paceOf } from '../../coaching/form'
+import { insightsFrom } from '../../coaching/insights'
+import type { Insight } from '../../domain/coachInsights'
 import { buildPrescription } from '../../domain/prescribe'
 import { averageOf, bestAverageOf, bestSingle, effectiveSolveMs } from '../../domain/statistics'
 import type { SolveRecord, StageRecord } from '../../domain/models'
@@ -24,15 +26,14 @@ const STAGES = [
 
 const AVERAGES = [5, 12, 50, 100] as const
 const TREND_WINDOW = 50
+/** The goal is the fastest fifth, and one lucky solve is no goal. */
+const ENOUGH_FOR_A_GOAL = 12
 const PAGE_SIZE = 50
 
 export const INSIGHT_TRAINER: Record<string, string | undefined> = {
   'recognition-share': 'pair-tracking',
   'lookahead-collapse': 'pair-tracking',
-  'pause-trigger': 'pair-tracking',
-  'execution-health': 'pair-tracking',
-  'move-efficiency': 'f2l-cube',
-  'slot-not-separable': undefined
+  'move-efficiency': 'f2l-cube'
 }
 
 export function trainerForInsight(insight: { id: string; stage?: string }) {
@@ -67,7 +68,7 @@ export function CoachingHistory({ solves, stages, onOpenSolve, isNormal = true, 
     for (const stage of stages) groups.set(stage.solveId, [...(groups.get(stage.solveId) ?? []), stage])
     return groups
   }, [stages])
-  const insights = useMemo(() => (isNormal ? buildInsights(stages) : []), [isNormal, stages])
+  const insights = useMemo(() => (isNormal ? insightsFrom(solves, stages) : []), [isNormal, solves, stages])
   const [open, setOpen] = useState<'solves' | 'charts'>()
   const close = () => setOpen(undefined)
 
@@ -112,7 +113,7 @@ export function CoachingHistory({ solves, stages, onOpenSolve, isNormal = true, 
           <SolveTimes ordered={ordered} stagesBySolve={stagesBySolve} />
           <CfopSplit ordered={ordered} stagesBySolve={stagesBySolve} />
           <StageTrend ordered={ordered} stagesBySolve={stagesBySolve} />
-          <TurnSpeed ordered={ordered} stagesBySolve={stagesBySolve} />
+          <TurnSpeed ordered={ordered} />
           {isNormal && <Coaching insights={insights} />}
         </Sheet>
       )}
@@ -250,7 +251,7 @@ function averageSplit(ordered: SolveRecord[], stagesBySolve: Map<string, StageRe
 
 function CfopSplit({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stagesBySolve: Map<string, StageRecord[]> }) {
   const { recent, fastest, rows } = averageSplit(ordered, stagesBySolve)
-  if (recent.length < 3) return null
+  if (recent.length < ENOUGH_FOR_A_GOAL) return null
   const total = sum(rows.map((row) => row.mine))
   return (
     <Section id="split" title="Average CFOP split" description={`Your average over the last ${recent.length} smart cube solves. Goal is the same stage in your fastest ${fastest.length} of them.`}>
@@ -280,7 +281,7 @@ function CfopSplit({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stagesB
           const worst = [...rows].filter((row) => row.mine !== undefined && row.goal !== undefined).sort((left, right) => (right.mine! - right.goal!) - (left.mine! - left.goal!))[0]
           return worst && worst.mine! - worst.goal! > 50 ? (
             <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>
-              <strong className={css({ color: 'ink' })}>{worst.label}</strong> has the biggest gap: your fast solves do it {seconds(worst.mine! - worst.goal!)}s quicker than your average. That is where steady practice pays most.
+              <strong className={css({ color: 'ink' })}>{worst.label}</strong> has the biggest gap: your fast solves do it {seconds(worst.mine! - worst.goal!)}s quicker than your average.
             </p>
           ) : null
         })()}
@@ -289,17 +290,14 @@ function CfopSplit({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stagesB
   )
 }
 
-function TurnSpeed({ ordered, stagesBySolve }: { ordered: SolveRecord[]; stagesBySolve: Map<string, StageRecord[]> }) {
-  const points: StagePoint[] = measuredSolves(ordered, stagesBySolve).slice(0, TREND_WINDOW).reverse().map((solve) => {
-    const own = stagesBySolve.get(solve.id) ?? []
-    const turns = sum(own.map((stage) => stage.moveCount))
-    const execution = sum(own.map((stage) => stage.executionMs))
-    const time = effectiveSolveMs(solve) ?? 0
-    return { solveId: solve.id, values: [time > 0 ? (turns / (time / 1000)) * 1000 : undefined, execution > 0 ? (turns / (execution / 1000)) * 1000 : undefined] }
+function TurnSpeed({ ordered }: { ordered: SolveRecord[] }) {
+  const points: StagePoint[] = ordered.filter((solve) => solve.penalty !== 'dnf' && solve.moveOffsetsMs?.length).slice(0, TREND_WINDOW).reverse().map((solve) => {
+    const { totalMs, turns, pace } = paceOf(solve)
+    return { solveId: solve.id, values: [totalMs > 0 ? (turns / (totalMs / 1000)) * 1000 : undefined, pace * 1000] }
   })
   if (points.length < 2) return null
   return (
-    <Section id="tps" title="Turn speed" description="Turns per second over the whole solve, and while actually turning (pauses and recognition removed).">
+    <Section id="tps" title="Turn speed" description="Turns per second over the whole solve, and between the stops, without every wait of half a second or more. A half turn counts once.">
       <div className={cx(card, css({ p: { base: '4', md: '6' } }))}>
         <StageTrendChart title="Turns per second per solve" suffix=" tps" higherIsBetter series={[{ label: 'Overall', colour: token.var('colors.ink') }, { label: 'While turning', colour: token.var('colors.turn') }]} points={points} />
       </div>

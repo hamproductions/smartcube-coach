@@ -20,7 +20,7 @@ const PARTS = 5
 
 export type RoadStep = { seconds: number; state: 'done' | 'now' | 'ahead' }
 export type RoadCheck = { lever: Lever; done: boolean; filled: number; parts: number; costMs: number }
-export type Road = { form: Form; steps: RoadStep[]; checks: RoadCheck[]; lever?: Lever; arrived: boolean }
+export type Road = { form: Form; steps: RoadStep[]; checks: RoadCheck[]; lever?: Lever; arrived: boolean; /** What the next step asks for. */ target?: Target }
 
 const share = (from: number, now: number, target: number) => Math.min(1, Math.max(0, (from - now) / (from - target)))
 
@@ -39,5 +39,5 @@ export function readRoad(solves: SolveRecord[]): Road | undefined {
     check('pace', form.pace >= target.pace, share(-from.pace, -form.pace, -target.pace), target.turns * (1 / form.pace - 1 / target.pace) * 1000)
   ]
   const open = checks.filter((entry) => !entry.done).sort((left, right) => right.costMs - left.costMs)
-  return { form, steps, checks, lever: open[0]?.lever, arrived: false }
+  return { form, steps, checks, lever: open[0]?.lever, arrived: false, target }
 }

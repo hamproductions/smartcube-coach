@@ -1,5 +1,5 @@
 import type { CoachData } from '../../../coaching/compose'
-import { findLeaks, leakReason, type Leak, type LeakKind } from '../../../coaching/leaks'
+import { findLeaks, reasonOf, type Leak, type LeakKind } from '../../../coaching/leaks'
 import { readRoad, type Lever } from '../../../coaching/road'
 import type { Guide, GuideTopic } from '../../../knowledge/types'
 
@@ -32,7 +32,7 @@ export const AIMS = [FIRST, SEE_OLL, ...Object.values(FOR_LEVER), ...Object.valu
 
 const pick = (guides: Guide[], aim: Aim) => guides.find((guide) => guide.id === aim.id) ?? guides.find((guide) => guide.topic === aim.topic)
 
-const aboutCase = (leak: Leak) => `Of all your last layer cases this one costs you the most: ${leakReason[leak.kind]('it')}.`
+const aboutCase = (leak: Leak) => `Of all your ${leak.set === 'F2L' ? 'pairs' : 'last layer cases'} this one costs you the most: ${reasonOf(leak, 'it')}.`
 
 /** The one guide to read first. It speaks about the reader only when their own solves say so. */
 export function pickLead(guides: Guide[], data: CoachData | undefined): Lead | undefined {

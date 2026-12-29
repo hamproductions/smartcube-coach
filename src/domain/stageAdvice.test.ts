@@ -29,13 +29,35 @@ describe('stageAdvice', () => {
     expect(stageAdvice(one, [one])).toBe('14 turns where 7 would do: 7 too many.')
   })
 
-  it('calls out the stage that is far slower than the solver’s own others', () => {
+  it('calls out the pair that is far slower than the other pairs', () => {
     const slow = stage({ id: 'slow', recognitionMs: 100, executionMs: 5_000 })
     const others = [
       stage({ id: 'b', recognitionMs: 100, executionMs: 1_000 }),
       stage({ id: 'c', recognitionMs: 100, executionMs: 1_200 })
     ]
     expect(stageAdvice(slow, [slow, ...others])).toMatch(/This is where the solve went/)
+  })
+})
+
+describe('a last layer in two steps', () => {
+  it('is something to learn, not turns to save', () => {
+    const one = stage({ name: 'PLL', recognitionMs: 500, executionMs: 5_000, turns: 21, neededTurns: 13, isTwoSteps: true })
+    expect(stageAdvice(one, [one])).toBe('Two algorithms, with a look between them. One does it: learn that one next.')
+  })
+})
+
+describe('what is no fault of the step', () => {
+  const pairs = ['F2L 1', 'F2L 2', 'F2L 3', 'F2L 4'].map((name) => stage({ id: name, name, recognitionMs: 300, executionMs: 1_000 }))
+
+  it('does not blame a PLL for taking longer than a pair', () => {
+    const pll = stage({ id: 'pll', name: 'PLL', recognitionMs: 400, executionMs: 2_400 })
+    expect(stageAdvice(pll, [...pairs, pll])).toBeUndefined()
+  })
+
+  it('does not count the look before the first turn as a pause in the middle', () => {
+    const one = stage({ recognitionMs: 600, executionMs: 1_700, pauseCount: 2 })
+    expect(stageAdvice(one, [one])).toBeUndefined()
+    expect(stageAdvice({ ...one, pauseCount: 3 }, [one])).toMatch(/^2 pauses in the middle/)
   })
 })
 

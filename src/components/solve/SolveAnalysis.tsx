@@ -2,6 +2,7 @@ import { lastLayerSet } from '../train/trainers'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { css, cx } from 'styled-system/css'
 import { stageAdvice } from '../../domain/stageAdvice'
+import { badgeFor } from '../../domain/stageBadge'
 import { betterAlgorithmFor } from '../../domain/betterAlgorithm'
 import { caseTitle, hasOwnName } from '../../domain/caseTitle'
 import { coachCatalogue } from '../../domain/coachCatalogue'
@@ -47,16 +48,6 @@ const pill = css({
   _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' },
   '&[aria-pressed=true]': { bg: 'ink', color: 'surface', borderColor: 'ink' }
 })
-
-type Badge = { label: string; tone: 'green' | 'amber' | 'blue' }
-
-function badgeFor(stage: StageRecord, verdict?: StageVerdict): Badge | undefined {
-  if (stage.moveCount === 0) return undefined
-  if (stage.longestPauseMs !== undefined && stage.longestPauseMs >= 1000) return { label: 'Fumble', tone: 'amber' }
-  if (stage.optimalMoveCount !== undefined && stage.moveCount > 0 && (stage.turns ?? stage.moveCount) <= stage.optimalMoveCount) return { label: 'Optimal', tone: 'green' }
-  if (verdict?.turnDeltaMs !== undefined && verdict.usualMs !== undefined && stage.executionMs !== undefined && verdict.turnDeltaMs <= -0.25 * (stage.executionMs - verdict.turnDeltaMs)) return { label: 'Speedy', tone: 'blue' }
-  return undefined
-}
 
 const BADGE_COLOUR = { green: css({ bg: 'go', color: 'body' }), amber: css({ bg: 'stop', color: 'body' }), blue: css({ bg: 'cube.b', color: 'cube.u' }) }
 
@@ -331,7 +322,7 @@ export function SolveAnalysis({ solve, stages, history = [], penalty, onPenalty,
                       </p>
                       {openTips === stage.id && (
                         <div className={css({ display: 'flex', flexDirection: 'column', gap: '2', fontSize: 'xs', pl: '1' })}>
-                          {better && <p className={css({ color: 'good' })}>You took {stage.moveCount} turns. {better.moveCount} do it: <span className={mono}>{better.algorithm}</span></p>}
+                          {better && <p className={css({ color: 'good' })}>You took {better.turns} turns. {better.moveCount} do it: <span className={mono}>{better.algorithm}</span></p>}
                           {advice && <p className={css({ color: 'amber' })}>{plain(advice)}</p>}
                           {stage.setupAlg && <p className={css({ color: 'inkVariant' })}>Practise this case from solved: <span className={cx(mono, css({ color: 'ink', wordBreak: 'break-word' }))}>{stage.setupAlg}</span></p>}
                         </div>

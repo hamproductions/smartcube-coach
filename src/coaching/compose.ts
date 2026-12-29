@@ -1,7 +1,7 @@
 import type { SolveRecord, StageRecord, TrainerAttempt } from '../domain/models'
 import { caseLabel, listed, sentence } from './caseNames'
 import { isSlow, readPace, type PaceBook } from './form'
-import { leakQueue, leakReason, slowToSee, type Leak } from './leaks'
+import { begunLeaks, leakQueue, reasonOf, slowToSee, type Leak } from './leaks'
 import { CLOSED_LEVEL, caseProgress, dayOf, type CaseProgress } from './mastery'
 import { readSolve } from './reading'
 import { readRoad, type Lever } from './road'
@@ -63,6 +63,8 @@ export function pickFocus(cross: SkillProgress, flow: SkillProgress, lever?: Lev
 type PickedCase = { caseId: string; leak?: Leak; back: boolean }
 
 const LEVER_KIND: Record<Lever, Leak['kind']> = { pauses: 'stops', turns: 'long', pace: 'slow' }
+/** Two algorithms where one is enough cost more turns than any long pair. */
+const helps = (leak: Leak, lever: Lever) => (leak.isTwoSteps ? lever === 'turns' : leak.kind === LEVER_KIND[lever])
 
 function pickCases(leaks: Leak[], progress: Map<string, CaseProgress>, count: number, now: number, lever?: Lever): PickedCase[] {
   const today = dayOf(now)
@@ -80,7 +82,7 @@ function pickCases(leaks: Leak[], progress: Map<string, CaseProgress>, count: nu
     usedSets.set(leak.set, (usedSets.get(leak.set) ?? 0) + 1)
     picked.push({ caseId: leak.caseId, leak, back: false })
   }
-  const wanted = lever ? open.findIndex((leak) => leak.kind === LEVER_KIND[lever]) : -1
+  const wanted = lever ? open.findIndex((leak) => helps(leak, lever)) : -1
   if (wanted >= 0 && picked.length < count) take(wanted)
   while (picked.length < count && open.length) {
     const least = Math.min(...open.map((leak) => usedSets.get(leak.set) ?? 0))
@@ -103,18 +105,18 @@ function skillBlock(progress: SkillProgress, reps: number, data: Pick<CoachData,
 function caseWhy(picked: PickedCase[]) {
   const label = (entry: PickedCase) => caseLabel(entry.caseId, entry.leak?.name)
   const back = picked.filter((entry) => entry.back).map(label)
-  const reasons = new Map<Leak['kind'], string[]>()
+  const reasons = new Map<string, { leak: Leak; names: string[] }>()
   const starters = picked.filter((entry) => !entry.back && !entry.leak?.measured).map(label)
   for (const entry of picked) {
     if (entry.back || !entry.leak?.measured) continue
-    const reason = entry.leak?.kind ?? 'stops'
-    reasons.set(reason, [...(reasons.get(reason) ?? []), label(entry)])
+    const reason = reasonOf(entry.leak, 'it')
+    reasons.set(reason, { leak: entry.leak, names: [...(reasons.get(reason)?.names ?? []), label(entry)] })
   }
   return [
     back.length ? `${sentence(listed(back))} ${new Set(back).size > 1 ? 'are' : 'is'} back to see if it stuck.` : '',
-    starters.length ? `${sentence(listed(starters))}: ${new Set(starters).size > 1 ? 'two' : 'one'} to start with. More of your own solves will show which ones cost you time.` : '',
-    ...[...reasons].map(([reason, names]) => {
-      const text = leakReason[reason](new Set(names).size > 1 ? 'them' : 'it')
+    starters.length ? `${sentence(listed(starters))}: ${['one', 'two', 'three'][new Set(starters).size - 1] ?? 'some'} to start with. More of your own solves will show which ones cost you time.` : '',
+    ...[...reasons.values()].map(({ leak, names }) => {
+      const text = reasonOf(leak, new Set(names).size > 1 ? 'them' : 'it')
       return reasons.size === 1 && !back.length && !starters.length ? `${sentence(text)}.` : `${sentence(listed(names))}: ${text}.`
     })
   ].filter(Boolean).join(' ')
@@ -122,6 +124,7 @@ function caseWhy(picked: PickedCase[]) {
 
 /** First in one piece, then quicker. A pair with a known short answer is about using that answer. */
 function goalFor(entry: PickedCase, progress: Map<string, CaseProgress>, pace: PaceBook): CaseGoal {
+  if (entry.leak?.isTwoSteps) return 'whole'
   if (entry.leak?.kind === 'long') return 'short'
   if (entry.leak?.kind === 'slow') return 'pace'
   return (progress.get(entry.caseId)?.level ?? 0) > 0 && isSlow(pace, entry.caseId) ? 'pace' : 'whole'
@@ -183,7 +186,7 @@ export function composeSpot(data: Pick<CoachData, 'attempts'> & Partial<CoachDat
   if ('inside' in target) return spot(caseBlock(...repeated(data, (leak) => leak.set === 'F2L' && leak.kind === 'stops', 'whole')), flow.skill)
   if ('look' in target) return spot(lookBlock(leakQueue(data.solves ?? [], data.stages ?? []), data.attempts, LOOK_REPS, Date.now()), flow.skill)
   if ('skill' in target) return spot({ ...skillBlock(stepFor(target, data.attempts), SPOT_REPS, NOTHING), why: 'Straight from your last solves.' }, target.skill)
-  return spot(caseBlock([{ caseId: target.caseId, back: false }], SPOT_REPS, { [target.caseId]: target.goal ?? 'whole' }, 'It broke in your last solves.'), flow.skill)
+  return spot(caseBlock([{ caseId: target.caseId, back: false }], SPOT_REPS, { [target.caseId]: target.goal ?? 'whole' }, 'From your last solves.'), flow.skill)
 }
 
 /** Asked for again on the same day, a drill repeats the two cases that rested longest instead of turning into another drill. */
@@ -199,14 +202,13 @@ function leverSpot(data: CoachData, lever: Lever): SessionPlan {
   const flow = skillProgress('flow', data.attempts)
   if (lever === 'pauses') return spot(skillBlock(flow.finished ? cross : flow, SPOT_REPS, data), flow.skill)
   const leaks = leakQueue(data.solves, data.stages)
-  const kind = LEVER_KIND[lever]
-  const wanted = leaks.filter((leak) => leak.kind === kind)
+  const wanted = leaks.filter((leak) => helps(leak, lever))
   const progress = new Map([...caseProgress(data.attempts)].filter(([caseId]) => wanted.some((leak) => leak.caseId === caseId)))
   const picked = pickCases(wanted, progress, 2, Date.now())
-  const goal: CaseGoal = lever === 'turns' ? 'short' : 'pace'
-  if (!picked.length && lever === 'turns') return spot(caseBlock(...repeated(data, (leak) => leak.kind === kind, goal)), flow.skill)
+  const goalOf = (leak?: Leak): CaseGoal => (leak?.isTwoSteps ? 'whole' : lever === 'turns' ? 'short' : 'pace')
+  if (!picked.length && lever === 'turns') return spot(caseBlock(...repeated(data, (leak) => leak.kind === 'long', 'short')), flow.skill)
   if (!picked.length) return spot(skillBlock(cross, SPOT_REPS, data), cross.skill)
-  return spot(caseBlock(picked, picked.length > 1 ? 3 : SPOT_REPS, Object.fromEntries(picked.map((entry) => [entry.caseId, goal]))), flow.skill)
+  return spot(caseBlock(picked, picked.length > 1 ? 3 : SPOT_REPS, Object.fromEntries(picked.map((entry) => [entry.caseId, goalOf(entry.leak)]))), flow.skill)
 }
 
 export function composeSession(data: CoachData, size: Exclude<SessionSize, 'spot'>, now = Date.now()): SessionPlan {
@@ -217,8 +219,9 @@ export function composeSession(data: CoachData, size: Exclude<SessionSize, 'spot
   const focus = pickFocus(cross, flow, lever)
   const main = focus === 'cross' ? cross : flow
   const other = focus === 'cross' ? flow : cross
-  const leaks = leakQueue(data.solves, data.stages)
   const progress = caseProgress(data.attempts)
+  const known = leakQueue(data.solves, data.stages)
+  const leaks = [...begunLeaks(known, [...progress.values()].filter(({ level }) => level === 0).map(({ caseId }) => caseId)), ...known]
   const pace = readPace(data.solves, data.stages)
   const picked = pickCases(leaks, progress, shape.cases, now, lever)
   const goals = Object.fromEntries(picked.map((entry) => [entry.caseId, goalFor(entry, progress, pace)]))

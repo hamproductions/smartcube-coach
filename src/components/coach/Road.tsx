@@ -7,7 +7,7 @@ import { tile, tray } from './pieces'
 
 const LEVER: Record<Lever, { title: string; how: string; drill: string }> = {
   pauses: { title: 'Fewer stops', how: 'The cross in one go, then no stop between pairs.', drill: 'Drill fewer stops' },
-  turns: { title: 'Fewer turns', how: 'A shorter cross, and the same short solution for a pair every time.', drill: 'Drill the short way' },
+  turns: { title: 'Fewer turns', how: 'One algorithm for the OLL and one for the PLL, a short cross, and the same short way for a pair every time.', drill: 'Drill the short way' },
   pace: { title: 'Quicker algorithms', how: 'Each last layer algorithm as fast as your best one.', drill: 'Drill speed' }
 }
 

@@ -19,16 +19,19 @@ const timed = (solves: SolveRecord[]) => solves
   .filter((solve) => solve.penalty !== 'dnf' && (solve.moveOffsetsMs?.length ?? 0) > 10)
   .sort((left, right) => right.endedAt - left.endedAt)
 
+/** One solve: its time without a penalty, the stops in it, its turns, and how many of them a second between the stops. */
+export function paceOf(solve: SolveRecord) {
+  const offsets = solve.moveOffsetsMs ?? []
+  const totalMs = solve.endedAt - solve.startedAt
+  const pauseMs = offsets.reduce((sum, at, index) => (index && at - offsets[index - 1] >= STOP_MS ? sum + at - offsets[index - 1] : sum), 0)
+  const turns = countTurns(solve.moves)
+  return { totalMs, pauseMs, turns, pace: turns / Math.max(1, (totalMs - pauseMs) / 1000) }
+}
+
 export function readForm(solves: SolveRecord[], count = RECENT): Form | undefined {
   const recent = timed(solves).slice(0, count)
   if (recent.length < ENOUGH) return undefined
-  const each = recent.map((solve) => {
-    const offsets = solve.moveOffsetsMs!
-    const totalMs = solve.endedAt - solve.startedAt
-    const pauseMs = offsets.reduce((sum, at, index) => (index && at - offsets[index - 1] >= STOP_MS ? sum + at - offsets[index - 1] : sum), 0)
-    const turns = countTurns(solve.moves)
-    return { totalMs, pauseMs, turns, pace: turns / Math.max(1, (totalMs - pauseMs) / 1000) }
-  })
+  const each = recent.map(paceOf)
   return {
     solves: recent.length,
     seconds: mean(each.map((entry) => entry.totalMs)) / 1000,

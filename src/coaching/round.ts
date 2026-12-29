@@ -11,9 +11,9 @@ export type LossKind = 'cross' | 'first' | 'pairs' | 'inside' | 'look' | 'case' 
 export const LOSS_KINDS: LossKind[] = ['cross', 'first', 'pairs', 'inside', 'look', 'case', 'long', 'order']
 
 type Costs = Record<LossKind, number>
-export type SolveCosts = { solveId: string; costs: Costs; worstPair?: number; lookAt?: 'OLL' | 'PLL'; brokenCase?: { id: string; name?: string } }
+export type SolveCosts = { solveId: string; costs: Costs; worstPair?: number; lookAt?: 'OLL' | 'PLL'; brokenCase?: { id: string; name?: string; isTwoSteps?: boolean } }
 
-export type Loss = { kind: LossKind; ms: number; shown: number; pair?: number; caseId?: string; caseName?: string; lookAt?: 'OLL' | 'PLL'; /** Of long pairs: in how many of the solves they showed in a stuck one came before an easy one, once that is more than chance. */ stuckFirst?: number }
+export type Loss = { kind: LossKind; ms: number; shown: number; pair?: number; caseId?: string; caseName?: string; /** The case was done with two algorithms, so it is one to learn and not one to repair. */ isTwoSteps?: boolean; lookAt?: 'OLL' | 'PLL'; /** Of long pairs: in how many of the solves they showed in a stuck one came before an easy one, once that is more than chance. */ stuckFirst?: number }
 
 export const ROUND = 5
 export const SITTING_GAP_MS = 45 * 60_000
@@ -21,10 +21,12 @@ const BASELINE = 1000
 const BASELINE_ENOUGH = 25
 const SHOWS_MS = 500
 const TURN_MS = 250
+/** Turns of a pair whose case is not known. A known one is measured against its own algorithm, because some cases take three turns and others eleven. */
+const USUAL_PAIR = 8
 /** What a stuck pair before an easy one costs up to the end of the pairs, over 496 of them (docs/research/pairs-2026-12-28.md). */
 const ORDER_MS = 700
 /** What a good solve still needs, until the solver has enough solves of their own to say it better. */
-const FIRST_GUESS: Costs = { cross: 0, first: 300, pairs: 900, inside: 400, look: 1300, case: 0, long: 32 * TURN_MS, order: 0 }
+const FIRST_GUESS: Costs = { cross: 0, first: 300, pairs: 900, inside: 400, look: 1300, case: 0, long: 4 * TURN_MS, order: 0 }
 
 const order = (left: StageRecord, right: StageRecord) => left.startEvent - right.startEvent
 
@@ -49,7 +51,7 @@ export function solveCosts(solve: SolveRecord, stages: StageRecord[]): SolveCost
   const waits = reading.pairWaits
   const between = waits.slice(1)
   const looks = ([['OLL', reading.oll], ['PLL', reading.pll]] as const).flatMap(([name, entry]) => (entry && !entry.stage.caseId?.endsWith('-skip') ? [{ name, ms: entry.stage.recognitionMs ?? entry.entryMs }] : []))
-  const broken = [reading.oll, reading.pll].flatMap((entry) => (entry?.stage.caseId && !entry.stage.caseId.endsWith('-skip') && entry.stopsInside ? [{ id: entry.stage.caseId, name: entry.stage.caseName, ms: stops(entry.stage) }] : [])).sort((left, right) => right.ms - left.ms)
+  const broken = [reading.oll, reading.pll].flatMap((entry) => (entry?.stage.caseId && !entry.stage.caseId.endsWith('-skip') && entry.stopsInside ? [{ id: entry.stage.caseId, name: entry.stage.caseName, isTwoSteps: entry.stage.isTwoSteps, ms: stops(entry.stage) }] : [])).sort((left, right) => right.ms - left.ms)
   const longest = between.reduce((best, ms, index) => (ms > between[best] ? index : best), 0)
   return {
     solveId: solve.id,
@@ -60,7 +62,7 @@ export function solveCosts(solve: SolveRecord, stages: StageRecord[]): SolveCost
       inside: pairs.reduce((sum, stage) => sum + stops(stage), 0) - reading.lookedMs,
       look: looks.reduce((sum, look) => sum + look.ms, 0),
       case: broken.reduce((sum, entry) => sum + entry.ms, 0),
-      long: pairs.reduce((sum, stage) => sum + countTurns(solve.moves.slice(stage.startEvent, stage.endEvent + 1)), 0) * TURN_MS,
+      long: pairs.reduce((sum, stage) => sum + Math.max(0, countTurns(solve.moves.slice(stage.startEvent, stage.endEvent + 1)) - (stage.neededTurns ?? USUAL_PAIR)), 0) * TURN_MS,
       order: stuckFirst(allPairs) * ORDER_MS
     },
     worstPair: between.length ? longest + 2 : undefined,
@@ -71,10 +73,13 @@ export function solveCosts(solve: SolveRecord, stages: StageRecord[]): SolveCost
 
 const quarter = (values: number[]) => [...values].sort((left, right) => left - right)[Math.floor(values.length / 4)] ?? 0
 
-/** What the solver's own better solves need for each part. */
+/**
+ * What the solver's own better solves need for each part. A good solve has no stop in the cross and no algorithm that breaks, however often
+ * it happens: measured against themselves, a solver who stops in every cross would never hear of it.
+ */
 export function goodLevel(costs: SolveCosts[]): Costs {
   if (costs.length < BASELINE_ENOUGH) return FIRST_GUESS
-  return Object.fromEntries(LOSS_KINDS.map((kind) => [kind, quarter(costs.map((entry) => entry.costs[kind]))])) as Costs
+  return Object.fromEntries(LOSS_KINDS.map((kind) => [kind, FIRST_GUESS[kind] && quarter(costs.map((entry) => entry.costs[kind]))])) as Costs
 }
 
 const over = (entry: SolveCosts, good: Costs, kind: LossKind) => Math.max(0, entry.costs[kind] - good[kind])
@@ -95,7 +100,7 @@ export function losses(round: SolveCosts[], good: Costs): Loss[] {
       pair: kind === 'pairs' ? mostOften(showing.map((entry) => entry.worstPair)) : undefined,
       stuckFirst: isReason ? stuck : undefined,
       lookAt: kind === 'look' ? mostOften(showing.map((entry) => entry.lookAt)) : undefined,
-      caseId, caseName: broken.find((entry) => entry.id === caseId)?.name
+      caseId, caseName: broken.find((entry) => entry.id === caseId)?.name, isTwoSteps: broken.some((entry) => entry.id === caseId && entry.isTwoSteps) || undefined
     }
   }).filter((loss) => loss.shown > 0)
   const often = (loss: Loss) => Number(loss.shown > 1 || round.length === 1)
@@ -115,7 +120,9 @@ export function sayLoss(loss: Loss, of: number): { headline: string; cue: string
     case 'pairs': return { headline: `The ${PAIRS[loss.pair ?? 2]} pair kept you waiting${often}.`, cue: `Turn the ${PAIRS[(loss.pair ?? 2) - 1]} pair slower and look for the ${PAIRS[loss.pair ?? 2]} one meanwhile.` }
     case 'inside': return { headline: `You stopped in the middle of a pair${often}.`, cue: 'Choose one way in and finish it, even when you see a shorter one halfway.' }
     case 'look': return { headline: `You waited before the ${loss.lookAt ?? 'last layer'}${often}.`, cue: loss.lookAt === 'PLL' ? 'Watch the side stickers while the OLL finishes.' : 'Look at the top while the last pair goes in.' }
-    case 'case': return { headline: `${sentence(caseLabel(loss.caseId ?? '', loss.caseName))} broke in the middle.`, cue: 'Your hands do not have it yet. Slower, in one piece.' }
+    case 'case': return loss.isTwoSteps
+      ? { headline: `${sentence(caseLabel(loss.caseId ?? '', loss.caseName))} took you two algorithms.`, cue: 'One does it, with one look. This is the next one to learn.' }
+      : { headline: `${sentence(caseLabel(loss.caseId ?? '', loss.caseName))} broke in the middle.`, cue: 'Your hands do not have it yet. Slower, in one piece.' }
     case 'order': return { headline: `You took a stuck pair while an easy one was open${often}.`, cue: 'Corner and edge both on top: that pair goes first. The stuck one often comes free on the way.' }
     case 'long': return { headline: `Your pairs went the long way${often}.`, cue: loss.stuckFirst ? `${of === 1 ? 'You' : loss.stuckFirst === loss.shown ? 'Each time you' : `In ${loss.stuckFirst} of those ${loss.shown} you`} took a stuck pair while an easy one was open. ${EASY_FIRST}` : 'Bring corner and edge together on top before you go for the slot.' }
   }
@@ -194,7 +201,10 @@ export function stagesBySolve(stages: StageRecord[]) {
   return grouped
 }
 
-/** Did the drill help? Told as how often it showed, before and after. */
+/**
+ * How often it showed, before and after the drill. Whether a drill helped, five solves cannot say: what was drilled is what went worst in
+ * the five before, so the next five are better in two of three cases without any drill. `readWeeks` says it, from 300 solves on each side.
+ */
 export function sayChange(before: Focus, round: SolveCosts[], good: Costs): { good: boolean; text: string } {
   const now = round.filter((entry) => shows(entry, good, before.kind)).length
   const what: Record<LossKind, string> = {
@@ -203,5 +213,5 @@ export function sayChange(before: Focus, round: SolveCosts[], good: Costs): { go
   }
   const text = `${what[before.kind]} in ${now} of ${round.length}. Before the drill: ${before.shown} of ${before.of}.`
   const [share, wasShare] = [now / round.length, before.shown / before.of]
-  return share < wasShare ? { good: true, text: `It helped. ${text}` } : { good: false, text: share === wasShare ? `${text} Once more, slower.` : `${text} That happens. Once more, slower.` }
+  return share < wasShare ? { good: true, text: `Less often. ${text}` } : { good: false, text: share === wasShare ? `${text} Once more, slower.` : `${text} That happens. Once more, slower.` }
 }

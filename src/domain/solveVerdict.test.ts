@@ -19,6 +19,13 @@ describe('solve verdict', () => {
     expect(lossReason(verdict.biggestLoss!)).toBe('you looked 1.40s longer than usual before turning')
   })
 
+  it('does not call half turns extra turns', () => {
+    const usual = history.map((entry) => ({ ...entry, turns: 8 }))
+    const current = [{ ...stage('now', 'Cross', 500, 2500, 12), turns: 8 }]
+    expect(lossReason(solveVerdict(current, usual).biggestLoss!)).toBe('you turned 1.00s slower than usual')
+    expect(lossReason(solveVerdict([{ ...current[0], turns: 12 }], usual).biggestLoss!)).toBe('you took 4 more turns than usual')
+  })
+
   it('makes no claim without enough earlier solves of that stage', () => {
     const verdict = solveVerdict([stage('now', 'OLL', 2000, 2000)], history)
     expect(verdict.bad).toEqual([])

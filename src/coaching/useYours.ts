@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { KPuzzle } from 'cubing/kpuzzle'
 import type { AlgorithmRecord } from '../domain/models'
 import type { CoachData } from './compose'
-import { findLeaks, leakReason, type Leak } from './leaks'
+import { findLeaks, reasonOf, type Leak } from './leaks'
 import { ownAlgorithm } from './ownAlgorithm'
 import { useCoachData } from './useCoachData'
 
@@ -50,7 +50,7 @@ export function useYours(records: AlgorithmRecord[]) {
   return {
     solves: data?.solves.length,
     /** Why a case costs time, in words that follow "Here", or nothing. */
-    reason: (caseId: string) => { const leak = costly.get(caseId); return leak && leakReason[leak.kind]('it') },
+    reason: (caseId: string) => { const leak = costly.get(caseId); return leak && reasonOf(leak, 'it') },
     own: (caseId: string) => own.get(caseId)
   }
 }

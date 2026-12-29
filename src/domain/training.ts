@@ -72,50 +72,8 @@ export function planDefaultAlgorithmSync(stored: AlgorithmRecord[], timestamp = 
   return { missing, superseded }
 }
 
-export type ExpectedCaseTime = { totalMs: number }
-
-export type CaseExpectedTimeTable = (caseId: string, skillBucket: number) => ExpectedCaseTime | undefined
-
-export function getSkillBucketFromGoalTime(goalMs: number, maxBucket = 45): number {
-  return Math.max(0, Math.min(maxBucket, Math.floor(goalMs / 1_000)))
-}
-
-export function computePerformanceScore(expectedMs: number, actualMs: number): number {
-  if (expectedMs <= 0 || actualMs <= 0) return 100
-  return (expectedMs / actualMs) * 100
-}
-
-export function computeSelectionWeight(performanceScore: number): number {
-  const gap = Math.max(1, 100 - performanceScore)
-  return gap * gap
-}
-
-export function buildOwnDataExpectedTimeTable(attempts: TrainerAttempt[]): CaseExpectedTimeTable {
-  const timesByCase = new Map<string, number[]>()
-  for (const attempt of attempts) {
-    if (attempt.outcome !== 'success') continue
-    const times = timesByCase.get(attempt.caseId) ?? []
-    times.push(attempt.totalMs)
-    timesByCase.set(attempt.caseId, times)
-  }
-  const medianByCase = new Map<string, number>()
-  for (const [caseId, times] of timesByCase) {
-    const sorted = [...times].sort((left, right) => left - right)
-    const middle = Math.floor(sorted.length / 2)
-    const median = sorted.length % 2 === 1 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
-    medianByCase.set(caseId, median)
-  }
-  return (caseId) => {
-    const median = medianByCase.get(caseId)
-    return median === undefined ? undefined : { totalMs: median }
-  }
-}
-
-export function caseWeights(
-  cases: AlgorithmRecord[],
-  attempts: TrainerAttempt[],
-  expectedTimeTable: CaseExpectedTimeTable = buildOwnDataExpectedTimeTable(attempts)
-) {
+/** Cases tried least and cases that take longest come more often. Attempts are taken oldest first. */
+export function caseWeights(cases: AlgorithmRecord[], attempts: TrainerAttempt[]) {
   const solvesFor = (id: string) => attempts.filter((attempt) => attempt.caseId === id && attempt.outcome === 'success')
   const counts = cases.map((record) => solvesFor(record.id).length)
   const maxCount = Math.max(0, ...counts)
@@ -125,7 +83,6 @@ export function caseWeights(
   })
   const measured = averages.filter((value): value is number => value !== undefined)
   const overallAverage = measured.length ? measured.reduce((total, value) => total + value, 0) / measured.length : undefined
-  const skillBucket = overallAverage !== undefined ? getSkillBucketFromGoalTime(overallAverage) : 0
 
   return cases.map((record, index) => {
     const countDeficit = maxCount - counts[index]
@@ -134,28 +91,14 @@ export function caseWeights(
     const timeWeight = average !== undefined && overallAverage !== undefined
       ? 1 + Math.min(2, Math.max(0, (average - overallAverage) / 100))
       : 1
-    const fallbackWeight = Math.min(3, Math.max(solveWeight, timeWeight))
-
-    if (average === undefined) return { record, weight: fallbackWeight }
-    const expected = expectedTimeTable(record.id, skillBucket)
-    if (!expected) return { record, weight: fallbackWeight }
-
-    const performanceScore = computePerformanceScore(expected.totalMs, average)
-    return { record, weight: computeSelectionWeight(performanceScore) }
+    return { record, weight: Math.min(3, Math.max(solveWeight, timeWeight)) }
   })
 }
 
-export function chooseTrainingCase(
-  cases: AlgorithmRecord[],
-  attempts: TrainerAttempt[],
-  timestamp = Date.now(),
-  roll = Math.random(),
-  expectedTimeTable?: CaseExpectedTimeTable
-) {
+export function chooseTrainingCase(cases: AlgorithmRecord[], attempts: TrainerAttempt[], timestamp = Date.now(), roll = Math.random()) {
   if (!cases.length) return undefined
   const due = cases.filter((record) => record.dueAt <= timestamp)
-  const pool = due.length ? due : cases
-  const weighted = expectedTimeTable ? caseWeights(pool, attempts, expectedTimeTable) : caseWeights(pool, attempts)
+  const weighted = caseWeights(due.length ? due : cases, oldestFirst(attempts))
   const total = weighted.reduce((sum, entry) => sum + entry.weight, 0)
   let cursor = roll * total
   for (const entry of weighted) {

@@ -17,6 +17,18 @@ it('reads the same solve the same way whether the cross is reported below or on 
   for (const stage of below.filter((entry) => entry.neededTurns !== undefined && entry.name !== 'Cross')) expect(stage.neededTurns).toBeGreaterThan(0)
 }, 60_000)
 
+/** A look before the last turn of the top is no stop inside the algorithm. */
+it('ends the PLL before the last turn of the top, whichever way up the cross is reported', async () => {
+  const solution = "F R' D2 L U R U' R' U' L' U L U L U' L' U' R' U R R U R' U R U2 R' R U R' U' R' F R2 U' R' U' R U R' F' U".split(' ')
+  const undone = [...solution].reverse().map((move) => (move.endsWith("'") ? move[0] : move.endsWith('2') ? move : `${move}'`)).join(' ')
+  const events = solution.map((move, index) => ({ move, timestamp: index * 100 + (index === solution.length - 1 ? 700 : 0) }))
+  const below = await segmentCfop(undone, events)
+  const onTop = await segmentCfop(over(undone), events.map((event) => ({ ...event, move: over(event.move) })))
+  const told = (stages: typeof below) => stages.map(({ name, caseId, startEvent, endEvent, recognitionMs, executionMs }) => ({ name, caseId, startEvent, endEvent, recognitionMs, executionMs }))
+  expect(told(below).slice(-2)).toEqual([{ name: 'PLL', caseId: 'pll-t', startEvent: 27, endEvent: 40, recognitionMs: 100, executionMs: 1300 }, { name: 'AUF', caseId: undefined, startEvent: 41, endEvent: 41, recognitionMs: 800, executionMs: 0 }])
+  expect(told(onTop)).toEqual(told(below))
+}, 60_000)
+
 const AROUND_Y: Record<string, string> = { U: 'U', D: 'D', F: 'L', L: 'B', B: 'R', R: 'F' }
 
 /** `y` brings the right side to the front, so what was turned as R is turned as F after it. */

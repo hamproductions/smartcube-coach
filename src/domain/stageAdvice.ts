@@ -1,5 +1,7 @@
 import type { StageRecord } from './models'
 
+const STOP_MS = 500
+
 /**
  * What to actually do about one stage of one solve.
  *
@@ -42,6 +44,8 @@ export function stageAdvice(stage: StageRecord, all: StageRecord[]): string | un
     return `Recognition took ${(recognition / 1000).toFixed(2)}s of ${(ms / 1000).toFixed(2)}s. Drill spotting this case, not turning it.`
   }
 
+  if (stage.isTwoSteps) return 'Two algorithms, with a look between them. One does it: learn that one next.'
+
   if (stage.neededTurns !== undefined && turns - stage.neededTurns >= 4) {
     const extra = turns - stage.neededTurns
     // The move count only. `optimalMoves` is the SHORTEST cross-plus-pair sequence a search
@@ -52,17 +56,19 @@ export function stageAdvice(stage: StageRecord, all: StageRecord[]): string | un
     return `${turns} turns where ${stage.neededTurns} would do: ${extra} too many.`
   }
 
-  const others = all.filter((record) => record.id !== stage.id).map(total).filter((value) => value > 0)
+  // Only pairs are alike. A PLL takes longer than a pair in every solve, so that says nothing.
+  const isPair = (record: StageRecord) => record.name.startsWith('F2L')
+  const others = isPair(stage) ? all.filter((record) => isPair(record) && record.id !== stage.id).map(total).filter((value) => value > 0) : []
   if (others.length >= 2) {
     const mean = others.reduce((sum, value) => sum + value, 0) / others.length
     if (ms > mean * 1.6) {
-      return `${(ms / 1000).toFixed(2)}s against ${(mean / 1000).toFixed(2)}s for your other stages here. This is where the solve went.`
+      return `${(ms / 1000).toFixed(2)}s against ${(mean / 1000).toFixed(2)}s for your other pairs here. This is where the solve went.`
     }
   }
 
-  if (stage.pauseCount !== undefined && stage.pauseCount >= 2) {
-    return `${stage.pauseCount} pauses mid-stage: you are turning, stopping to look, then turning again.`
-  }
+  // The count takes in the look before the first turn, which is no pause in the middle.
+  const inside = (stage.pauseCount ?? 0) - Number(recognition >= STOP_MS)
+  if (inside >= 2) return `${inside} pauses in the middle: you are turning, stopping to look, then turning again.`
 
   return undefined
 }

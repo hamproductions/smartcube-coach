@@ -31,7 +31,8 @@ const longestRun = (values: boolean[]) => {
 export function caseProgress(attempts: TrainerAttempt[]): Map<string, CaseProgress> {
   const byCase = new Map<string, TrainerAttempt[]>()
   for (const attempt of attempts) {
-    if (attempt.clean === undefined || attempt.caseId.startsWith('coach:')) continue
+    // The drills for pairs and crosses say `clean` too, and are about no case.
+    if (attempt.clean === undefined || attempt.family === 'inspection' || attempt.caseId.startsWith('coach:')) continue
     byCase.set(attempt.caseId, [...(byCase.get(attempt.caseId) ?? []), attempt])
   }
   const progress = new Map<string, CaseProgress>()

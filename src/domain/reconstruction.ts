@@ -11,7 +11,9 @@ import { reorientToSolvedCenters } from './lastLayer'
 import type { AlgorithmRecord, StageRecord } from './models'
 import { recoveredNotation } from './sliceRecovery'
 import { slotColoursFromPattern } from './slotColours'
-import { countTurns } from './turnCount'
+import { countTurns, countWritten } from './turnCount'
+import { crossSide, namedBack, namesFor, renamed } from './crossSide'
+import { isTwoSteps } from './twoSteps'
 import { patternToPlayerAlg } from './cubedex/scramble'
 import simplifyRotations from './simplifyRotations'
 
@@ -95,8 +97,8 @@ const ollSolved = (pattern: KPattern, reference: KPattern) =>
   [0, 1, 2, 3].every((index) => pattern.patternData.EDGES.orientation[index] === reference.patternData.EDGES.orientation[index]) &&
   [0, 1, 2, 3].every((index) => pattern.patternData.CORNERS.orientation[index] === reference.patternData.CORNERS.orientation[index])
 
-const pllSolved = (pattern: KPattern, reference: KPattern) =>
-  ['', 'U', 'U2', "U'"].some((auf) => pattern.isIdentical(auf ? reference.applyAlg(auf) : reference))
+const pllSolved = (pattern: KPattern, reference: KPattern, lastLayer: 'U' | 'D' = 'U') =>
+  ['', '2', "'"].some((amount) => pattern.isIdentical(reference.applyAlg(lastLayer + amount))) || pattern.isIdentical(reference)
 
 const rotationFrames = ['', 'x', 'x2', "x'", 'z', "z'"].flatMap((base) => ['', 'y', 'y2', "y'"].map((turn) => [base, turn].filter(Boolean).join(' ')))
 
@@ -134,7 +136,7 @@ function reachedOnFace(pattern: KPattern, reference: KPattern, face: CrossFace) 
   }
   if (!ollSolvedOn(pattern, reference, face)) return reached
   reached = 6
-  if (!pllSolved(pattern, reference)) return reached
+  if (!pllSolved(pattern, reference, face.name === 'U' ? 'D' : 'U')) return reached
   return 8
 }
 
@@ -326,11 +328,18 @@ export function bucketMovesByStageMidpoints(events: TimestampedMove[], cuts: num
 // proven equivalent in bucketMovesByStageMidpoints() above; the jitter heuristic was an
 // addition on top of it, and it is not supported by the ground truth we have.
 
-export async function segmentCfop(
-  scramble: string,
-  rawEvents: TimestampedMove[],
-  solveId = 'preview'
-): Promise<StageRecord[]> {
+/** Reads a solve with the cross on any side. Turns that carry rotations bring the cross to the bottom themselves. */
+export async function segmentCfop(scramble: string, rawEvents: TimestampedMove[], solveId = 'preview'): Promise<StageRecord[]> {
+  const moves = rawEvents.map(({ move }) => move)
+  const isFromCube = moves.every((move) => /^[URFDLB][2']?$/.test(move))
+  const names = isFromCube ? namesFor(crossSide((await puzzles['3x3x3'].kpuzzle()).defaultPattern().applyAlg(scramble), moves)) : undefined
+  if (!names) return segmentUpright(scramble, rawEvents, solveId)
+  const stages = await segmentUpright(renamed(scramble, names), rawEvents.map((event) => ({ ...event, move: renamed(event.move, names) })), solveId)
+  return stages.map((stage) => namedBack(stage, moves, names))
+}
+
+/** The cross lies at the bottom or on top. */
+async function segmentUpright(scramble: string, rawEvents: TimestampedMove[], solveId: string): Promise<StageRecord[]> {
   const puzzle = await puzzles['3x3x3'].kpuzzle()
   const solved = puzzle.defaultPattern()
   let pattern = solved.applyAlg(scramble)
@@ -464,7 +473,11 @@ export async function segmentCfop(
             : heldSlot
               ? await f2lCaseOfStage(stageEntryPattern, heldSlot, segment, progress.frame, stageRotations, isCrossOnTop)
               : undefined
-        const turnsOf = (moves: TimestampedMove[]) => countTurns(moves.map(({ move }) => move).filter((move) => !/^[xyz]/i.test(move)))
+        // The last layer is compared with a written algorithm, where a slice is one turn.
+        const count = /^[OP]LL$/.test(stage.name) ? countWritten : countTurns
+        const turnsOf = (moves: TimestampedMove[]) => count(moves.map(({ move }) => move).filter((move) => !/^[xyz]/i.test(move)))
+        const underIt = stage.name === 'OLL' ? 5 : stage.name === 'PLL' ? 6 : undefined
+        const twoSteps = underIt !== undefined && isTwoSteps(segment, (index) => progressByIndex[startEvent + index].reached >= underIt, isCrossOnTop ? 'D' : 'U')
         const optimalPair = heldSlot && heldEntry
           ? await pairOptimum(heldEntry, heldSlot, segment.length - stageRotations.length)
           : undefined
@@ -523,6 +536,7 @@ export async function segmentCfop(
           optimalMoves: optimalPair?.moves,
           betterSlot: betterSlot && { slot: betterSlot.best.slot, moves: betterSlot.best.moves, saved: betterSlot.saved },
           betterSlotColours: betterSlot ? slotColoursFromPattern(pattern, asHeld(betterSlot.best.slot)) : undefined,
+          ...(twoSteps ? { isTwoSteps: true } : {}),
           passedEasy,
           passedEasyColours: passedEasy && slotColoursFromPattern(pattern, asHeld(passedEasy)),
           frame: progress.frame,

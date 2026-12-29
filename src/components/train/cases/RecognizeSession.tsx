@@ -64,7 +64,7 @@ export function RecognizeSession({ pool, available, attempts, rotation, onRecord
   const now = useNow(Boolean(round && !round.answer))
 
   const next = useCallback(() => {
-    const record = chooseTrainingCase(latest.current.pool, latest.current.attempts)
+    const record = chooseTrainingCase(latest.current.pool, latest.current.attempts.filter(({ family }) => family === 'recognition'))
     if (!record) return
     setRound((current) => ({ record, round: (current?.round ?? 0) + 1, startedAt: performance.now(), choices: choicesFor(record, latest.current.available) }))
   }, [])

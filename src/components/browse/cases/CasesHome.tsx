@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { css } from 'styled-system/css'
 import { routeHref } from '../../../app/route'
-import { findLeaks, leakReason } from '../../../coaching/leaks'
+import { findLeaks, reasonOf } from '../../../coaching/leaks'
 import { useCoachData } from '../../../coaching/useCoachData'
 import { CASE_SETS, type CaseSet } from '../../train/cases/catalogue'
 import { CasePreview } from '../../ui/CasePreview'
@@ -40,7 +40,7 @@ function Costly() {
     const leaks = data ? findLeaks(data.solves, data.stages).slice(0, COSTLY) : []
     return {
       records: leaks.flatMap((leak) => findCase(leak.caseId, stored) ?? []),
-      notes: new Map(leaks.map((leak) => { const reason = leakReason[leak.kind]('it'); return [leak.caseId, reason[0].toUpperCase() + reason.slice(1)] }))
+      notes: new Map(leaks.map((leak) => { const reason = reasonOf(leak, 'it'); return [leak.caseId, reason[0].toUpperCase() + reason.slice(1)] }))
     }
   }, [data, stored])
   if (!records.length) return null

@@ -118,8 +118,8 @@ export const PLAN: PlanGroup[] = [
       {
         id: 'pll-speed', title: 'PLL slow hands', trainer: 'time-attack', family: 'time-attack',
         preset: { kind: 'time-attack', set: 'PLL', ids: pll('Aa', 'Ab', 'Z', 'Nb', 'Ua', 'Ja', 'Ga', 'Gb', 'Gc', 'Gd') },
-        problem: 'These run far slower than your T perm.',
-        steps: ['Set each target to your T perm time.', 'Run the misses again.']
+        problem: 'Turn for turn these run far slower than your T perm.',
+        steps: ['Set each target a little under your own usual time for that case.', 'Run the misses again.']
       },
       {
         id: 'oll-recognise', title: 'OLL slow to recognise', trainer: 'cases', family: 'recognition',

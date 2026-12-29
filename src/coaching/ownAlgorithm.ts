@@ -64,7 +64,8 @@ const median = (values: number[]) => [...values].sort((left, right) => left - ri
 
 /** Read from the raw turns, tried in every hold: imported notation carries rotations the solver never made. */
 export function ownAlgorithm(puzzle: KPuzzle, record: AlgorithmRecord, solves: SolveRecord[], stages: StageRecord[]): OwnAlgorithm | undefined {
-  const mine = stages.filter((stage) => stage.caseId === record.id && stage.moveCount > 0 && stage.executionMs)
+  // Two algorithms with a look between them are no way of one's own for the case: the one for it is still to be learned.
+  const mine = stages.filter((stage) => stage.caseId === record.id && stage.moveCount > 0 && stage.executionMs && !stage.isTwoSteps)
   if (!mine.length) return undefined
   const wanted = new Set(mine.map((stage) => stage.solveId))
   const bySolve = new Map(solves.filter((solve) => wanted.has(solve.id)).map((solve) => [solve.id, solve]))

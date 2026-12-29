@@ -4,6 +4,7 @@ import { CoachingHistory } from './CoachingHistory'
 import { SolveAnalysis } from '../solve/SolveAnalysis'
 import { KindOfferCard, KindPicker } from '../solve/KindPicker'
 import { useOfferForHistory } from '../solve/useKindOffer'
+import { recentStages } from '../../domain/recentStages'
 import { kindOf, ofKind, type SolveKind } from '../../domain/solveKind'
 import { repositories, setPenalty } from '../../storage/database'
 import { subscribeSolveSaved } from '../../device/recordCapture'
@@ -61,6 +62,11 @@ export function HistoryRoute() {
   }, [reload])
 
   const open = openId ? solves?.find((record) => record.id === openId) : undefined
+  const history = useMemo(() => {
+    if (!open || !solves) return []
+    const same = ofKind(solves, stages, kindOf(open))
+    return recentStages(same.solves, same.stages, open.endedAt)
+  }, [open, solves, stages])
   useEffect(() => {
     if (!open) return
     let cancelled = false
@@ -97,7 +103,7 @@ export function HistoryRoute() {
           <SolveAnalysis
             solve={open}
             stages={stages.filter((stage) => stage.solveId === open.id).sort((left, right) => left.startEvent - right.startEvent)}
-            history={ofKind(solves, stages, kindOf(open)).stages}
+            history={history}
             onDeleted={() => { setReload((count) => count + 1); navigate({ section: 'stats' }) }}
             penalty={open.penalty === '+2' ? 'plus_two' : open.penalty === 'dnf' ? 'dnf' : 'none'}
             onPenalty={(next) => {

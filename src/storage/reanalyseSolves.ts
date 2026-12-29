@@ -13,10 +13,9 @@ import { repositories, updateSolve } from './database'
  * domain-to-storage import; bump it whenever `segmentCfop` learns to record something new.
  */
 
-// `rawEventIds` is always empty, so a re-run uses synthetic timestamps. Stage boundaries do not
-// depend on them (they come from the move-by-move state scan), but recognition/execution/TPS do,
-// so the re-run's timings are discarded and the recorded ones kept. Only a solve that never got
-// its stages, because the window closed first, is timed from its stored move offsets.
+// A solve is timed from its stored move offsets. Without them a re-run has only synthetic timestamps.
+// Stage boundaries do not depend on them (they come from the move-by-move state scan), but
+// recognition/execution/TPS do, so then the re-run's timings are dropped and the recorded ones kept.
 const TIMING_KEYS = [
   'recognitionMs', 'executionMs', 'tps', 'pauseCount',
   'longestPauseMs', 'longestPauseAfter', 'longestPauseBefore', 'rotationMs'
@@ -29,10 +28,10 @@ function withRecordedTiming(fresh: StageRecord, previous: StageRecord | undefine
   // Only a stage that covers exactly the same moves can keep the old numbers. When the
   // analyser's boundaries have moved, the recorded split belongs to a different span of the
   // solve, and carrying it over would attach real-looking timing to the wrong moves.
-  if (!previous || !sameSegment(fresh, previous)) return fresh
+  const known = previous && sameSegment(fresh, previous) ? previous : undefined
   const merged: StageRecord = { ...fresh }
   for (const key of TIMING_KEYS) {
-    const value = previous[key]
+    const value = known?.[key]
     if (value === undefined) delete merged[key]
     else Object.assign(merged, { [key]: value })
   }
@@ -68,7 +67,7 @@ export async function reanalyseStoredSolves(version = ANALYSIS_VERSION, tell?: (
     }
     const previous = allStages.filter((stage) => stage.solveId === solve.id)
     try {
-      const offsets = previous.length === 0 && solve.moveOffsetsMs?.length === solve.moves.length ? solve.moveOffsetsMs : undefined
+      const offsets = solve.moveOffsetsMs?.length === solve.moves.length ? solve.moveOffsetsMs : undefined
       const events = solve.moves.map((move, index) => ({ move, timestamp: offsets?.[index] ?? index }))
       const fresh = await analyseSolve(solve.scramble, events, solve.id)
       // A solve whose stages cannot be recomputed keeps the ones it has; an empty result would
@@ -80,7 +79,7 @@ export async function reanalyseStoredSolves(version = ANALYSIS_VERSION, tell?: (
       const current = await repositories.solves.get(solve.id)
       if (!current || current.analysisVersion === version || !sameTurns(current, solve)) continue
       const byName = new Map(previous.map((stage) => [stage.name, stage]))
-      await Promise.all(fresh.map((stage) => repositories.stages.put(withRecordedTiming(stage, byName.get(stage.name)))))
+      await Promise.all(fresh.map((stage) => repositories.stages.put(offsets ? stage : withRecordedTiming(stage, byName.get(stage.name)))))
       for (const stage of previous) {
         if (!fresh.some((entry) => entry.id === stage.id)) await repositories.stages.remove(stage.id)
       }
