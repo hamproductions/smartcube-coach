@@ -392,6 +392,7 @@ let standingStill: ReturnType<typeof setTimeout> | undefined
 const STANDS_STILL_MS = 600
 
 function restartLostScramble() {
+  if (captureSuspended) movedWhileSuspended = true
   if (restarting || captureSuspended) return
   restarting = newSharedScramble().catch(() => undefined).finally(() => { restarting = undefined })
 }

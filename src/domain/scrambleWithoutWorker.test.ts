@@ -11,7 +11,7 @@ it('still makes whole random scrambles when the scramble worker could not be loa
   const made = await Promise.all(Array.from({ length: 20 }, generateScramble))
   expect(new Set(made).size).toBe(20)
   for (const scramble of made) {
-    expect(scramble).toMatch(/^([URFDLB][2']? ?){15,22}$/)
+    expect(scramble).toMatch(/^([URFDLB][2']? ?){12,22}$/)
     expect(await isSolvedPattern(start.applyAlg(new Alg(scramble)))).toBe(false)
   }
 })

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type Ref } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { css, cx } from 'styled-system/css'
 import { CubeAway } from '../shell/CubeStatus'
 import { Icon, IC } from '../ui/Icon'
@@ -73,11 +73,16 @@ const zone = css({ gridArea: 'scramble', w: 'full', maxW: '58rem', display: 'fle
 const SCRAMBLE = { base: 'min(25px, max(18px, 2.64dvh))', md: 'min(38px, 4.6dvh)' }
 
 const digits = css({ fontSize: 'min(27vw, 12.2dvh, 105px)', fontWeight: 'heavy', lineHeight: '0.95', letterSpacing: '-0.05em', fontVariantNumeric: 'tabular-nums', [UPRIGHT]: { fontSize: '200px' }, [SIDEWAYS]: { fontSize: 'min(15vw, 24dvh, 200px)' } })
+const SECOND_TAP_MS = 500
 const MOODS = { calm: css({ color: 'cube.u' }), soon: css({ color: 'cube.d' }), late: css({ color: 'stop' }) }
 
 export function SolveCockpit(props: SolveCockpitProps) {
   const { moment, scramble, progress, elapsed, inspection, hasInspection, isTimeClosed, timerRef, connected, connecting, splits, line, cube, coach, offer, reminder, isAside, isRunning, isRound } = props
   const swipe = useSwipe(props.onCloseTime)
+  const cancelledAt = useRef(Number.NEGATIVE_INFINITY)
+  const cancel = () => { cancelledAt.current = performance.now(); props.onCancel() }
+  /** The second tap of a double tap on Cancel would meet the switch that takes its place. */
+  const isSecondTap = () => performance.now() - cancelledAt.current < SECOND_TAP_MS
   const isBlack = moment === 'scrambled' || moment === 'solving'
   const moves = scramble.trim() ? scramble.trim().split(/\s+/) : []
   // Without a cube the time is also what is held to start.
@@ -135,9 +140,9 @@ export function SolveCockpit(props: SolveCockpitProps) {
         </div>
       )}
       {/* Over all rows, so that it stays at the edge of the screen when the coach says more than fits. */}
-      <div className={css({ gridArea: '1 / 1 / -1 / 2', alignSelf: 'end', position: 'sticky', bottom: '0', zIndex: '2', w: 'full', bg: isBlack ? 'body' : 'surface', '& button:not([data-cancel])': { whiteSpace: 'nowrap', px: { base: '2', md: '3' } }, minH: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'opacity 160ms, visibility 160ms' }, isAside && !isBlack && { opacity: '0', visibility: 'hidden' })}>
+      <div onClickCapture={(event) => { if (isSecondTap()) event.stopPropagation() }} className={css({ gridArea: '1 / 1 / -1 / 2', alignSelf: 'end', position: 'sticky', bottom: '0', zIndex: '2', w: 'full', bg: isBlack ? 'body' : 'surface', '& button:not([data-cancel])': { whiteSpace: 'nowrap', px: { base: '2', md: '3' } }, minH: '44px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'opacity 160ms, visibility 160ms' }, isAside && !isBlack && { opacity: '0', visibility: 'hidden' })}>
         {isBlack
-          ? <CancelKey onCancel={props.onCancel} />
+          ? <CancelKey onCancel={cancel} />
           : (
             <>
               <button type="button" aria-haspopup="dialog" aria-label={`Your solves, ${line}`} onClick={props.onOpenShelf} className={quiet}>{line}<Up /></button>

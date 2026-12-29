@@ -140,7 +140,7 @@ export function SolveRoute() {
       <SolveCockpit
         moment={moment}
         scramble={capture.status === 'cancelled' ? '' : scramble}
-        progress={capture.status === 'scrambling' ? { done: Math.min(capture.matchedIndex ?? 0, countOf(capture.scramble)), offTrack: capture.offTrack, undo: capture.recovery ?? [], isAfterCancel: capture.isAfterCancel } : undefined}
+        progress={capture.status === 'scrambling' ? { done: Math.min(capture.matchedIndex ?? 0, countOf(capture.scramble)), offTrack: capture.offTrack, undo: capture.recovery ?? [], isAfterCancel: connected && capture.isAfterCancel } : capture.status === 'cancelled' ? { done: 0, offTrack: false, undo: [], isAfterCancel: connected } : undefined}
         elapsed={elapsed}
         isRunning={timer.phase === 'running' || capture.status === 'solving'}
         inspection={inspectionView}

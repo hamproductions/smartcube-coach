@@ -114,8 +114,9 @@ export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, g
     renderer.current?.setOrientation(orientation, isAtOnce)
   }), [lean])
 
+  /** Read afresh when a scramble is done, because that hold is known. Until the next one the cube keeps its place in space. */
   useEffect(() => {
-    basis.current = null
+    if (gyroResetKey !== undefined) basis.current = null
   }, [gyroResetKey])
 
   useEffect(() => {

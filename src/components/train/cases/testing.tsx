@@ -30,7 +30,8 @@ export function fakeCube() {
     await state.emit?.({ type: 'MOVE', face: 0, direction: move.endsWith("'") ? 1 : 0, move, localTimestamp: timestamp, cubeTimestamp: timestamp, timestamp } as CubeEvent)
     await new Promise((resolve) => setTimeout(resolve, 130))
   }
-  return { source, turn }
+  const leave = async () => { await state.emit?.({ type: 'DISCONNECT', timestamp: Date.now() } as CubeEvent) }
+  return { source, turn, leave }
 }
 
 function Connect({ source }: { source: CubeInputSource }) {

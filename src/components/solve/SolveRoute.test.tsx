@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { CubeConnectionProvider, currentTargetScramble, ensureSharedCapture, resetTrackedCubeToSolved } from '../../device/CubeConnection'
+import { CubeConnectionProvider, currentTargetScramble, ensureSharedCapture, resetTrackedCubeToSolved, suspendSolveCapture } from '../../device/CubeConnection'
 import { ANALYSIS_VERSION, type SolveRecord } from '../../domain/models'
 import { setInspection } from '../../storage/inspection'
 import { clearDatabase, repositories } from '../../storage/database'
@@ -74,6 +74,39 @@ describe('the Solve page', () => {
     expect(screen.queryByText('Wrong turn')).not.toBeInTheDocument()
     await waitFor(() => expect(ensureSharedCapture().snapshot).toMatchObject({ status: 'scrambling', offTrack: false, isAfterCancel: false }), { timeout: 10_000 })
     expect(await repositories.solves.all()).toHaveLength(0)
+  }, 60_000)
+
+  it('after a cancel: asks for a cube that went away, goes on from a turn made before a drill, and leaves Escape to an open dialog', async () => {
+    const user = userEvent.setup()
+    const cube = fakeCube()
+    renderWithCube(<SolveRoute />, cube.source)
+    await waitFor(() => expect(currentTargetScramble()).not.toBe(''), { timeout: 20_000 })
+    await act(async () => resetTrackedCubeToSolved())
+    const first = currentTargetScramble()
+    for (const move of quarter(first)) await act(async () => cube.turn(move))
+    await waitFor(() => expect(ensureSharedCapture().snapshot.status).toBe('ready'))
+    const dialog = document.body.appendChild(document.createElement('dialog'))
+    dialog.setAttribute('open', '')
+    await user.keyboard('{Escape}')
+    expect(ensureSharedCapture().snapshot.status).toBe('ready')
+    dialog.remove()
+    await user.keyboard('{Escape}')
+    await screen.findByText('Scramble from here, or solve it first.')
+
+    const second = currentTargetScramble()
+    await act(async () => cube.turn(second[0] === 'F' ? 'B' : 'F'))
+    await act(async () => { await suspendSolveCapture(true) })
+    await wait(700)
+    expect(currentTargetScramble()).toBe(second)
+    await act(async () => { await suspendSolveCapture(false) })
+    expect(currentTargetScramble()).not.toBe(second)
+    expect(ensureSharedCapture().snapshot).toMatchObject({ status: 'scrambling', offTrack: false, isAfterCancel: true })
+
+    await act(async () => cube.leave())
+    expect(await screen.findByRole('button', { name: /^Connect/ })).toBeInTheDocument()
+    expect(screen.queryByText('Scramble from here, or solve it first.')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('switch', { name: 'Inspection off' }))
+    expect(screen.getByRole('switch', { name: 'Inspection on' })).toBeChecked()
   }, 60_000)
 
   it('gives up a solve timed by hand with Escape, while any other key stops and saves it', async () => {
