@@ -191,7 +191,7 @@ describe('a cube that comes back', () => {
     await settle()
     await afterLong(cube, solution.slice(-2).join(' '))
     await waitFor(async () => expect((await repositories.solves.all()).map((solve) => solve.penalty)).toEqual(['dnf']), { timeout: 8000 })
-    expect(link.status).toBe(KEPT_AS_DNF)
+    await waitFor(() => expect(link.status).toBe(KEPT_AS_DNF))
 
     await act(async () => { await cube.turn(app.currentTargetScramble()); await cube.report() })
     await waitFor(() => expect(app.ensureSharedCapture().snapshot.status).toBe('ready'))

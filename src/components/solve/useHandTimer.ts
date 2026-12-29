@@ -100,8 +100,10 @@ export function useHandTimer({ connected, pendingScramble, isReading, inspection
   // holding -> armed after the hold threshold. Without this the release always fell back
   // to idle and the timer could never start.
   useEffect(() => {
-    if (timer.phase !== 'holding' && timer.phase !== 'inspectionHolding') return
-    const id = setTimeout(() => setTimer((state) => handleArmTimeout(state, performance.now())), ARM_HOLD_MS)
+    if ((timer.phase !== 'holding' && timer.phase !== 'inspectionHolding') || timer.holdStartedAt === undefined) return
+    // The end of this hold, not the clock: a timeout can come a moment early, and there is no second one.
+    const heldUntil = timer.holdStartedAt + ARM_HOLD_MS
+    const id = setTimeout(() => setTimer((state) => handleArmTimeout(state, heldUntil)), ARM_HOLD_MS)
     return () => clearTimeout(id)
   }, [timer.phase, timer.holdStartedAt])
 
