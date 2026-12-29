@@ -29,6 +29,12 @@ jobs:
       - run: bun run build
         env:
           VITE_BASE_PATH: /smartcube-coach/
+      # The same pages for the phone app, which brings itself up to date from here.
+      - run: bun install --frozen-lockfile
+        working-directory: phone
+      - run: bun run web
+        working-directory: phone
+      - run: bun phone/pack.ts dist/phone
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

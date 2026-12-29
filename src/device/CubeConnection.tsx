@@ -261,7 +261,7 @@ function underWay() {
   return status === 'scrambling' && (matchedIndex ?? 0) > 0 ? 'scrambling' : 'free'
 }
 
-const whatKeepsTheCube = () => {
+export const whatKeepsTheCube = () => {
   const state = captureSuspended ? 'free' : underWay()
   return state === 'solving' ? 'solve' : state === 'scrambling' || isCubeInUse() ? 'started' : undefined
 }
