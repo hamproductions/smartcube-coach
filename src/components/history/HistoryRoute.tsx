@@ -1,14 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { css } from 'styled-system/css'
 import { CoachingHistory } from './CoachingHistory'
-import { SolveAnalysis } from '../solve/SolveAnalysis'
+import { SolveInFull } from '../solve/SolveInFull'
 import { KindOfferCard, KindPicker } from '../solve/KindPicker'
 import { useOfferForHistory } from '../solve/useKindOffer'
-import { recentStages } from '../../domain/recentStages'
 import { kindOf, ofKind, type SolveKind } from '../../domain/solveKind'
-import { repositories, setPenalty } from '../../storage/database'
+import { repositories } from '../../storage/database'
 import { subscribeSolveSaved } from '../../device/recordCapture'
-import { deepenImportedSolve } from '../../coaching/history/importHistory'
 import { navigate, routeHref, useRoute } from '../../app/route'
 import { Icon, IC } from '../ui/Icon'
 import { pageFrameRaw } from '../ui/Page'
@@ -62,17 +60,7 @@ export function HistoryRoute() {
   }, [reload])
 
   const open = openId ? solves?.find((record) => record.id === openId) : undefined
-  const history = useMemo(() => {
-    if (!open || !solves) return []
-    const same = ofKind(solves, stages, kindOf(open))
-    return recentStages(same.solves, same.stages, open.endedAt)
-  }, [open, solves, stages])
-  useEffect(() => {
-    if (!open) return
-    let cancelled = false
-    void deepenImportedSolve(open).then((fresh) => { if (fresh && !cancelled) setReload((count) => count + 1) }).catch(() => undefined)
-    return () => { cancelled = true }
-  }, [open])
+  const readAgain = useCallback(() => setReload((count) => count + 1), [])
 
   if (!solves) {
     return (
@@ -100,19 +88,7 @@ export function HistoryRoute() {
           <Icon d={IC.back} size={14} /> Stats
         </a>
         {open ? (
-          <SolveAnalysis
-            solve={open}
-            stages={stages.filter((stage) => stage.solveId === open.id).sort((left, right) => left.startEvent - right.startEvent)}
-            history={history}
-            onDeleted={() => { setReload((count) => count + 1); navigate({ section: 'stats' }) }}
-            penalty={open.penalty === '+2' ? 'plus_two' : open.penalty === 'dnf' ? 'dnf' : 'none'}
-            onPenalty={(next) => {
-              const penalty = next === 'plus_two' ? '+2' : next === 'dnf' ? 'dnf' : 'none'
-              void setPenalty(open.id, penalty).then(() => {
-                setSolves((current) => current?.map((record) => record.id === open.id ? { ...record, penalty } as SolveRecord : record))
-              })
-            }}
-          />
+          <SolveInFull solve={open} solves={solves} stages={stages} onDeleted={() => { readAgain(); navigate({ section: 'stats' }) }} onChanged={readAgain} />
         ) : (
           <p className={css({ color: 'inkVariant' })}>That solve is not in your history. It may have been removed.</p>
         )}

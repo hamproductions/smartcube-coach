@@ -84,14 +84,18 @@ export async function importAllData(backup: SmartCubeCoachBackup) {
   ])
 }
 
-export function downloadBackup(backup: SmartCubeCoachBackup) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' }))
+async function handOver(name: string, text: string, type: string) {
+  const save = globalThis.cubeCoachPhone?.save
+  if (save) return void await save(name, text, type)
+  const url = URL.createObjectURL(new Blob([text], { type }))
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `smart-cube-coach-backup-${localDay(backup.exportedAt)}.json`
+  anchor.download = name
   anchor.click()
   URL.revokeObjectURL(url)
 }
+
+export const downloadBackup = (backup: SmartCubeCoachBackup) => handOver(`smart-cube-coach-backup-${localDay(backup.exportedAt)}.json`, JSON.stringify(backup, null, 2), 'application/json')
 
 export async function exportSessionAsCsTimerCsv(sessionId: string) {
   const solves = (await repositories.solves.all()).filter((solve) => solve.sessionId === sessionId || kindOf(solve) === sessionId).sort((left, right) => left.endedAt - right.endedAt)
@@ -105,11 +109,4 @@ export async function importSessionFromCsTimerCsv(text: string, sessionId: strin
   return result
 }
 
-export function downloadCsTimerCsv(csv: string, sessionId: string) {
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }))
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `smart-cube-coach-${sessionId}-cstimer.csv`
-  anchor.click()
-  URL.revokeObjectURL(url)
-}
+export const downloadCsTimerCsv = (csv: string, sessionId: string) => handOver(`smart-cube-coach-${sessionId}-cstimer.csv`, csv, 'text/csv')

@@ -11,7 +11,7 @@ export const bleClientLink: CubeLink = {
   },
   async find(options) {
     await BleClient.initialize({ androidNeverForLocation: true })
-    const prefixes = (options.filters ?? []).flatMap((filter) => filter.namePrefix ?? filter.name ?? [])
+    const prefixes = ('filters' in options ? options.filters : []).flatMap((filter) => filter.namePrefix ?? filter.name ?? [])
     return new Promise((resolve, reject) => {
       let seen: Awaited<ReturnType<CubeLink['find']>> | undefined
       const finish = async () => {
