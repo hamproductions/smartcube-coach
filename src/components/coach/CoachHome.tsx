@@ -20,6 +20,7 @@ import { repositories } from '../../storage/database'
 import { useHoldRotation } from '../train/cases/hooks'
 import { Cube3D } from '../solve/Cube3D'
 import { OneThing, Up, footKey, pageFrame, primaryRaw, secondaryButton } from '../ui/Page'
+import { Later } from '../ui/Later'
 import { Sheet } from '../ui/Sheet'
 import { HistoryImport } from './HistoryImport'
 import { CasePicture } from '../ui/CaseTag'
@@ -137,7 +138,7 @@ export function CoachHome() {
       </OneThing>
 
       {isOpen && (
-        <Sheet label="Today" onClose={() => setIsOpen(false)}>
+        <Sheet label="Today" onClose={() => setIsOpen(false)}><Later placeholder={<div className={css({ minH: '80dvh' })} />}>
           <PracticeWeek days={practiceWeek(data.attempts)} />
           <ol className={tray}>{shown.blocks.map((block, index) => <BlockTile key={block.id} block={block} records={records} done={at && (index < at.blockIndex ? block.reps : index === at.blockIndex ? at.rep : 0)} />)}</ol>
           {resume
@@ -172,7 +173,7 @@ export function CoachHome() {
           {history === 'missing' && <HistoryImport onImported={() => { setHistory('ready'); void refresh() }} />}
           <a href={routeHref({ section: 'stats' })} className={secondaryButton}>Stats</a>
           <a href={routeHref({ section: 'train', detail: 'plan' })} className={secondaryButton}>Pick one drill</a>
-        </Sheet>
+        </Later></Sheet>
       )}
     </>
   )

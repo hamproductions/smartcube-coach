@@ -8,6 +8,7 @@ import { KINDS, kindOf, type SolveKind } from '../../domain/solveKind'
 import { InsightCard } from '../history/InsightCard'
 import { FilterBar, type QuickChoice } from '../ui/FilterBar'
 import { secondaryButton } from '../ui/Page'
+import { Later } from '../ui/Later'
 import { Sheet } from '../ui/Sheet'
 import { InspectionSwitches } from './InspectionSwitches'
 import { averageRows, secondsOf, solveRows, type AverageRow, type SolveRow } from './solveRows'
@@ -15,12 +16,12 @@ import { averageRows, secondsOf, solveRows, type AverageRow, type SolveRow } fro
 const heading = css({ fontSize: 'md', fontWeight: 'bold' })
 
 const FIRST_SHOWN = 10
+const MORE = 50
 /** The other two kinds, because the one being solved is what is shown anyway. */
 const quickFor = (kind: SolveKind): QuickChoice[] => [...[...KINDS].reverse().filter(({ id }) => id !== kind).map(({ id, name }): QuickChoice => ({ label: name, patch: { kind: id } })), { label: 'Under 15', patch: { than: 'under', seconds: 15 } }]
 const read = (solve: SolveRecord): Filtered => ({ at: solve.endedAt, ms: secondsOf(solve) * 1000, isMissed: solve.penalty === 'dnf', kind: kindOf(solve) })
 
-/** What the solves add up to. It waits behind the line under the timer. */
-export function SolveShelf({ solves, kind, insights, picker, note, onOpen, onClose }: {
+type Props = {
   /** Every solve of every kind, newest first. */
   solves: SolveRecord[]
   /** The kind being solved now, which is what is shown until something else is asked for. */
@@ -30,7 +31,18 @@ export function SolveShelf({ solves, kind, insights, picker, note, onOpen, onClo
   note?: string
   onOpen(id: string): void
   onClose(): void
-}) {
+}
+
+/** What the solves add up to. It waits behind the line under the timer. */
+export function SolveShelf(props: Props) {
+  return (
+    <Sheet label="Your solves" onClose={props.onClose}>
+      <Later placeholder={<div className={css({ minH: '80dvh' })} />}><Shelf {...props} /></Later>
+    </Sheet>
+  )
+}
+
+function Shelf({ solves, kind, insights, picker, note, onOpen }: Props) {
   const [asked, setAsked] = useState<ResultFilter>()
   const none = useMemo<ResultFilter>(() => ({ ...NO_FILTER, kind }), [kind])
   const filter = asked ?? none
@@ -38,7 +50,7 @@ export function SolveShelf({ solves, kind, insights, picker, note, onOpen, onClo
   const rows = useMemo(() => solveRows(inOrder(found, read, filter.order)), [found, filter.order])
   const averages = useMemo(() => averageRows(found, found[0]), [found])
   return (
-    <Sheet label="Your solves" onClose={onClose}>
+    <>
       <FilterBar filter={filter} none={none} words={inWords(found.length, ['solve', 'solves'], filter)} quick={quickFor(kind)} onChange={(next) => setAsked(next === none ? undefined : next)} />
       <Averages rows={averages} />
       {filter.order === 'newest' && <Trend solves={rows} />}
@@ -56,7 +68,7 @@ export function SolveShelf({ solves, kind, insights, picker, note, onOpen, onClo
         </section>
       )}
       <a href={routeHref({ section: 'stats' })} className={secondaryButton}>All stats</a>
-    </Sheet>
+    </>
   )
 }
 
@@ -103,8 +115,8 @@ function Trend({ solves }: { solves: SolveRow[] }) {
 const dayOf = (at?: number) => at ? new Date(at).toDateString() : undefined
 
 function List({ solves: all, hasDays, onOpen }: { solves: SolveRow[]; hasDays: boolean; onOpen(id: string): void }) {
-  const [isLong, setIsLong] = useState(false)
-  const solves = isLong ? all : all.slice(0, FIRST_SHOWN)
+  const [shown, setShown] = useState(FIRST_SHOWN)
+  const solves = all.slice(0, shown)
   if (!solves.length) return <p className={css({ color: 'inkVariant', fontSize: 'sm' })}>No solves here.</p>
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
@@ -120,7 +132,7 @@ function List({ solves: all, hasDays, onOpen }: { solves: SolveRow[]; hasDays: b
         </li>
       ))}
     </ol>
-    {all.length > solves.length && <button type="button" onClick={() => setIsLong(true)} className={secondaryButton}>Show {all.length - solves.length} more</button>}
+    {all.length > solves.length && <button type="button" onClick={() => setShown((count) => count + MORE)} className={secondaryButton}>Show {Math.min(MORE, all.length - solves.length)} more</button>}
     </div>
   )
 }

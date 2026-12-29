@@ -28,6 +28,9 @@ const across = {
   full: css.raw({ gridTemplateColumns: { base: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))', xl: 'repeat(4, minmax(0, 1fr))' }, _print: { gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' } })
 }
 
+/** Up to 80 cases with their pictures: what is not on the screen costs no layout. */
+const isDrawnWhenSeen = css.raw({ contentVisibility: 'auto', containIntrinsicSize: 'auto 420px', _print: { contentVisibility: 'visible' } })
+
 export function AlgorithmSheet({ id }: { id: AlgorithmSheetId }) {
   const sheet = sheetById(id)!
   const { item } = useRoute()
@@ -64,7 +67,7 @@ export function AlgorithmSheet({ id }: { id: AlgorithmSheetId }) {
     const full = group.records.length > HALF
     const heading = groupAnchor(id, group.id)
     return (
-      <section key={group.id} aria-labelledby={heading} className={css(paper, !dense && full && { gridColumn: { xl: '1 / -1' } }, group.records.length === 1 && { alignSelf: 'start' })}>
+      <section key={group.id} aria-labelledby={heading} className={css(paper, isDrawnWhenSeen, !dense && full && { gridColumn: { xl: '1 / -1' } }, group.records.length === 1 && { alignSelf: 'start' })}>
         <div className={css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '3', mb: '0.5', _print: { mb: '1', breakAfter: 'avoid' } })}>
           <h2 id={heading} tabIndex={-1} className={css({ fontSize: 'md', lineHeight: '1.25', fontWeight: 'bold', _print: { fontSize: '13px' } })}>{group.title}</h2>
           <button type="button" aria-label={`Drill ${group.title}, ${group.records.length} ${group.records.length === 1 ? 'case' : 'cases'}`} aria-disabled={Boolean(opening) || undefined} onClick={() => drill(group.id, group.records)} className={css({ flexShrink: '0', minH: '44px', px: '2.5', borderRadius: 'control', fontSize: 'sm', fontWeight: 'semibold', textDecoration: 'underline', textUnderlineOffset: '3px', cursor: 'pointer', _hover: { bg: 'floating' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' }, _print: { display: 'none' } })}>{opening === group.id ? 'Opening' : `Drill ${group.records.length}`}</button>
