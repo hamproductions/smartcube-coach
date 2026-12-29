@@ -139,7 +139,7 @@ describe('what the coach picks', () => {
     const stages = [1, 2, 3].map((id) => ({ solveId: `s${id}`, caseId: 'pll-aa', startEvent: 0, endEvent: turned.length - 1, moveCount: turned.length, executionMs: 1000 }) as never)
     const own = ownAlgorithm(puzzle, record, solves, stages)
     // Done with two algorithms it is still to be learned, so what was turned is no answer to show.
-    expect(ownAlgorithm(puzzle, record, solves, stages.map((stage) => ({ ...stage, isTwoSteps: true })))).toBeUndefined()
+    expect(ownAlgorithm(puzzle, record, solves, (stages as StageRecord[]).map((stage) => ({ ...stage, isTwoSteps: true })))).toBeUndefined()
     expect(own).toMatchObject({ uses: 3, others: 0 })
     expect(patternMeetsGoal(puzzle, casePattern(puzzle, record).applyAlg(new Alg(own!.algorithm)), 'solved')).toBe(true)
     expect(own?.algorithm).toBe("l' U R' D2 R U' R' D2 R2")

@@ -13,8 +13,8 @@ const T0 = Date.UTC(2026, 11, 27, 9)
 let solves: SolveRecord[] = []
 let stages: StageRecord[] = []
 
-/** Seven stages of six turns, 100 ms a turn. `waits[n]` is the wait before stage n, `inside[n]` a stop in the middle of it. */
-function solve(minute: number, waits: Record<number, number> = {}, inside: Record<number, number> = {}) {
+/** Seven stages of six turns, 100 ms a turn. `waits[n]` is the wait before stage n, `inside[n]` a stop in the middle of it. `neededTurns` fewer than six make the long way. */
+function solve(minute: number, waits: Record<number, number> = {}, inside: Record<number, number> = {}, neededTurns = 6) {
   const id = `s${minute}`
   const at: number[] = []
   let now = 0
@@ -28,7 +28,7 @@ function solve(minute: number, waits: Record<number, number> = {}, inside: Recor
   const record = { id, sessionId: 'default', puzzle: '3x3x3', scramble: '', scrambleGenerator: '', startedAt, endedAt: startedAt + now, penalty: 'none', analysisVersion: '', rawEventIds: [], source: 'cube', moves: at.map((_, index) => 'RUFLDB'[index % 6]), moveOffsetsMs: at } as SolveRecord
   solves.push(record)
   stages.push(...NAMES.map((name, stage) => ({
-    id: `${id}-${name}`, solveId: id, method: 'cfop', name, startEvent: stage * 6, firstMoveEvent: stage * 6, endEvent: stage * 6 + 5, moveCount: 6, rotationCount: 0, neededTurns: 3,
+    id: `${id}-${name}`, solveId: id, method: 'cfop', name, startEvent: stage * 6, firstMoveEvent: stage * 6, endEvent: stage * 6 + 5, moveCount: 6, rotationCount: 0, neededTurns,
     recognitionMs: stage > 4 ? waits[stage] ?? 200 : undefined, caseId: name === 'PLL' ? 'pll-gc' : name === 'OLL' ? 'oll-20' : undefined, caseName: name === 'PLL' ? 'Gc' : undefined
   }) as StageRecord))
   return record
@@ -65,7 +65,7 @@ describe('what cost most in five solves', () => {
   })
 
   it('calls a pair long by its own algorithm, not by how many turns its case takes', () => {
-    const long = costsOf(solve(0))
+    const long = costsOf(solve(0, {}, {}, 3))
     for (const stage of stages) stage.neededTurns = 6
     const asTaught = costsOf(solves[0])
     expect([long.costs.long, asTaught.costs.long]).toEqual([3000, 0])
@@ -74,7 +74,7 @@ describe('what cost most in five solves', () => {
 
   it('gives long pairs their reason when a stuck pair keeps coming before an easy one, and sends them to the drill for it', () => {
     const passBy = (record: SolveRecord, pair: number, easy: StageRecord['passedEasy']) => { stages.find((stage) => stage.id === `${record.id}-F2L ${pair}`)!.passedEasy = easy }
-    const five = [0, 1, 2, 3, 4].map((minute) => solve(minute))
+    const five = [0, 1, 2, 3, 4].map((minute) => solve(minute, {}, {}, 3))
     passBy(five[0], 2, 'FR')
     const long = { ...goodLevel([]), long: 0 }
     expect(losses(five.map(costsOf), long)[0]).toMatchObject({ kind: 'long', stuckFirst: undefined })
@@ -88,7 +88,7 @@ describe('what cost most in five solves', () => {
 
   it('names the reason only when it is one: in the solves that went the long way, and in a third of them at least', () => {
     const passBy = (record: SolveRecord) => { stages.find((stage) => stage.id === `${record.id}-F2L 2`)!.passedEasy = 'FR' }
-    const many = Array.from({ length: 15 }, (_, minute) => solve(minute))
+    const many = Array.from({ length: 15 }, (_, minute) => solve(minute, {}, {}, 3))
     many.slice(0, 2).forEach(passBy)
     const long = { ...goodLevel([]), long: 0 }
     expect(losses(many.map(costsOf), long)[0]).toMatchObject({ kind: 'long', stuckFirst: undefined })
