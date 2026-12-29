@@ -23,7 +23,7 @@ export const Verdict = forwardRef<HTMLButtonElement, { parts: Part[]; memoMs: nu
   const right = parts.filter((part) => part.right).length
   const allRight = right === parts.length
   return (
-    <section aria-label="Verdict" aria-live="polite" data-testid="bld-verdict" className={css({ display: 'flex', flexDirection: 'column', gap: '3', p: { base: '4', md: '5' }, borderRadius: 'card', bg: 'container', borderWidth: '1px', borderColor: 'transparent' })}>
+    <section aria-label="Result" aria-live="polite" data-testid="bld-verdict" className={css({ display: 'flex', flexDirection: 'column', gap: '3', p: { base: '4', md: '5' }, borderRadius: 'card', bg: 'container', borderWidth: '1px', borderColor: 'transparent' })}>
       <div className={css({ display: 'grid', gap: '1' })}>
         <h2 className={css({ fontSize: 'xl', fontWeight: 'semibold', color: allRight ? 'good' : 'error' })}>{allRight ? 'Correct' : 'Wrong'}</h2>
         <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>

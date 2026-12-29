@@ -34,12 +34,12 @@ export function normalizeRecoUrl(input: string): string {
   try {
     url = new URL(candidate)
   } catch {
-    throw new Error('Invalid reco.nz solve URL')
+    throw new Error('That is not a link to a solve on reco.nz. Check the link and try again.')
   }
 
   const match = url.pathname.match(/^\/solve\/(\d+)\/?$/)
   if (!['reco.nz', 'www.reco.nz'].includes(url.hostname.toLowerCase()) || !match) {
-    throw new Error('Invalid reco.nz solve URL')
+    throw new Error('That is not a link to a solve on reco.nz. Check the link and try again.')
   }
 
   return `https://reco.nz/solve/${match[1]}`

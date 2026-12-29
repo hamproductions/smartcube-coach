@@ -46,7 +46,7 @@ export function RecoStudy() {
       const solveId = sourceUrl.split('/').at(-1)
       const staticHost = isStaticHost()
       if (staticHost && solveId !== '13444') {
-        throw new Error('GitHub Pages cannot run the reco.nz importer. Use the included solve 13444 here, or run the Bun server locally for arbitrary public URLs.')
+        throw new Error('This site cannot import solves from reco.nz. You can open the example solve, number 13444, here.')
       }
       let response = await fetch(staticHost
         ? `${import.meta.env.BASE_URL}reco/13444.json`
@@ -55,7 +55,7 @@ export function RecoStudy() {
         response = await fetch(`${import.meta.env.BASE_URL}reco/13444.json`)
       }
       if (!response.ok) {
-        throw new Error('This static deployment can only load bundled solve 13444. Run the Bun server locally for arbitrary public URLs.')
+        throw new Error('Only the example solve, number 13444, can be opened on this site.')
       }
       const payload = await response.json()
       const imported = payload as RecoReconstruction
@@ -79,7 +79,7 @@ export function RecoStudy() {
       setFocusStage(imported.stages.find((stage) => stage.label.toLowerCase() !== 'inspection')?.label ?? '')
       setStatus('idle')
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Import failed')
+      setError(reason instanceof Error ? reason.message : 'Could not import that solve. Check the address and try again.')
       setStatus('error')
     }
   }
@@ -248,7 +248,7 @@ export function RecoStudy() {
               <p className={css({ fontSize: 'sm', color: 'inkVariant', lineHeight: '1.6' })}>
                 {focusStage
                   ? `What did ${reconstruction.solver} keep or predict during ${focusStage}? Compare orientation, rotations, and how they move into the next stage.`
-                  : 'Choose a stage to get a question to study it with.'}
+                  : 'Choose a stage to get a study question about it.'}
               </p>
             </section>
             <section className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>

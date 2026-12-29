@@ -19,8 +19,8 @@ const FAMILY = [HEX.yellow, HEX.green, HEX.orange, HEX.blue, HEX.red]
 const LIGHT = [HEX.yellow, HEX.green, HEX.orange]
 const TIES = {
   mirror: { label: 'Mirror', colour: HEX.green, ink: '#101114' },
-  backwards: { label: 'Backwards', colour: HEX.orange, ink: '#101114' },
-  both: { label: 'Mirror and backwards', colour: HEX.green, ink: '#101114' },
+  backwards: { label: 'Inverse', colour: HEX.orange, ink: '#101114' },
+  both: { label: 'Mirror and inverse', colour: HEX.green, ink: '#101114' },
   start: { label: 'Same start', colour: HEX.blue, ink: '#ffffff' }
 } as const
 type Tie = keyof typeof TIES

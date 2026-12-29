@@ -55,8 +55,8 @@ function Shelf({ solves, kind, insights, picker, note, onOpen }: Props) {
       <Averages rows={averages} />
       {filter.order === 'newest' && <Trend solves={rows} />}
       <List solves={rows} hasDays={filter.order === 'newest'} onOpen={onOpen} />
-      <section aria-label="Next solves" className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
-        <h3 className={heading}>Next solves</h3>
+      <section aria-label="Your next solves" className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
+        <h3 className={heading}>Your next solves</h3>
         {picker}
         {note && <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>{note}</p>}
         <InspectionSwitches />
@@ -101,11 +101,11 @@ function Trend({ solves }: { solves: SolveRow[] }) {
     <section aria-label="Trend" className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
       <div className={css({ display: 'flex', alignItems: 'center', justifyContent: 'space-between' })}>
         <h3 className={heading}>Trend</h3>
-        <select aria-label="Trend window" value={count} onChange={(event) => setCount(Number(event.target.value))} className={css({ minH: '44px', bg: 'container', borderRadius: 'control', color: 'ink', fontSize: 'sm', px: '2' })}>
+        <select aria-label="Solves in the trend" value={count} onChange={(event) => setCount(Number(event.target.value))} className={css({ minH: '44px', bg: 'container', borderRadius: 'control', color: 'ink', fontSize: 'sm', px: '2' })}>
           {[5, 12, 24].map((size) => <option key={size} value={size}>last {size}</option>)}
         </select>
       </div>
-      <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Solve times trend" className={css({ w: 'full', h: '16', color: 'ink', overflow: 'visible' })}>
+      <svg viewBox="0 0 100 40" preserveAspectRatio="none" role="img" aria-label="Solve time trend" className={css({ w: 'full', h: '16', color: 'ink', overflow: 'visible' })}>
         <path d={`M${path}`} fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
     </section>

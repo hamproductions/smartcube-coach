@@ -9,9 +9,9 @@ describe('cube MAC handling', () => {
   })
 
   it('rejects anything that is not six hex bytes', () => {
-    expect(() => normalizeCubeMac('CC:A3:00:00:23')).toThrow('six hex bytes')
-    expect(() => normalizeCubeMac('CC:A3:00:00:23:CG')).toThrow('six hex bytes')
-    expect(() => normalizeCubeMac('')).toThrow('six hex bytes')
+    expect(() => normalizeCubeMac('CC:A3:00:00:23')).toThrow('in this form: CC:A3:00:00:12:34')
+    expect(() => normalizeCubeMac('CC:A3:00:00:23:CG')).toThrow('in this form: CC:A3:00:00:12:34')
+    expect(() => normalizeCubeMac('')).toThrow('in this form: CC:A3:00:00:12:34')
   })
 
   it('derives the documented QiYi and Tornado candidates from an advertised name', () => {

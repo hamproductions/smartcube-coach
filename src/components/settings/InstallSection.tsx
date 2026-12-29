@@ -10,7 +10,7 @@ const WAYS: Record<Exclude<InstallWay, 'installed'>, ReactNode> = {
   android: (
     <>
       <a href={ANDROID_APP} className={primaryButton}>Install the Android app</a>
-      <p className={note}>Open the file when it has arrived. The first time, Android asks you to allow apps from your browser.</p>
+      <p className={note}>Open the file once it has downloaded. The first time, Android asks you to allow apps from your browser.</p>
     </>
   ),
   ios: (

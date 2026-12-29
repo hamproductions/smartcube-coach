@@ -54,7 +54,7 @@ export function HistoryRoute() {
         setStorageError(undefined)
       })
       .catch((reason: unknown) => {
-        setStorageError(reason instanceof Error ? reason.message : 'storage could not be opened')
+        setStorageError(reason instanceof Error ? reason.message : 'the browser gave no reason')
         setSolves([])
       })
   }, [reload])
@@ -75,7 +75,7 @@ export function HistoryRoute() {
     return (
       <div className={css(pageFrameRaw, { rowGap: '4' })}>
         <h1 className={css({ fontSize: { base: 'xl', md: '2xl' }, fontWeight: 'semibold' })}>Stats</h1>
-        <p role="alert" className={css({ color: 'error' })}>Local storage is unavailable ({storageError}), so your solves could not be read. Nothing shown here is a real record. Close other tabs of this app and reload.</p>
+        <p role="alert" className={css({ color: 'error' })}>Your saved solves could not be opened ({storageError}), so there are no stats to show. Close other tabs of this app and reload.</p>
       </div>
     )
   }

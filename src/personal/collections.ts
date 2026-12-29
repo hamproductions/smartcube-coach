@@ -13,9 +13,9 @@ const MINUTE = 60_000
 /** A session that is running belongs to the device it runs on. */
 const ONLY_HERE = new Set(['coach.run', 'coach.drill'])
 const SETTING_NAMES: Record<string, string> = {
-  preferences: 'Settings', 'ao1k-settings': 'Cube look', 'coach.done': 'Last finished session', 'coach.round.drill': 'Last drill', 'coach.other': 'Other exercises', 'solve.kind.no': 'Solves kept as they are', 'coach.history.ids': 'Imported solves',
+  preferences: 'Settings', 'ao1k-settings': 'Cube look', 'coach.done': 'Last finished session', 'coach.round.drill': 'Last drill', 'coach.other': 'Other exercises', 'solve.kind.no': 'Unchanged solves', 'coach.history.ids': 'Imported solves',
   'coach.voice': 'Spoken coaching', 'practice.crossF2l.attempts': 'Cross practice', 'practice.crossF2l.goal': 'Cross goal',
-  'trainer-cases': 'Case trainer', 'trainer-time-attack': 'Time attack', 'bld-config': 'Blindfold letters', 'ao1k-notimer-checklist': 'Solve checklist'
+  'trainer-cases': 'Case trainer', 'trainer-time-attack': 'Time attack', 'bld-config': 'Blindfold letter scheme', 'ao1k-notimer-checklist': 'Solve checklist'
 }
 
 const byId = (left: StageRecord, right: StageRecord) => (left.id < right.id ? -1 : 1)
@@ -42,7 +42,7 @@ const recordingEntries = (solves: SolveRecord[]): Entries =>
   solves.flatMap((solve): Entries => { const recording = toRecording(solve); return recording ? [[solve.id, recording]] : [] })
 
 /** `startedAt` of a drill counts from when the page was opened, so only `recordedAt` says when it was. */
-const drillTitle = ({ recordedAt }: TrainerAttempt) => (recordedAt === undefined ? 'Drill, day unknown' : `Drill, ${localDay(recordedAt)}`)
+const drillTitle = ({ recordedAt }: TrainerAttempt) => (recordedAt === undefined ? 'Drill, date unknown' : `Drill, ${localDay(recordedAt)}`)
 
 const solves: Collection = {
   keepBase: false,

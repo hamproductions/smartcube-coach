@@ -138,7 +138,7 @@ export function CubeConnectionProvider({ children }: { children: ReactNode }) {
       sharedCoachSession()?.setProvenance(provenanceOfSource(source.id))
       return await link.current?.connect(source, setStatus)
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : 'Could not connect to a cube')
+      setStatus(error instanceof Error ? error.message : 'Could not connect to your cube. Turn a side to wake it, then try again.')
       throw error
     } finally {
       setConnecting(false)
@@ -182,7 +182,7 @@ export type CubedexTrackerState = SolveTrackerSnapshot & { lastMove: ResolvedCub
 // Tracked cube state must outlive any single page, exactly as the connection does. While
 // these refs were per-component, navigating away mid-scramble destroyed the tracker: the
 // header kept reporting a live cube while the app had forgotten where that cube was.
-export const MARKED_SOLVED = 'Tracking restarted from solved'
+export const MARKED_SOLVED = 'Your cube is now marked as solved'
 
 let onSharedResolvedMove: ((resolved: ResolvedCubeMove) => void) | null = null
 let captureSuspended = false

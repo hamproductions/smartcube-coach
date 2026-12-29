@@ -12,7 +12,7 @@ export type F2lOrder = 'smart' | 'random' | 'slow'
 
 export const F2L_ORDERS: F2lOrder[] = ['smart', 'random', 'slow']
 
-export const ORDER_LABEL: Record<F2lOrder, string> = { smart: 'Smart', random: 'Random', slow: 'Slow first' }
+export const ORDER_LABEL: Record<F2lOrder, string> = { smart: 'Smart', random: 'Random', slow: 'Slowest first' }
 
 export function buildPass(records: AlgorithmRecord[], attempts: TrainerAttempt[], order: F2lOrder, now = Date.now()): AlgorithmRecord[] {
   const cases = records.map((record) => ({

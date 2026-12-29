@@ -64,9 +64,9 @@ it('still says that no cube could be made when the last one was saved after that
   const drill = await pairs(() => new Promise((resolve) => { saved = resolve }))
   await turn(STUCK_FIRST)
   await act(async () => drill.current.go('next'))
-  await waitFor(() => expect(drill.current.error).toContain('No cube'))
+  await waitFor(() => expect(drill.current.error).toContain('Could not set up the pairs'))
   await act(async () => saved())
-  expect(drill.current.error).toContain('No cube')
+  expect(drill.current.error).toContain('Could not set up the pairs')
 })
 
 it('keeps a finished cross when the page is left during its pair, once', async () => {

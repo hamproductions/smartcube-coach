@@ -21,7 +21,7 @@ export function AppMenu({ onClose }: { onClose: () => void }) {
       <ul className={css({ listStyle: 'none', m: '0', mx: '-3', p: '0' })}>
         <li><a href={routeHref({ section: 'stats' })} onClick={onClose} className={row}><Icon d={IC.progress} size={20} />Stats</a></li>
         <li><a href={routeHref({ section: 'settings' })} onClick={onClose} className={row}><Icon d={IC.train} size={20} />Settings</a></li>
-        <li><button type="button" onClick={() => setLook(other)} className={row}><Icon d={look === 'dark' ? IC.sun : IC.moon} size={20} />{other === 'dark' ? 'Dark colours' : 'Light colours'}</button></li>
+        <li><button type="button" onClick={() => setLook(other)} className={row}><Icon d={look === 'dark' ? IC.sun : IC.moon} size={20} />{other === 'dark' ? 'Dark mode' : 'Light mode'}</button></li>
         {way === 'button' && <li><button type="button" onClick={() => void installApp()} className={row}>{install}</button></li>}
         {way === 'android' && <li><a href={ANDROID_APP} className={row}>{install}</a></li>}
         {way === 'ios' && <li><a href={routeHref({ section: 'settings', detail: 'install' })} onClick={onClose} className={row}>{install}</a></li>}

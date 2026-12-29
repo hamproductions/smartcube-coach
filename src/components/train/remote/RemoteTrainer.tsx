@@ -171,7 +171,7 @@ export function RemoteTrainer({ wanted, isForYours = false, isCovered = false }:
               {isOver && run.run ? <RunOver run={run.run} /> : isEmpty
                 ? <NothingLeft choice={choice} onAll={() => change({ subset: 'All', learning: 'All', picked: { ...choice.picked, [choice.set]: [] } })} />
                 : (
-                    <button type="button" aria-label={way === 'learn' ? 'The case' : 'The case, show its algorithm'} aria-pressed={isAlgorithmShown} onClick={lookCloser} className={css({ display: 'block', w: 'min(100cqw, 100cqh)', aspectRatio: '1', maxW: '680px', borderRadius: 'card', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })}>
+                    <button type="button" aria-label={way === 'learn' ? 'The case' : 'Case. Show its algorithm'} aria-pressed={isAlgorithmShown} onClick={lookCloser} className={css({ display: 'block', w: 'min(100cqw, 100cqh)', aspectRatio: '1', maxW: '680px', borderRadius: 'card', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' } })}>
                       {remote && pool.length > 0 && <CaseCube record={remote.record} turned={isLive ? remote.turned : remote.shown} rotation={rotation} lean={lean} isCovered={run.isHidden} />}
                     </button>
                   )}
@@ -181,12 +181,12 @@ export function RemoteTrainer({ wanted, isForYours = false, isCovered = false }:
               <div {...closing} className={css({ position: 'relative', px: '12', touchAction: 'pan-y' })}>
                 <Clock startedAt={run.run ? run.run.startedAt : run.startedAt} endedAt={run.run?.endedAt} last={run.run || !last || last.id === closed ? undefined : { ...last, turnMs: onClock(last) }} byHand={!cube} canStart={Boolean(remote) || isOver} onPress={run.press} />
                 {last?.isBest && last.id !== closed && !run.run && run.startedAt === undefined && <strong className={css({ position: 'absolute', top: 'full', left: '0', right: '0', fontSize: 'sm', lineHeight: '1.2', color: 'go' })}>Your best</strong>}
-                {last && last.id !== closed && !run.run && run.startedAt === undefined && <button type="button" aria-label="Close the time" onClick={() => setClosed(last.id)} className={cx(step, css({ position: 'absolute', top: '0', right: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={16} strokeWidth={2.4} /></button>}
+                {last && last.id !== closed && !run.run && run.startedAt === undefined && <button type="button" aria-label="Dismiss the time" onClick={() => setClosed(last.id)} className={cx(step, css({ position: 'absolute', top: '0', right: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={16} strokeWidth={2.4} /></button>}
               </div>
               {run.error && <p role="alert" className={css({ fontSize: 'sm', color: 'stop' })}>{run.error}</p>}
               {isOver && run.run && <p className={small}>{run.run.results.filter((result) => result.success).length} of {run.run.cases} solved. {cube ? 'Any turn starts the next one.' : 'Tap the time for the next one.'}</p>}
-              {cube && !isOver && !results.length && way !== 'covered' && <p className={small}>Turn the algorithm. Any side four times: next.</p>}
-              {way === 'covered' && <p role="status" className={cx(small, css({ minH: '1.4em' }))}>{run.isHidden ? '' : run.isOut ? 'The plan ran out. Finish it, or any side four times back: again.' : !run.results.length ? 'See it, know it, turn it. Your first turn covers it.' : last?.success && last.isCovered && last.lookMs !== undefined && last.id !== closed ? `Look ${seconds(last.lookMs)}, turn ${seconds(last.turnMs)}` : ''}</p>}
+              {cube && !isOver && !results.length && way !== 'covered' && <p className={small}>Do the algorithm. Turn any side four times for the next case.</p>}
+              {way === 'covered' && <p role="status" className={cx(small, css({ minH: '1.4em' }))}>{run.isHidden ? '' : run.isOut ? 'You have reached the end of your plan. Finish the case, or turn any side anticlockwise four times to start again.' : !run.results.length ? 'Recognise the case, then solve it. Your first turn hides it.' : last?.success && last.isCovered && last.lookMs !== undefined && last.id !== closed ? `Look ${seconds(last.lookMs)}, turn ${seconds(last.turnMs)}` : ''}</p>}
               {!cube && (
                 <div className={css({ display: 'flex', alignItems: 'center', gap: '2' })}>
                   <button type="button" aria-label="Again" disabled={isOver} className={step} onClick={() => run.go('again')}><Icon d={IC.back} size={22} strokeWidth={2.4} /></button>
@@ -239,7 +239,7 @@ function CaseCube({ record, turned, rotation, lean, isCovered }: { record: Algor
 function RunOver({ run }: { run: RunInHand }) {
   const slowest = [...run.results].sort((a, b) => Number(a.success) - Number(b.success) || b.turnMs + (b.lookMs ?? 0) - a.turnMs - (a.lookMs ?? 0))
   return (
-    <ol aria-label="Cases of this run, longest first" className={css({ listStyle: 'none', m: '0', p: '0', w: 'full', h: 'full', overflowY: 'auto', display: 'grid', alignContent: 'start', gap: '1.5', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))' })}>
+    <ol aria-label="Cases in this run, slowest first" className={css({ listStyle: 'none', m: '0', p: '0', w: 'full', h: 'full', overflowY: 'auto', display: 'grid', alignContent: 'start', gap: '1.5', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))' })}>
       {slowest.map((result) => (
         <li key={result.id} className={css({ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '1', py: '2', borderRadius: 'sticker', bg: 'key', fontSize: 'sm', fontVariantNumeric: 'tabular-nums' })}>
           <CasePicture record={result.record} size={64} />

@@ -23,7 +23,7 @@ const SEE_OLL: Aim = { topic: 'last-layer', id: 'see-oll-early' }
 const FIRST: Aim = { topic: 'cross', id: 'plan-the-cross' }
 
 const GAIN: Record<Lever, string> = {
-  pauses: 'stopping less than from fewer turns or faster hands',
+  pauses: 'shorter pauses than from fewer turns or faster hands',
   turns: 'using fewer turns than from shorter stops or faster hands',
   pace: 'turning faster than from shorter stops or fewer turns'
 }
@@ -39,7 +39,7 @@ export function pickLead(guides: Guide[], data: CoachData | undefined): Lead | u
   const road = data && readRoad(data.solves)
   if (road?.lever) {
     const guide = pick(guides, FOR_LEVER[road.lever])
-    if (guide) return { guide, why: `Your last ${road.form.solves} solves have more to gain from ${GAIN[road.lever]}.` }
+    if (guide) return { guide, why: `Going by your last ${road.form.solves} solves, you have more to gain from ${GAIN[road.lever]}.` }
   }
   const leak = data && findLeaks(data.solves, data.stages)[0]
   const forLeak = leak && pick(guides, leak.kind === 'see' && leak.set === 'OLL' ? SEE_OLL : FOR_LEAK[leak.kind])

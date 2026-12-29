@@ -80,14 +80,14 @@ export function AlgorithmSheet({ id }: { id: AlgorithmSheetId }) {
   }
 
   return (
-    <SheetFrame sheet={sheet} wide actions={<button type="button" aria-pressed={covered} className={footKey} onClick={cover}>{covered ? 'Show the turns' : 'Cover the turns'}</button>}>
+    <SheetFrame sheet={sheet} wide actions={<button type="button" aria-pressed={covered} className={footKey} onClick={cover}>{covered ? 'Show the turns' : 'Hide the turns'}</button>}>
       {id === 'f2l' && <SlotSwitch slot={slot} onSlot={pickSlot} />}
       {costly.length > 0 && <button type="button" className={cx(primaryButton, css({ justifySelf: 'start', _print: { display: 'none' } }))} aria-disabled={Boolean(opening) || undefined} onClick={() => drill('costly', costly)}>{opening === 'costly' ? 'Opening' : `Drill the ${costly.length} that cost you most`}</button>}
       {groups && groups.length > 4 && !dense && <JumpLinks sheet={id} groups={groups} />}
-      {failed && <p role="alert" className={css({ color: 'error', fontSize: 'md' })}>The cases could not be drawn. <button type="button" className={secondaryButton} onClick={() => window.location.reload()}>Reload the page</button></p>}
+      {failed && <p role="alert" className={css({ color: 'error', fontSize: 'md' })}>The pictures of the cases did not load. Reload the page. <button type="button" className={secondaryButton} onClick={() => window.location.reload()}>Reload the page</button></p>}
       {!groups && !failed && <p className={css({ py: '8', color: 'inkVariant' })}>Drawing the cases.</p>}
       {groups && <div className={css(dense ? columns : rows)}>{groups.map(renderGroup)}</div>}
-      {id === 'f2l' && slot !== 'FR' && <p className={css({ fontSize: 'sm', color: 'inkVariant', _print: { display: 'none' } })}>An edge stuck in another slot is worked out for the front right only.</p>}
+      {id === 'f2l' && slot !== 'FR' && <p className={css({ fontSize: 'sm', color: 'inkVariant', _print: { display: 'none' } })}>Cases with the edge stuck in another slot are given for the front right slot only.</p>}
     </SheetFrame>
   )
 }

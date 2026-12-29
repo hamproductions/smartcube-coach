@@ -51,7 +51,7 @@ function DrillCard({ drill, attempts, since }: { drill: PlanDrill; attempts: Tra
         <button type="button" className={secondaryButton} disabled={starting} onClick={start}>Start in {trainer?.name ?? 'trainer'}</button>
         {progress && (
           <span className={cx(mono, css({ fontSize: 'sm', color: progress.clean ? 'ink' : 'inkVariant' }))}>
-            {progress.reps ? `${progress.clean} clean of ${progress.reps} today` : 'Not started today'}
+            {progress.reps ? `${progress.clean} of ${progress.reps} clean today` : 'Not started today'}
           </span>
         )}
       </div>
@@ -67,7 +67,7 @@ export function PlanPage() {
   }, [])
   return (
     <div className={pageFrame}>
-      <PageHeader title="A practice plan" line="Written from one solver's 1000 solves up to 20 November 2026. “You” in it means that solver." back={{ href: routeHref({ section: 'train', detail: 'more' }), label: 'Other trainers' }} />
+      <PageHeader title="A practice plan" line="Based on another cuber's 1000 solves up to 20 November 2026. “You” here means that cuber." back={{ href: routeHref({ section: 'train', detail: 'more' }), label: 'Other trainers' }} />
       {PLAN.map((group) => (
         <Section key={group.id} id={`plan-${group.id}`} title={group.title} description={group.problem}>
           <div className={css({ display: 'grid', gap: '3', gridTemplateColumns: { base: '1fr', md: 'repeat(2, minmax(0, 1fr))' } })}>

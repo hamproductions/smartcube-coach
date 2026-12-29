@@ -32,7 +32,7 @@ function Triggers({ alg }: { alg: string }) {
   const named = [...new Map(chunks(alg).flatMap((chunk) => (chunk.trigger?.name ? [[chunk.trigger.moves, chunk.trigger.name] as const] : [])))]
   if (!named.length) return null
   return (
-    <ul aria-label="Runs in it" className={css(plainList, { display: 'flex', flexWrap: 'wrap', columnGap: '5', rowGap: '1', fontSize: 'sm', color: 'inkVariant' })}>
+    <ul aria-label="Triggers used" className={css(plainList, { display: 'flex', flexWrap: 'wrap', columnGap: '5', rowGap: '1', fontSize: 'sm', color: 'inkVariant' })}>
       {named.map(([moves, name]) => <li key={moves}><span className={css({ fontWeight: 'semibold', color: 'ink' })}>{moves}</span> {name.toLowerCase()}</li>)}
     </ul>
   )
@@ -81,9 +81,9 @@ function KnownCase({ record, stored }: { record: AlgorithmRecord; stored: Algori
   const own = yours.own(record.id)
   const reason = yours.reason(record.id)
   const ownIsShown = own !== undefined && sameForTheHands(own, record.algorithm)
-  const listed: Choice = { alg: record.algorithm, title: ownIsShown ? 'The one you turn in your solves' : own ? 'From the catalogue' : 'Algorithm' }
-  const spare = others.filter((alg) => !own || sameTurns(alg) !== sameTurns(own)).map((alg): Choice => ({ alg, title: 'Same picture, other turns' }))
-  const choices: Choice[] = [...(own && !ownIsShown ? [{ alg: own, title: 'Yours, read from your solves' }] : []), listed, ...spare]
+  const listed: Choice = { alg: record.algorithm, title: ownIsShown ? 'The one you use in your solves' : own ? 'From the catalogue' : 'Algorithm' }
+  const spare = others.filter((alg) => !own || sameTurns(alg) !== sameTurns(own)).map((alg): Choice => ({ alg, title: 'Same case, different moves' }))
+  const choices: Choice[] = [...(own && !ownIsShown ? [{ alg: own, title: 'Yours, taken from your solves' }] : []), listed, ...spare]
   const playing = chosen ?? choices[0].alg
 
   const hands = useMemo(() => { try { return handsFor(playing) } catch { return undefined } }, [playing])
@@ -118,7 +118,7 @@ function KnownCase({ record, stored }: { record: AlgorithmRecord; stored: Algori
         </div>
       </div>
       {hands && <InTheHands id={record.id} algorithm={playing} report={hands} next={step} />}
-      <Section id="steps" title="Picture it" description={`The cube after each motion of the hands. ${places ? 'The two lower layers are dark while they are solved, so you see what comes out and when it is back.' : 'Yellow marks the top pieces. Any other colour has left its place.'}`}>
+      <Section id="steps" title="Picture it" description={`The cube after each hand movement. ${places ? 'The two lower layers are dark while they are solved, so you see what comes out and when it is back.' : 'Yellow marks the top pieces. Any other colour has left its place.'}`}>
         <Filmstrip setup={record.setup} algorithm={playing} slot={record.set === 'F2L' ? record.orientations[0] : undefined} sides={places} />
       </Section>
       {neighbours.length > 0 && (
@@ -138,7 +138,7 @@ export function CasePage({ id }: { id: string }) {
   return (
     <div className={css(pageFrameRaw, { rowGap: '6' })}>
       <PageHeader title="No such case" line="The address does not match any case in this app." back={{ href: routeHref({ section: 'browse', detail: 'cases' }), label: 'All sets' }} />
-      <p className={quiet}>It may have been typed wrong, or it was a case you added in another browser.</p>
+      <p className={quiet}>The address may be mistyped, or you added this case in another browser.</p>
       <p><a href={routeHref({ section: 'browse' })} className={secondaryButton}>Search for it</a></p>
     </div>
   )

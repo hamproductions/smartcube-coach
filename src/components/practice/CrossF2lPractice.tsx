@@ -213,7 +213,7 @@ export function CrossF2lPractice() {
           {state.phase === 'ready' && <span className={css({ fontSize: 'lg', fontWeight: 'medium', fontVariantNumeric: 'tabular-nums' })}>Inspecting {Math.floor(inspectionMs / 1000)}s</span>}
         </div>
         <div className={row}>
-          {!connected && <Button variant="solid" onClick={() => { void cube.connect(bluetoothSource({ requestInitialState: true })).catch((error: unknown) => cube.setStatus(error instanceof Error ? error.message : 'Could not connect to a cube')) }}>Connect cube</Button>}
+          {!connected && <Button variant="solid" onClick={() => { void cube.connect(bluetoothSource({ requestInitialState: true })).catch((error: unknown) => cube.setStatus(error instanceof Error ? error.message : 'Could not connect to your cube. Turn a side to wake it, then try again.')) }}>Connect cube</Button>}
           {!connected && <Button aria-pressed={keyboardCube} onClick={() => setKeyboardCube((value) => !value)}>{keyboardCube ? 'Keyboard cube on' : 'Keyboard cube'}</Button>}
           <Button onClick={() => void generate()}>New scramble</Button>
         </div>
@@ -258,7 +258,7 @@ export function CrossF2lPractice() {
                 <th className={css({ fontWeight: 'normal' })}>Time</th>
                 <th className={css({ fontWeight: 'normal' })}>Turns</th>
                 <th className={css({ fontWeight: 'normal' })}>Colour</th>
-                <th className={css({ fontWeight: 'normal' })}>Best cross</th>
+                <th className={css({ fontWeight: 'normal' })}>Shortest cross</th>
               </tr>
             </thead>
             <tbody>

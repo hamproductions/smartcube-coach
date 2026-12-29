@@ -88,7 +88,7 @@ describe('every vendor capture through the Bluetooth input source', () => {
     const fixture = loadFixture('fixture_WCU_MY33_AF9E_moyu32_2026-04-14T11-53-23.json')
     installMockBluetoothFromFixture(fixture, { deviceId: 'moyu33' })
     await expect(bluetoothSource({ manualMac: fixture.device.mac ?? '', requestInitialState: false }).start(() => {}, () => {}))
-      .rejects.toThrow(/connected but sent no data/)
+      .rejects.toThrow(/is connected but sends no data/)
   }, 60_000)
 
   it('keeps decoding after the mock rejects a mid-stream state request', async () => {

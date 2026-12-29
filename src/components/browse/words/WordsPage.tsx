@@ -51,7 +51,7 @@ export function WordsPage({ id }: { id?: string }) {
   }, [shown, searched])
   const missing = id !== undefined && !wordById(id)
 
-  if (!WORDS.length) return <p className={quiet}>No words have been written yet.</p>
+  if (!WORDS.length) return <p className={quiet}>There are no words here yet.</p>
   const list = (words: Word[]) => <div className={card}>{words.map((word) => <Entry key={word.id} word={word} wanted={word.id === id} />)}</div>
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>

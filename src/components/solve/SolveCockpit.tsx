@@ -102,7 +102,7 @@ export function SolveCockpit(props: SolveCockpitProps) {
           <div ref={timerRef} aria-label="Timer" className={cx(digits, css({ userSelect: 'none', WebkitUserSelect: 'none' }), inspection ? MOODS[inspection.mood] : moment === 'scrambled' && css({ color: 'cube.d' }))}>
             {inspection ? inspection.text : <Digits read={elapsed} isRunning={isRunning} />}
           </div>
-          {!isBlack && !isTimeClosed && <button type="button" aria-label="Close the time" onClick={props.onCloseTime} className={cx(quiet, css({ position: 'absolute', top: '0', right: '-3', px: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={18} strokeWidth={2.4} /></button>}
+          {!isBlack && !isTimeClosed && <button type="button" aria-label="Close the timer" onClick={props.onCloseTime} className={cx(quiet, css({ position: 'absolute', top: '0', right: '-3', px: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={18} strokeWidth={2.4} /></button>}
         </div>
       )}
 
@@ -113,7 +113,7 @@ export function SolveCockpit(props: SolveCockpitProps) {
 
       <div aria-live="polite" className={css({ gridArea: 'words', zIndex: '1', pt: '4', textAlign: 'center' })}>
         {!isBlack && progress?.isAfterCancel && <p className={css({ fontSize: { base: 'lg', md: 'xl' }, fontWeight: 'medium' })}>Scramble from here, or solve it first.</p>}
-        {!isBlack && progress?.offTrack && !progress.isAfterCancel && <WayBack back={progress.undo} lost="Getting a new scramble from where your cube is." />}
+        {!isBlack && progress?.offTrack && !progress.isAfterCancel && <WayBack back={progress.undo} lost="Making a new scramble from your cube's current state." />}
       </div>
 
       {isBlack && (
@@ -180,7 +180,7 @@ function Digits({ read, isRunning }: { read: () => string; isRunning: boolean })
 function Split({ splits, isBare, onOpen }: { splits: StageSplit[]; isBare?: boolean; onOpen?: () => void }) {
   const total = splits.reduce((sum, split) => sum + split.seconds, 0) || 1
   return (
-    <button type="button" aria-label="Open the whole solve" onClick={onOpen} className={css({ w: 'full', display: 'flex', flexDirection: 'column', gap: '2.5', borderRadius: 'control', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '4px' } })}>
+    <button type="button" aria-label="Open the solve breakdown" onClick={onOpen} className={css({ w: 'full', display: 'flex', flexDirection: 'column', gap: '2.5', borderRadius: 'control', cursor: 'pointer', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '4px' } })}>
       <span className={css({ w: 'full', p: '3px', bg: 'body', borderRadius: 'control', display: 'flex', gap: '3px' })}>
         {splits.map((split, index) => <span key={split.label} className={css({ h: '5', borderRadius: '6px' })} style={{ width: `${(split.seconds / total) * 100}%`, background: STAGE_COLOURS[index] }} />)}
       </span>

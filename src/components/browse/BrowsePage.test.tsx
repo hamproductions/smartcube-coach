@@ -16,7 +16,7 @@ describe('Browse', () => {
   it('leads to all seven places, and every place leads back', async () => {
     const front = render(<BrowsePage />)
     const places = screen.getAllByRole('link').filter((link) => /^#\/browse\/\w+$/.test(link.getAttribute('href') ?? '')).map((link) => link.textContent)
-    expect(places).toEqual(['Guides', 'Cases', 'Maps', 'Words', 'Saved solves', 'Read a solve', 'Fix moves'])
+    expect(places).toEqual(['Guides', 'Cases', 'Maps', 'Words', 'Saved solves', 'Study a solve', 'Edit a reconstruction'])
     front.unmount()
     render(<BrowsePage tab="words" />)
     expect(screen.getByRole('heading', { level: 1, name: 'Words' })).toBeInTheDocument()
@@ -53,7 +53,7 @@ describe('Browse', () => {
 
   it('plays a case one turn at a time and back', async () => {
     render(<BrowsePage tab="cases" item="oll-27" />)
-    fireEvent.click(await screen.findByRole('button', { name: 'One turn: Sune' }, LONG))
+    fireEvent.click(await screen.findByRole('button', { name: 'Next move: Sune' }, LONG))
     expect(screen.getByRole('img', { name: 'Sune, after 1 of 7 turns' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Start again: Sune' }))
     expect(screen.getByRole('img', { name: 'Sune, after 0 of 7 turns' })).toBeInTheDocument()
@@ -94,7 +94,7 @@ describe('Browse', () => {
     const guide = GUIDES.find((entry) => entry.blocks.reduce((sum, block) => sum + (block.kind === 'compare' ? 2 : block.kind === 'play' ? 1 : 0), 0) > 2)
     if (!guide) return
     render(<BrowsePage tab="guides" item={guide.id} />)
-    for (const button of screen.getAllByRole('button', { name: /^One turn:/ })) fireEvent.click(button)
+    for (const button of screen.getAllByRole('button', { name: /^Next move:/ })) fireEvent.click(button)
     await waitFor(() => expect(screen.getAllByTestId('cube-3d')).toHaveLength(2))
   })
 

@@ -13,12 +13,12 @@ export function InTheHands({ id, algorithm, report, next }: { id: string; algori
   const film = filmOf(id)
   const [source] = report.sources
   return (
-    <Section id="hands" title="In your hands" description="Yellow is the layer that turns, and the coloured part of a hand turns it. The short bars on the cube are the thumbs: ringed for a new grip, gone when behind the cube. Dots count the fingers of a double turn.">
+    <Section id="hands" title="In your hands" description="The turning layer is yellow, and the coloured part of the hand turns it. The short bars are your thumbs: a ring means a new grip, and a thumb behind the cube is not shown. Dots show how many fingers a double turn uses.">
       <HandStrip motions={report.motions} next={next} />
       <p className={quiet}>
         {report.by
           ? <>This is how {report.by} turns it: <a href={source.url} target="_blank" rel="noreferrer" className={link}>{source.name}</a>.</>
-          : <>We found nobody who names every finger here. It is worked out with <a href="https://trangium.github.io/MovecountCoefficient/" target="_blank" rel="noreferrer" className={link}>trangium's hand model</a>, one good way and not the only one.{report.sources.map(({ turn, name, url }) => <span key={url}> {turn} is from <a href={url} target="_blank" rel="noreferrer" className={link}>{name}</a>.</span>)}</>}
+          : <>We found no guide that says which finger to use for every turn here, so this is worked out with <a href="https://trangium.github.io/MovecountCoefficient/" target="_blank" rel="noreferrer" className={link}>trangium's hand model</a>, one good way and not the only one.{report.sources.map(({ turn, name, url }) => <span key={url}> {turn} is from <a href={url} target="_blank" rel="noreferrer" className={link}>{name}</a>.</span>)}</>}
       </p>
       {film && (
         <p className={css(noPrint)}>

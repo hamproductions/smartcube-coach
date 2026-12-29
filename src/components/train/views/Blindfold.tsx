@@ -13,7 +13,7 @@ export function BlindfoldTrainer() {
   if (!cube) return <MemoTrainer />
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
-      <div><Segmented label="Way to practise" options={['solve', 'letters'] as const} value={way} onChange={setWay} labels={{ solve: 'Solve it blind', letters: 'Type the memo' }} /></div>
+      <div><Segmented label="Practice mode" options={['solve', 'letters'] as const} value={way} onChange={setWay} labels={{ solve: 'Solve it blind', letters: 'Type the memo' }} /></div>
       {way === 'solve' ? <BlindSolve /> : <MemoTrainer />}
     </div>
   )

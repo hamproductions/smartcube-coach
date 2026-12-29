@@ -27,8 +27,8 @@ type Options = {
   onTakeBack: (id: string) => Promise<void>
 }
 
-const NOT_MADE = 'No cross could be made. Reload the page.'
-const NOT_SAVED = 'This cross could not be saved. Local storage is unavailable.'
+const NOT_MADE = 'Could not make a cross. Reload the page.'
+const NOT_SAVED = 'This cross could not be saved. Free up some space on this device, or open the app outside private mode.'
 
 /** One cross after another on the screen's cube, moved by the turns of the real one. */
 export function useCrosses(options: Options) {

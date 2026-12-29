@@ -56,7 +56,7 @@ export function ManageCases({ set, cases, onSave }: { set: CaseSet; cases: Algor
       setSetup('')
       setMessage(`${record.name} added to ${record.set}.`)
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'The case could not be added.')
+      setMessage(error instanceof Error ? error.message : 'Could not add the case. Check the name and the algorithm, then try again.')
     }
   }
 
@@ -65,9 +65,9 @@ export function ManageCases({ set, cases, onSave }: { set: CaseSet; cases: Algor
       <section aria-labelledby="bulk-learning" className={cx(card, css({ p: '4', display: 'flex', flexDirection: 'column', gap: '3' }))}>
         <h2 id="bulk-learning" className={css({ fontSize: 'md', fontWeight: 'semibold' })}>Learning state for {cases.length} shown cases</h2>
         <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2' })}>
-          <Action disabled={!cases.length} onClick={() => void markAll('unlearned', 'new')}>Mark all new</Action>
-          <Action disabled={!cases.length} onClick={() => void markAll('learning', 'learning')}>Mark all learning</Action>
-          <Action disabled={!cases.length} onClick={() => void markAll('finished', 'learned')}>Mark all learned</Action>
+          <Action disabled={!cases.length} onClick={() => void markAll('unlearned', 'new')}>Mark all as new</Action>
+          <Action disabled={!cases.length} onClick={() => void markAll('learning', 'learning')}>Mark all as learning</Action>
+          <Action disabled={!cases.length} onClick={() => void markAll('finished', 'learned')}>Mark all as learned</Action>
         </div>
         {bulkMessage && <p role="status" className={css({ fontSize: 'sm', color: 'inkVariant' })}>{bulkMessage}</p>}
       </section>
@@ -90,8 +90,8 @@ export function ManageCases({ set, cases, onSave }: { set: CaseSet; cases: Algor
           </div>
         )}
         <div className={css({ display: 'grid', gap: '3', gridTemplateColumns: { base: '1fr', sm: '2fr 1fr' } })}>
-          <Field label="Setup, blank for the inverse of the algorithm"><input aria-label="New case setup" className={cx(input, mono)} value={setup} onChange={(event) => setSetup(event.target.value)} /></Field>
-          <Field label="Target seconds"><input aria-label="New case target seconds" type="number" min="0.1" step="0.1" className={cx(input, mono)} value={targetSeconds} onChange={(event) => setTargetSeconds(Number(event.target.value))} /></Field>
+          <Field label="Setup (leave blank to use the inverse of the algorithm)"><input aria-label="New case setup" className={cx(input, mono)} value={setup} onChange={(event) => setSetup(event.target.value)} /></Field>
+          <Field label="Target time (seconds)"><input aria-label="New case target time in seconds" type="number" min="0.1" step="0.1" className={cx(input, mono)} value={targetSeconds} onChange={(event) => setTargetSeconds(Number(event.target.value))} /></Field>
         </div>
         <div className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3' })}>
           <Action primary disabled={!name.trim() || !algorithm.trim() || !subset.trim()} onClick={() => void add()}>Add personal case</Action>

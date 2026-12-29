@@ -51,8 +51,8 @@ describe('device session recorder', () => {
   })
 
   it('rejects files that are not device sessions', () => {
-    expect(() => parseDeviceSession('{"format":"other"}')).toThrow('Not a Smart Cube Coach device session file')
-    expect(() => parseDeviceSession(JSON.stringify({ format: 'smartcube-coach-session', version: 1, events: [] }))).toThrow('no events')
+    expect(() => parseDeviceSession('{"format":"other"}')).toThrow('This file is not a Smart Cube Coach recording')
+    expect(() => parseDeviceSession(JSON.stringify({ format: 'smartcube-coach-session', version: 1, events: [] }))).toThrow('This recording is empty')
   })
 
   it('names the download after the device and capture time', () => {

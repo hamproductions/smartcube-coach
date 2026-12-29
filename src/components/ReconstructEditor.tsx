@@ -50,7 +50,7 @@ function parseLines(text: string): RecoStage[] {
     const [alg, ...labels] = line.split('//')
     const normalized = alg.trim()
     new Alg(normalized)
-    return { label: labels.join('//').trim() || 'Unlabeled', alg: normalized, moves: normalized.split(/\s+/).filter(Boolean) }
+    return { label: labels.join('//').trim() || 'Unlabelled', alg: normalized, moves: normalized.split(/\s+/).filter(Boolean) }
   }).filter((stage) => stage.moves.length)
 }
 
@@ -88,7 +88,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
       new Alg(scramble)
       return { stages: parseLines(text), error: '' }
     } catch (error) {
-      return { stages: [] as RecoStage[], error: error instanceof Error ? error.message : 'Invalid notation' }
+      return { stages: [] as RecoStage[], error: error instanceof Error ? error.message : 'Some of these moves cannot be read. Check the notation.' }
     }
   }, [scramble, text])
   const moves = parsed.stages.flatMap((stage) => stage.moves)
@@ -123,14 +123,14 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
     try {
       const solution = await solveGuidedPosition(scramble, moves)
       if (!solution.length) {
-        setMessage('Current reconstructed state is solved.')
+        setMessage('This reconstruction solves the cube.')
         return
       }
       const continuation = `${solution.join(' ')} // Solver continuation`
       setText(text.trim() ? `${text.trim()}\n${continuation}` : continuation)
-      setMessage('Generated with cubing.js search from the exact reconstructed state.')
+      setMessage('Found by the cubing.js solver from where these moves leave the cube.')
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Solver failed')
+      setMessage(error instanceof Error ? error.message : 'Could not find a solution. Check the moves and try again.')
     } finally {
       setSolving(false)
     }
@@ -141,7 +141,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
     try {
       const record = await repositories.solves.get(solveId)
       if (!record) {
-        setAttachStatus('Could not find the underlying solve record to attach this reconstruction to.')
+        setAttachStatus('Could not find the solve this belongs to, so nothing was saved. Open the solve from Stats and try again.')
         return
       }
       const result = await attachReconstruction(record, typedSolution)
@@ -190,7 +190,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
       createdAt: Date.now(),
       origin: 'user-edit'
     })
-    setMessage(`Saved revision ${existing.length + 1}. ${sourceEventIds.length} immutable source events remain linked.`)
+    setMessage(`Saved version ${existing.length + 1}. The ${sourceEventIds.length} recorded moves are unchanged.`)
   }
 
   const shareUrl = `https://alg.cubing.net/?setup=${encodeURIComponent(scramble)}&alg=${encodeURIComponent(text)}`
@@ -209,7 +209,7 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', minW: '0' })}>
           {needsAttachment && (
             <div className={cx(card, css({ p: '4', display: 'flex', flexDirection: 'column', gap: '3' }))}>
-              <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>This solve has no captured move stream. Type the reconstruction you solved it with to unlock stage splits, case recognition and route comparison.</p>
+              <p className={css({ fontSize: 'sm', color: 'inkVariant' })}>No moves were recorded for this solve. Type in your solution to see stage splits, cases and other ways to solve it.</p>
               <label className={fieldLabel}>Typed solution<textarea aria-label="Typed solution" rows={3} value={typedSolution} onChange={(event) => setTypedSolution(event.target.value)} className={cx(textInput, mono, css({ resize: 'vertical' }))} /></label>
               <button type="button" className={cx(secondaryButton, css({ alignSelf: 'flex-start' }))} disabled={attaching || !typedSolution.trim()} onClick={() => void attachTypedSolution()}>{attaching ? 'Checking...' : 'Attach reconstruction'}</button>
               {attachStatus && <p className={css({ fontSize: 'sm', color: 'amber' })} role="status">{attachStatus}</p>}
@@ -248,15 +248,15 @@ export function ReconstructEditor({ solveId = 'manual-reconstruction', initialSc
             </div>
           )}
           {!parsed.error && moves.length > 0 && (
-            <section aria-label="Ergonomic assessment" className={css({ display: 'flex', alignItems: 'baseline', gap: '3', flexWrap: 'wrap' })}>
+            <section aria-label="How easy it is to turn" className={css({ display: 'flex', alignItems: 'baseline', gap: '3', flexWrap: 'wrap' })}>
               <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>Ergonomics</span>
               <strong className={cx(mono, css({ fontSize: 'lg' }))}>{ergonomicsScore}</strong>
-              <small className={css({ fontSize: 'xs', color: 'inkVariant' })}>Ao1K speed estimate, lower is better</small>
+              <small className={css({ fontSize: 'xs', color: 'inkVariant' })}>Estimated ao1000 time, lower is better</small>
             </section>
           )}
           <div className={css({ display: 'flex', gap: '2', flexWrap: 'wrap' })}>
-            <button type="button" className={primaryButton} disabled={!moves.length} onClick={() => void saveRevision()}>Save revision</button>
-            <button type="button" className={secondaryButton} disabled={solving || !scramble.trim()} onClick={solveState}>{solving ? 'Solving...' : 'Solve state'}</button>
+            <button type="button" className={primaryButton} disabled={!moves.length} onClick={() => void saveRevision()}>Save changes</button>
+            <button type="button" className={secondaryButton} disabled={solving || !scramble.trim()} onClick={solveState}>{solving ? 'Solving...' : 'Find a solution from here'}</button>
             <button type="button" className={secondaryButton} disabled={!text.trim()} onClick={() => void navigator.clipboard.writeText(text).then(() => setMessage('Copied the reconstruction.'))}>Copy text</button>
             <button type="button" className={secondaryButton} disabled={!moves.length} onClick={() => void navigator.clipboard.writeText(shareUrl).then(() => setMessage('Copied a link to alg.cubing.net.'))}>Copy share link</button>
             {moves.length > 0 && <a href={shareUrl} rel="noreferrer" target="_blank" className={secondaryButton}>Open in alg.cubing.net</a>}

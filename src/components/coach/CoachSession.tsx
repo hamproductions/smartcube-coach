@@ -48,7 +48,7 @@ export function CoachSession({ kind }: { kind: RunKind }) {
       if (next) setLoaded(next)
       else navigate({ section: 'coach' })
     }).catch((reason: unknown) => {
-      if (!cancelled) setError(reason instanceof Error ? reason.message : 'Local storage could not be opened')
+      if (!cancelled) setError(reason instanceof Error ? reason.message : 'Your saved solves could not be opened')
     })
     return () => { cancelled = true }
   }, [kind])

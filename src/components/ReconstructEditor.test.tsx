@@ -34,9 +34,9 @@ describe('ReconstructEditor', () => {
     const user = userEvent.setup()
     render(<ReconstructEditor solveId="solve-1" initialScramble="R U" initialMoves={["U'", "R'"]} sourceEventIds={['raw-1', 'raw-2']} />)
 
-    await user.click(screen.getByRole('button', { name: 'Save revision' }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
-    expect(await screen.findByText(/2 immutable source events remain linked/, {}, { timeout: 10_000 })).toBeInTheDocument()
+    expect(await screen.findByText(/The 2 recorded moves are unchanged/, {}, { timeout: 10_000 })).toBeInTheDocument()
     const [revision] = await repositories.revisions.all()
     expect(revision.solveId).toBe('solve-1')
     expect(revision.lines[0].sourceEventIds).toEqual(['raw-1', 'raw-2'])
@@ -77,9 +77,9 @@ describe('ReconstructEditor', () => {
     const user = userEvent.setup()
     render(<ReconstructEditor initialScramble="R" initialMoves={["R'"]} />)
 
-    await user.click(screen.getByRole('button', { name: 'Solve state' }))
+    await user.click(screen.getByRole('button', { name: 'Find a solution from here' }))
 
-    expect(await screen.findByText(/Current reconstructed state is solved\./, {}, { timeout: 10_000 })).toBeInTheDocument()
+    expect(await screen.findByText(/This reconstruction solves the cube\./, {}, { timeout: 10_000 })).toBeInTheDocument()
     expect(screen.getByLabelText('Reconstruction')).toHaveValue("R' // Captured solve")
   })
 
@@ -88,12 +88,12 @@ describe('ReconstructEditor', () => {
     await repositories.solves.put(keyboardSolve('solve-attach-ok'))
     render(<ReconstructEditor solveId="solve-attach-ok" initialScramble={fixture.scramble} initialMoves={[]} />)
 
-    expect(screen.getByText(/This solve has no captured move stream/)).toBeInTheDocument()
+    expect(screen.getByText(/No moves were recorded for this solve/)).toBeInTheDocument()
     await user.type(screen.getByLabelText('Typed solution'), fixture.moves.join(' '))
     await user.click(screen.getByRole('button', { name: 'Attach reconstruction' }))
 
     expect(await screen.findByText(/Attached\./)).toBeInTheDocument()
-    expect(screen.queryByText(/This solve has no captured move stream/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/No moves were recorded for this solve/)).not.toBeInTheDocument()
     const saved = await repositories.solves.get('solve-attach-ok')
     expect(saved?.moves).toEqual(fixture.moves)
     expect(saved?.stateVerified).toBe(true)
@@ -104,7 +104,7 @@ describe('ReconstructEditor', () => {
   it('shows the ergonomic assessment computed from the typed solution', () => {
     render(<ReconstructEditor initialMoves={['R', 'U', "R'"]} />)
 
-    const strip = screen.getByLabelText('Ergonomic assessment')
+    const strip = screen.getByLabelText('How easy it is to turn')
     expect(strip).toHaveTextContent('Ergonomics')
     expect(strip).toHaveTextContent('0.432')
   })
@@ -143,7 +143,7 @@ describe('ReconstructEditor', () => {
     await user.click(screen.getByRole('button', { name: 'Attach reconstruction' }))
 
     expect(await screen.findByText(/does not solve this scramble/)).toBeInTheDocument()
-    expect(screen.getByText(/This solve has no captured move stream/)).toBeInTheDocument()
+    expect(screen.getByText(/No moves were recorded for this solve/)).toBeInTheDocument()
     const saved = await repositories.solves.get('solve-attach-bad')
     expect(saved?.moves).toEqual([])
     expect(saved?.stateVerified).toBe(false)

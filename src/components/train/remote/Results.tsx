@@ -37,7 +37,7 @@ export function Results({ set, results, runs, onPractise, onRemove }: Props) {
   const sets = useMemo(() => CASE_SETS.filter((name) => name === set || results.some(isIn(name))), [results, set])
   const found = useMemo(() => narrow(results.filter(isIn(shown)), read, filter, Date.now()), [results, shown, filter])
   const solved = found.filter((result) => result.success).length
-  if (!results.length) return <p className={css({ color: 'onBodyDim', fontSize: 'sm', lineHeight: '1.5' })}>Nothing done in {set} yet. Every case you turn is saved and shown here.</p>
+  if (!results.length) return <p className={css({ color: 'onBodyDim', fontSize: 'sm', lineHeight: '1.5' })}>Nothing done in {set} yet. Every case you solve is saved and shown here.</p>
   const only = filter.caseId ? found[0]?.record ?? results.find((result) => result.record.id === filter.caseId)?.record : undefined
   const words = inWords(found.length, [`${shown} case`, `${shown} cases`], filter, only && (caseTitle(only.name) || 'this one'))
   return (
@@ -81,7 +81,7 @@ const row = css({ display: 'grid', gridTemplateColumns: '44px minmax(0, 1fr) aut
 function Latest({ results, onRemove, onOnly }: { results: RemoteResult[]; onRemove: (id: string) => void; onOnly: (caseId: string) => void }) {
   const [asked, setAsked] = useState<string>()
   return (
-    <ul aria-label="Results, one by one" className={css({ listStyle: 'none', m: '0', p: '0' })}>
+    <ul aria-label="All results" className={css({ listStyle: 'none', m: '0', p: '0' })}>
       {results.slice(0, SHOWN).map((result) => (
         <li key={result.id} className={cx(row, number)}>
           <button type="button" aria-label={`Only ${caseInWords(result.record)}`} onClick={() => onOnly(result.record.id)} className={css({ cursor: 'pointer', borderRadius: '6px', _focusVisible: { outline: '3px solid', outlineColor: 'onBody' } })}><CasePicture record={result.record} size={44} silent /></button>

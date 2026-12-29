@@ -43,7 +43,7 @@ export function PwaStatus() {
       <div className={css({ display: 'flex', alignItems: 'flex-start', gap: '3' })}>
         <span aria-hidden className={css({ mt: '1.5', w: '4', h: '4', borderRadius: '5px', borderWidth: '3px', borderColor: 'body', flexShrink: '0', bg: online ? 'go' : 'stop' })} />
         <div className={css({ display: 'flex', flexDirection: 'column', gap: '1', minW: '0' })}>
-          <span className={css({ fontWeight: 'medium' })}>{online ? 'Everything is stored on this device' : 'Offline. Everything keeps working from this device'}</span>
+          <span className={css({ fontWeight: 'medium' })}>{online ? 'Everything is stored on this device' : 'You are offline. Everything still works on this device'}</span>
           <span className={css({ fontSize: 'sm', color: 'inkVariant' })}>
             {usage && <><span className={mono}>{usage}</span> used. </>}{persisted ? 'The browser will not clear it.' : 'The browser may clear it when space runs low.'}
           </span>

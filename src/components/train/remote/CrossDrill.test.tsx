@@ -57,7 +57,7 @@ describe('Cross in one go', () => {
     renderWithCube(<CrossDrill />, cube.source)
     await waitForCross()
     const before = cubeOnScreen()
-    await userEvent.setup().click(screen.getByRole('button', { name: /show the shortest way/ }))
+    await userEvent.setup().click(screen.getByRole('button', { name: /Show the shortest solution/ }))
     const moves = within(screen.getByLabelText('Algorithm')).getAllByText(/./).map((move) => move.textContent!)
     expect(moves).toHaveLength(4)
     for (const move of cubeMovesFor(moves)) await act(async () => cube.turn(move))

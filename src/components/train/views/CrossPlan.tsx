@@ -194,7 +194,7 @@ export function CrossPlanTrainer() {
             {error && <p role="alert" className={css({ color: 'error', fontSize: 'sm' })}>{error}</p>}
           </form>
         ) : (
-          <section aria-label="Verdict" aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
+          <section aria-label="Result" aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
             <h2 className={big}>{verdict.solved ? 'Cross solved' : 'Cross not solved'}</h2>
             <p className={say}>Your plan: {verdict.yours} move{verdict.yours === 1 ? '' : 's'}{verdict.optimal !== undefined ? `. Shortest: ${verdict.optimal}.` : '.'}</p>
             {shownSolution.length > 0 && <div className={css({ display: 'grid', gap: '1' })}><span className={css({ fontSize: 'sm' })}>Shortest cross, playing on the cube</span><span className={algorithm}>{shownSolution.join(' ')}</span></div>}

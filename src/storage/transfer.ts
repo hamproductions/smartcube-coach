@@ -62,7 +62,7 @@ export async function exportAllData(): Promise<SmartCubeCoachBackup> {
 
 export async function importAllData(backup: SmartCubeCoachBackup) {
   if (backup.format !== 'smartcube-coach-backup' || backup.exportVersion !== 1 || backup.schemaVersion !== 4 || backup.analysisVersion !== '1') {
-    throw new Error('Unsupported Smart Cube Coach backup version')
+    throw new Error('This backup is from another version of Smart Cube Coach. Update the app and try again.')
   }
 
   await clearDatabase()

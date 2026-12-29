@@ -39,7 +39,7 @@ describe('Smart Cube Coach', () => {
     window.location.hash = '#/study/read'
     render(<App />)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Read a solve' }, { timeout: 10_000 })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Study a solve' }, { timeout: 10_000 })).toBeInTheDocument()
   })
 
   it('opens a blank reconstruction editor instead of fabricated moves', async () => {
@@ -48,7 +48,7 @@ describe('Smart Cube Coach', () => {
 
     await waitFor(() => expect(screen.getByLabelText('Scramble')).toHaveValue(''))
     expect(screen.getByLabelText('Reconstruction')).toHaveValue('')
-    expect(screen.getByRole('button', { name: 'Solve state' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Find a solution from here' })).toBeDisabled()
     expect(screen.queryByRole('heading', { name: 'Editable reconstruction' })).not.toBeInTheDocument()
   })
 })

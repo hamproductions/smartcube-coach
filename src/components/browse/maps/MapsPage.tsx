@@ -35,7 +35,7 @@ export function MapsPage({ item = 'pll' }: { item?: string }) {
         </nav>
         <a href={href(look ? set.id : `${set.id}${LOOK}`)} className={footKey}>{look ? 'Mind map' : 'What do you see?'}</a>
       </div>
-      {failed ? <p role="alert">The map could not be drawn. Reload the page to try again.</p>
+      {failed ? <p role="alert">The map did not load. Reload the page.</p>
         : !data ? <p role="status" className={css({ fontSize: 'lg', fontWeight: 'semibold' })}>Drawing the map.</p>
           : look ? <FlowChart key={set.id} data={data} /> : <MindMap key={set.id} title={set.title} data={data} />}
       {look && set.more && <a href={routeHref({ section: 'sheets', detail: set.more.sheet })} className={textLink}>{set.more.label}</a>}

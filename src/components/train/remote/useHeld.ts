@@ -22,7 +22,7 @@ type Options = {
   onTakeBack: (id: string) => Promise<void>
 }
 
-const NOT_SAVED = 'This pair could not be saved. Local storage is unavailable.'
+const NOT_SAVED = 'This pair could not be saved. Free up some space on this device, or open the app outside private mode.'
 
 /** Five pairs make a round. One that was turned round for comes again at once with a way beside it, and first in the next round. */
 export function useHeld(options: Options) {

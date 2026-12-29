@@ -78,7 +78,7 @@ export function RecognizeSession({ pool, available, attempts, rotation, onRecord
     setViewError('')
     void deriveTwoSidedRecognitionView(round.record.setup)
       .then((derived) => { if (!cancelled) setView(derived) })
-      .catch(() => { if (!cancelled) setViewError('The side stickers could not be worked out for this case. Press Space to skip it.') })
+      .catch(() => { if (!cancelled) setViewError('The side stickers for this case are missing. Press Space to skip it.') })
     return () => { cancelled = true }
   }, [round?.record.id, round?.round])
 
@@ -87,7 +87,7 @@ export function RecognizeSession({ pool, available, attempts, rotation, onRecord
     const endedAt = performance.now()
     const attempt = { ...recognitionAttempt(round.record, choice.name, round.startedAt, endedAt), input }
     setRound({ ...round, answer: choice, endedAt })
-    latest.current.onRecord(attempt, updateMastery(round.record, attempt.outcome === 'success', attempt.totalMs)).catch(() => setSaveError('This answer could not be saved. Local storage is unavailable.'))
+    latest.current.onRecord(attempt, updateMastery(round.record, attempt.outcome === 'success', attempt.totalMs)).catch(() => setSaveError('This answer could not be saved. Free up some space on this device, or open the app outside private mode.'))
   }
 
   useKeys((key) => {
@@ -123,7 +123,7 @@ export function RecognizeSession({ pool, available, attempts, rotation, onRecord
       {saveError && <p role="alert" className={css({ mt: '2', color: 'stop', fontSize: 'sm' })}>{saveError}</p>}
       {round.answer ? (
         <div className={css({ mt: '4', minH: '148px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3' })}>
-          <p aria-label="Verdict" className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{correct ? caseTitle(round.record.name) || 'Right' : `It was ${caseTitle(round.record.name) || 'the case shown'}`}</p>
+          <p aria-label="Result" className={css({ fontSize: 'xl', fontWeight: 'bold' })}>{correct ? caseTitle(round.record.name) || 'Right' : `It was ${caseTitle(round.record.name) || 'the case shown'}`}</p>
           <p className={css({ fontSize: 'md', color: 'onBodyDim' })}>{round.record.algorithm}</p>
           <button type="button" className={main} onClick={next}>Next</button>
         </div>

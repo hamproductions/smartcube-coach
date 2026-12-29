@@ -15,7 +15,7 @@ export function useCoachData() {
   const [data, setData] = useState<CoachData>()
   const [error, setError] = useState('')
   const refresh = useCallback(() => loadCoachData().then(setData, (reason: unknown) => {
-    setError(reason instanceof Error ? reason.message : 'Local storage could not be opened')
+    setError(reason instanceof Error ? reason.message : 'Your saved solves could not be opened')
   }), [])
   useEffect(() => {
     void refresh()

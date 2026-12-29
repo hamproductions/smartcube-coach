@@ -21,8 +21,8 @@ type Options = {
   onTakeBack: (id: string) => Promise<void>
 }
 
-const NOT_MADE = 'No cube could be made. Reload the page.'
-const NOT_SAVED = 'These pairs could not be saved. Local storage is unavailable.'
+const NOT_MADE = 'Could not set up the pairs. Reload the page.'
+const NOT_SAVED = 'These pairs could not be saved. Free up some space on this device, or open the app outside private mode.'
 
 /** The position before a stuck pair was taken while an easy one was open, and the two pieces of the easy one. */
 export type Passed = { setup: string; pieces: [string, string] }

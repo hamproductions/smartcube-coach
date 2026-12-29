@@ -57,7 +57,7 @@ export function useCaseLibrary(set: CaseSet | undefined) {
       setAttempts(storedAttempts)
       setLoaded(true)
     })().catch((reason: unknown) => {
-      if (!cancelled) setError(reason instanceof Error ? reason.message : 'Local storage could not be opened')
+      if (!cancelled) setError(reason instanceof Error ? reason.message : 'the browser gave no reason')
     })
     return () => { cancelled = true }
   }, [])
@@ -74,7 +74,7 @@ export function useCaseLibrary(set: CaseSet | undefined) {
       const added = await seedMissing(job.ids, job.build)
       if (added && !cancelled) setAlgorithms(orderByCatalogue(await repositories.algorithms.all()))
     })()
-      .catch(() => { if (!cancelled) setError(`The ${set} cases could not be built`) })
+      .catch(() => { if (!cancelled) setError(`Could not load the ${set} cases. Reload the page.`) })
       .finally(() => { if (!cancelled) setBuilding('') })
     return () => { cancelled = true }
   }, [loaded, set])

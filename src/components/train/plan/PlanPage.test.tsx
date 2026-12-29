@@ -12,6 +12,6 @@ beforeEach(async () => { cleanup(); await clearDatabase() })
 it.each(['cube', 'acubemy', undefined] as const)('says the same true thing to everybody, whatever solves they have (%s)', async (source) => {
   if (source) await repositories.solves.put(solve(source))
   render(<PlanPage />)
-  expect(await screen.findByText(/Written from one solver's 1000 solves/)).toBeInTheDocument()
+  expect(await screen.findByText(/Based on another cuber's 1000 solves/)).toBeInTheDocument()
   expect(screen.queryByText(/your 1000 solves/)).not.toBeInTheDocument()
 })

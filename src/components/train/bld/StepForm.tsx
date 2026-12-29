@@ -87,7 +87,7 @@ export const StepForm = forwardRef<HTMLInputElement | HTMLDivElement, Props>(fun
             className={fieldClass}
           />
           <p aria-live="polite" className={css({ fontSize: 'sm', color: 'inkVariant', minH: '5' })}>
-            {pairs.length ? <><span className={css({ fontFamily: 'mono', color: 'ink', letterSpacing: '0.06em' })}>{pairs.join(' ')}</span>, <span className={css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums' })}>{pairs.length}</span> pair{pairs.length === 1 ? '' : 's'}</> : 'Submit it empty if there are no targets.'}
+            {pairs.length ? <><span className={css({ fontFamily: 'mono', color: 'ink', letterSpacing: '0.06em' })}>{pairs.join(' ')}</span>, <span className={css({ fontFamily: 'mono', fontVariantNumeric: 'tabular-nums' })}>{pairs.length}</span> pair{pairs.length === 1 ? '' : 's'}</> : 'Leave it empty if there are no targets.'}
           </p>
         </>
       )}

@@ -74,7 +74,7 @@ export function SettingsHub({ shown }: { shown?: string }) {
 
   const connect = () => {
     void cube.connect(bluetoothSource({ requestInitialState: true }))
-      .catch((error: unknown) => cube.setStatus(error instanceof Error ? error.message : 'Could not connect to a cube'))
+      .catch((error: unknown) => cube.setStatus(error instanceof Error ? error.message : 'Could not connect to your cube. Turn a side to wake it, then try again.'))
   }
 
   const invalidHold = prefs !== undefined && !schemeFor(prefs.diagramTopColor, prefs.diagramFrontColor)
@@ -101,7 +101,7 @@ export function SettingsHub({ shown }: { shown?: string }) {
             >Reset tracking</button>
           </div>
           <p className={note}>
-            {bluetooth ? 'Reset tracking tells the app the cube in your hands is solved. Use it when the cube on screen no longer matches yours.' : 'This browser has no Web Bluetooth, so a smart cube cannot connect here. Chrome or Edge on desktop or Android can.'}
+            {bluetooth ? 'Reset tracking tells the app the cube in your hands is solved. Use it when the cube on screen no longer matches yours.' : 'This browser cannot connect to a smart cube. Use Chrome or Edge on a computer or an Android device.'}
           </p>
           {notice && <p role="status" className={css({ fontSize: 'sm', color: 'good' })}>{notice}</p>}
         </div>
@@ -114,7 +114,7 @@ export function SettingsHub({ shown }: { shown?: string }) {
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '3', pt: '4', borderTopWidth: '1px', borderColor: 'floating' })}>
             <div className={css({ display: 'flex', flexDirection: 'column', gap: '0.5' })}>
               <span>How you hold the cube</span>
-              <span className={note}>The solve cube, replays and OLL and PLL diagrams are drawn from this hold. F2L previews keep standard colours.</span>
+              <span className={note}>The cube on the Solve page, replays, and OLL and PLL pictures follow this hold. F2L pictures keep the standard colours.</span>
             </div>
             <div className={css({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 10rem))', gap: '3' })}>
               {([['diagramTopColor', 'Top colour'], ['diagramFrontColor', 'Front colour']] as const).map(([key, label]) => (
@@ -130,7 +130,7 @@ export function SettingsHub({ shown }: { shown?: string }) {
                 </label>
               ))}
             </div>
-            {invalidHold && <p role="alert" className={css({ fontSize: 'sm', color: 'error' })}>A cube cannot be held with those two colours on top and front. Pick two faces that share an edge.</p>}
+            {invalidHold && <p role="alert" className={css({ fontSize: 'sm', color: 'error' })}>Those two colours cannot be on top and in front together. Pick two that share an edge.</p>}
           </div>
         </div>
       </Section>
@@ -153,10 +153,10 @@ export function SettingsHub({ shown }: { shown?: string }) {
               onChange={(event) => setPref('playbackSpeed', Number(event.target.value))}
               className={css({ w: 'full', minH: '44px', accentColor: 'ink', cursor: 'pointer' })}
             />
-            <span className={note}>How fast algorithm cases play back in the trainers.</span>
+            <span className={note}>How fast algorithms play in the trainers.</span>
           </div>
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '3', pt: '4', borderTopWidth: '1px', borderColor: 'floating' })}>
-            <p className={note}>Colours below are saved on this device and every 3D cube in the app uses them.</p>
+            <p className={note}>The colours below are saved on this device and used for every 3D cube in the app.</p>
             <Ao1kSettingsPanel store={ao1kStore} />
           </div>
         </div>
@@ -202,12 +202,12 @@ export function SettingsHub({ shown }: { shown?: string }) {
             ))}
             <AddBackup onAdded={countAgain} />
           </div>
-          <p className={note}>The full export is a JSON backup of every solve, stage, study and setting. Adding one only fills in what is missing here. A csTimer file holds the times of one kind of solves.</p>
+          <p className={note}>The full export is a JSON backup of every solve, stage, study and setting. Adding one only fills in what is missing here. A csTimer file holds the times for one kind of solve.</p>
         </div>
       </Section>
     ) },
     { id: 'diagnostics', label: 'Diagnostics', body: (
-      <Section id="diagnostics" title="Diagnostics" description="Developer tools for checking the cube connection without guessing.">
+      <Section id="diagnostics" title="Diagnostics" description="Developer tools for checking the cube connection.">
         <details
           open={diagnostics}
           onToggle={(event) => setDiagnostics((event.currentTarget as HTMLDetailsElement).open)}

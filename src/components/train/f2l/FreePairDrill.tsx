@@ -29,7 +29,7 @@ const slotName = (prompt: FreePairPrompt) => SLOT_LABEL[prompt.slot].toLowerCase
 function explanation(prompt: FreePairPrompt, answer: number) {
   if (gradeFreePair(prompt, answer)) return `${prompt.options[answer]} leaves the ${slotName(prompt)} pair free: finish with ${prompt.finishes[answer]}.`
   const normal = prompt.mode === '2gen' ? prompt.normalFinishes[answer] : null
-  if (normal) return `Free in normal mode with ${normal}, but 2gen rejects that finish.`
+  if (normal) return `${normal} keeps the pair free in Normal mode, but 2-gen does not allow those moves.`
   return `The ${slotName(prompt)} pair is not free after ${prompt.options[answer]}.`
 }
 
@@ -86,7 +86,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
     const attempt = freePairAttempt(prompt, index, startedAt, endedAt, input)
     setAnswer(index)
     setResults((current) => [...current, { success: Boolean(attempt.answerCorrect), ms: attempt.totalMs }])
-    void repositories.attempts.put(attempt).catch(() => setError('Could not save this answer'))
+    void repositories.attempts.put(attempt).catch(() => setError('This answer could not be saved. Try again.'))
   }
 
   pickRef.current = pick
@@ -142,7 +142,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
               <section aria-live="polite" className={css({ display: 'grid', gap: '3' })}>
                 <strong className={big}>{success ? 'Free' : 'Not free'}</strong>
                 <p className={say}>{explanation(prompt, answer)}</p>
-                <p className={css({ fontSize: 'sm' })}>Working: <span className={numberClass}>{prompt.options.filter((_, index) => working[index]).join(', or ')}</span></p>
+                <p className={css({ fontSize: 'sm' })}>These work: <span className={numberClass}>{prompt.options.filter((_, index) => working[index]).join(', or ')}</span></p>
                 <div className={row}>
                   <Button ref={nextButton} variant="solid" onClick={nextPosition}>Next position <Cue hotkey="Space" /></Button>
                   <Button onClick={replay}>Replay</Button>
@@ -152,7 +152,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
 
             {connected && !answered && (
               <section aria-label="On your cube" aria-live="polite" className={css({ display: 'grid', gap: '2' })}>
-                <p className={say}>{onCube.offOptions ? 'That does not match any option. Turn it back and try one of the listed finishes.' : 'Turn the finish you would use. The cube picks the option.'}</p>
+                <p className={say}>{onCube.offOptions ? 'That does not match any option. Turn it back and try one of the listed finishes.' : 'On your cube, do the finish you would use. That chooses your answer.'}</p>
               </section>
             )}
 
@@ -193,7 +193,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
         </Stage>
       ) : (
         <div className={css({ display: 'grid', gap: '3', justifyItems: 'start' })}>
-          <p>No position found for this seed.</p>
+          <p>No position found. Press New position to try again.</p>
           <Button variant="solid" onClick={nextPosition}>New position</Button>
         </div>
       )}
@@ -204,7 +204,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
         stats={[
           { label: 'Attempts', value: results.length },
           { label: 'Accuracy', value: results.length ? `${Math.round((correct / results.length) * 100)}%` : DASH },
-          { label: 'Mean answer', value: results.length ? `${seconds(results.reduce((sum, result) => sum + result.ms, 0) / results.length)} s` : DASH }
+          { label: 'Mean answer time', value: results.length ? `${seconds(results.reduce((sum, result) => sum + result.ms, 0) / results.length)} s` : DASH }
         ]}
         recent={results.slice(-8).map((result) => ({ success: result.success, label: `${result.success ? 'Free' : 'Not free'} in ${seconds(result.ms)} seconds`, text: seconds(result.ms) }))}
       />

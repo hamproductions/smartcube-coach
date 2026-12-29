@@ -9,7 +9,7 @@ const segment = css({
   '&[aria-pressed=true]': { bg: 'face', color: 'onFace', fontWeight: 'bold' }
 })
 
-export function KindPicker({ kind, onPick, label = 'Kind of solves' }: { kind: SolveKind; onPick(kind: SolveKind): void; label?: string }) {
+export function KindPicker({ kind, onPick, label = 'Kind of solve' }: { kind: SolveKind; onPick(kind: SolveKind): void; label?: string }) {
   return (
     <div role="group" aria-label={label} className={css({ display: 'flex', gap: '1', p: '1', bg: 'body', borderRadius: 'control', w: 'full', maxW: '26rem' })}>
       {KINDS.map(({ id, name }) => <button key={id} type="button" aria-pressed={kind === id} onClick={(event) => {
@@ -32,7 +32,7 @@ export function KindOfferCard({ asked: { offer, problem, accept, decline }, isHi
     <div role="status" className={cx(card, css({ w: 'full', maxW: '46rem', p: '4', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '3' }))}>
       <p className={css({ flex: '1 1 14rem', fontSize: 'md', lineHeight: '1.35', fontWeight: 'medium' })}>{sayOffer(offer, isHistory)}</p>
       <div className={css({ display: 'flex', gap: '2' })}>
-        <button type="button" className={primaryButton} onClick={accept}>{offer.to === 'default' ? 'Back to normal' : 'Keep them apart'}</button>
+        <button type="button" className={primaryButton} onClick={accept}>{offer.to === 'default' ? 'Back to normal' : 'Keep them separate'}</button>
         <button type="button" className={secondaryButton} onClick={decline}>No</button>
       </div>
       {problem && <p role="alert" className={css({ w: 'full', color: 'error', fontSize: 'sm' })}>{problem}</p>}

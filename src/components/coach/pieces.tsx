@@ -27,7 +27,7 @@ export function useConnectCube() {
     try {
       return Boolean(await link.connect(bluetoothSource({ requestInitialState: true })))
     } catch (reason) {
-      link.setStatus(reason instanceof Error ? reason.message : 'Could not connect to a cube')
+      link.setStatus(reason instanceof Error ? reason.message : 'Could not connect to your cube. Turn a side to wake it, then try again.')
       return false
     }
   }

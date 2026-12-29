@@ -49,7 +49,7 @@ export function DrillStage({ title, above, cube, cubeLabel, isPressed, onCube, d
         <div className={css({ flexShrink: '0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '3', textAlign: 'center' })}>
           <div {...closing} className={css({ position: 'relative', px: '12', touchAction: 'pan-y' })}>
             <Clock startedAt={startedAt} last={last} />
-            {last && <button type="button" aria-label="Close the time" onClick={onCloseTime} className={cx(step, css({ position: 'absolute', top: '0', right: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={16} strokeWidth={2.4} /></button>}
+            {last && <button type="button" aria-label="Dismiss the time" onClick={onCloseTime} className={cx(step, css({ position: 'absolute', top: '0', right: '0' }))}><Icon d="M6 6l12 12M18 6L6 18" size={16} strokeWidth={2.4} /></button>}
           </div>
           {error && <p role="alert" className={css({ fontSize: 'sm', color: 'stop' })}>{error}</p>}
           <p role="status" className={cx(small, css({ maxW: '46ch', textWrap: 'balance' }), wordLines === 2 ? css({ minH: '2.8em' }) : css({ minH: '1.4em' }))}>{startedAt === undefined ? words : ''}</p>

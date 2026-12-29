@@ -157,7 +157,7 @@ const legendRaw = css.raw({ display: 'flex', flexWrap: 'wrap', alignItems: 'cent
 
 /** What to do on this side, in the order it is read. */
 export function Legend({ side, own }: { side: Side; own: boolean }) {
-  if (side === 'turn') return <p className={css(legendRaw)}><span>Every case is where it was on the front. Turn the top as in the brackets, then do the algorithm.</span>{own && <span className={css({ _print: { display: 'none' } })}>Where your solves show your own algorithm, it is the one written here.</span>}</p>
+  if (side === 'turn') return <p className={css(legendRaw)}><span>Each case is in the same place as on side one. Do the top turn in brackets first, then the algorithm.</span>{own && <span className={css({ _print: { display: 'none' } })}>If your solves show that you use your own algorithm, that one is shown here.</span>}</p>
   return (
     <p className={css(legendRaw)}>
       <span>Find the family, follow the arrow, then compare the marked stickers:</span>

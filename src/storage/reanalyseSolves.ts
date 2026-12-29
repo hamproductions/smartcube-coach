@@ -88,7 +88,7 @@ export async function reanalyseStoredSolves(version = ANALYSIS_VERSION, tell?: (
       else await Promise.all(fresh.map((stage) => repositories.stages.remove(stage.id)))
     } catch (error) {
       // One unanalysable solve must not stop the rest, and must not lose what it already has.
-      reanalysed.push(...await markFailed(solve, error instanceof Error ? error.message : 'Re-analysis failed.'))
+      reanalysed.push(...await markFailed(solve, error instanceof Error ? error.message : 'This solve could not be analysed again.'))
     }
   }
 

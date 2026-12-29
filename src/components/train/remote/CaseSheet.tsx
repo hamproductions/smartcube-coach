@@ -95,14 +95,14 @@ export function CaseSheet({ choice, chosen, building, yours, canBeYours, onChang
             </Group>}
             <Group label="Order">
               {F2L_ORDERS.map((order) => <button key={order} type="button" aria-pressed={choice.order === order} className={pill} onClick={() => onChange({ order })}>{ORDER_LABEL[order]}</button>)}
-              <button type="button" aria-pressed={choice.failedFirst} className={pill} onClick={() => onChange({ failedFirst: !choice.failedFirst })}>Missed again soon</button>
+              <button type="button" aria-pressed={choice.failedFirst} className={pill} onClick={() => onChange({ failedFirst: !choice.failedFirst })}>Repeat missed cases sooner</button>
             </Group>
             <Group label="Cube with a gyroscope">
-              <button type="button" aria-pressed={choice.gyro !== false} className={pill} onClick={() => onChange({ gyro: choice.gyro === false })}>Leans with your hands</button>
+              <button type="button" aria-pressed={choice.gyro !== false} className={pill} onClick={() => onChange({ gyro: choice.gyro === false })}>Tilts when you tilt your cube</button>
             </Group>
           </div>
         )}
-        {building && <p role="status" className={css({ py: '6', color: 'onBodyDim' })}>Building the {choice.set} cases. This takes a few seconds the first time.</p>}
+        {building && <p role="status" className={css({ py: '6', color: 'onBodyDim' })}>Preparing the {choice.set} cases. This takes a few seconds the first time.</p>}
         {!building && !chosen.cases.length && <p role="status" className={css({ py: '6', color: 'onBodyDim' })}>No cases here. Choose Any or another group.</p>}
         <div className={css({ display: 'grid', gap: '1.5', pt: '1', gridTemplateColumns: 'repeat(auto-fill, minmax(108px, 1fr))' })}>
           {chosen.cases.map((record) => <Tile key={record.id} record={record} note={yours?.notes.get(record.id)} picked={picked.has(record.id)} onToggle={() => toggle(record.id)} />)}
@@ -111,7 +111,7 @@ export function CaseSheet({ choice, chosen, building, yours, canBeYours, onChang
       <div className={css({ flexShrink: '0', display: 'flex', gap: '2', w: 'full', maxW: '960px', mx: 'auto', px: '4', pt: '2', pb: 'calc(env(safe-area-inset-bottom, 0px) + 12px)' })}>
         {picked.size > 0 && <button type="button" className={pill} onClick={() => onPick([])}>Clear</button>}
         <button type="button" disabled={!chosen.pool.length} onClick={onClose} className={css({ flex: '1', minH: '56px', borderRadius: 'sticker', bg: 'face', color: 'onFace', fontSize: 'lg', fontWeight: 'bold', cursor: 'pointer', _disabled: { opacity: '0.45', cursor: 'not-allowed' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '2px' } })}>
-          {chosen.pool.length === 1 ? 'Go, 1 case' : `Go, ${picked.size ? '' : 'all '}${chosen.pool.length} cases`}
+          {chosen.pool.length === 1 ? 'Practise 1 case' : `Practise ${picked.size ? '' : 'all '}${chosen.pool.length} cases`}
         </button>
       </div>
     </div>
@@ -130,7 +130,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 function SubsetPill({ subset, pressed, records, onClick }: { subset: string; pressed: boolean; records: AlgorithmRecord[]; onClick: () => void }) {
   const title = subsetTitle(subset)
   return (
-    <button type="button" aria-pressed={pressed} aria-label={title || `Group of ${records[0]?.algorithm ?? subset}`} className={pill} onClick={onClick}>
+    <button type="button" aria-pressed={pressed} aria-label={title || `${records[0]?.algorithm ?? subset} group`} className={pill} onClick={onClick}>
       {title || <CasePicture record={records[0]} size={36} silent />}
     </button>
   )

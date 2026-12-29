@@ -28,7 +28,7 @@ function subsetOption(set: CaseSet, value: string, records: AlgorithmRecord[]): 
   if (!style || !first) return { value, label: label || set, count: records.length }
   return {
     value, label, count: records.length,
-    spoken: label ? undefined : `${set} group of ${first.algorithm}, ${records.length} cases`,
+    spoken: label ? undefined : `${set} group, ${first.algorithm}, ${records.length} cases`,
     picture: <CasePreview setup={first.setup} set={first.set} slot={first.orientations[0]} style={style} size={72} label={label || `${set} group`} />
   }
 }
@@ -74,7 +74,7 @@ export function CaseListTrainer() {
   }
 
   if (library.error && !library.loaded) {
-    return <Notice tone="error">Local storage could not be opened: {library.error}. Cases cannot load and attempts will not be saved. Close other tabs of this app and reload.</Notice>
+    return <Notice tone="error">Your saved solves could not be opened: {library.error}. Cases cannot load and attempts will not be saved. Close other tabs of this app and reload.</Notice>
   }
 
   if (!library.loaded || !savedReady) {
@@ -87,7 +87,7 @@ export function CaseListTrainer() {
       <SetupSteps steps={steps} step={step} onStep={setStepOverride} onChoose={choose}>
         <section aria-label="Ready" className={css({ display: 'flex', flexDirection: 'column', gap: '5' })}>
           {library.building === set ? (
-            <Notice>Building the {set} cases. This takes a few seconds the first time.</Notice>
+            <Notice>Preparing the {set} cases. This takes a few seconds the first time.</Notice>
           ) : cases.length === 0 ? (
             <Notice>No {learning === 'All' ? '' : `${learning.toLowerCase()} `}cases in {set}{subset === 'All' ? '' : ` ${subsetTitle(subset) || 'in this group'}`}. Pick another learning state above.</Notice>
           ) : null}

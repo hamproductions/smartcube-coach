@@ -56,13 +56,13 @@ describe('Time attack trainer', () => {
     expect(await screen.findByRole('heading', { name: 'T perm' })).toBeInTheDocument()
     await user.keyboard(' ')
 
-    expect(await screen.findByRole('heading', { name: 'Misses for the next run' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Missed cases for the next run' })).toBeInTheDocument()
     expect(screen.getByText('Gave up')).toBeInTheDocument()
     await waitFor(async () => expect((await repositories.attempts.all()).map((attempt) => attempt.outcome).sort()).toEqual(['give-up', 'success']))
 
     await user.click(screen.getByRole('button', { name: 'New run' }))
     await user.click(screen.getByRole('button', { name: /^Clear/ }))
-    await user.click(await screen.findByRole('button', { name: /^Add last misses/ }))
+    await user.click(await screen.findByRole('button', { name: /^Add missed cases/ }))
     expect(screen.getByText('1 in the queue')).toBeInTheDocument()
   }, 60_000)
 })

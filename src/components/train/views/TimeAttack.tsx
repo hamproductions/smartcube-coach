@@ -73,7 +73,7 @@ export function TimeAttackTrainer() {
     const result = { input: state.input, startedAt: state.input === 'smart-cube' ? state.recognizedAt ?? state.startedAt : state.startedAt, endedAt: state.endedAt ?? performance.now(), success: Boolean(state.success), moves: state.moves }
     const attempt = timeAttackAttempt(record, run.current.id, targetMs, result)
     setResults((list) => [...list, { id: attempt.id, record, totalMs: attempt.totalMs, targetMs, success: result.success }])
-    library.saveAttempt(attempt).catch(() => setError('A result could not be saved. Local storage is unavailable, so this run is not stored.'))
+    library.saveAttempt(attempt).catch(() => setError('This run could not be saved. Free up some space on this device, or open the app outside private mode.'))
     goOn(record, attempt.targetSatisfied === true)
   }, [saved.targets, library, goOn])
 
@@ -128,7 +128,7 @@ export function TimeAttackTrainer() {
   useAnyTurn(cubeOn && library.loaded && current === 'targets' && ordered.length > 0, () => startRun(ordered))
   useAnyTurn(cubeOn && current === 'summary', () => startRun(runMisses.length ? runMisses : queue))
 
-  if (library.error && !library.loaded) return <Notice tone="error">Local storage could not be opened: {library.error}. Close other tabs of this app and reload.</Notice>
+  if (library.error && !library.loaded) return <Notice tone="error">Your saved solves could not be opened: {library.error}. Close other tabs of this app and reload.</Notice>
   if (!library.loaded || !savedReady) return <Notice>Loading your cases.</Notice>
 
   if (current === 'run' && attempt.state) {
@@ -169,7 +169,7 @@ export function TimeAttackTrainer() {
             <li key={record.id} className={cx(card, css({ display: 'flex', alignItems: 'center', gap: '3', p: '2', pr: '3', flexWrap: 'wrap' }))}>
               <CaseTag record={record} size={64} className={css({ flex: '1', minW: '150px', pl: '1', gap: '4', fontWeight: 'semibold', fontSize: 'md' })} />
               <label className={css({ display: 'flex', alignItems: 'center', gap: '2' })}>
-                <span className={labelText}>Target s</span>
+                <span className={labelText}>Target (s)</span>
                 <input
                   type="number"
                   min="0.1"
@@ -202,10 +202,10 @@ export function TimeAttackTrainer() {
         <span className={css({ fontSize: 'sm', color: 'inkVariant', flex: '1', minW: '160px' })}>
           {ordered.length ? `${ordered.length} in the queue` : 'Select the cases for the run, from any set.'}
         </span>
-        {misses.length > 0 && <Action onClick={() => select(misses.map((record) => record.id), true)}>Add last misses ({misses.length})</Action>}
+        {misses.length > 0 && <Action onClick={() => select(misses.map((record) => record.id), true)}>Add missed cases ({misses.length})</Action>}
         <Action primary hotkey="Enter" disabled={!ordered.length} onClick={() => setScreen('targets')}>Set targets</Action>
       </div>
-      {library.building === saved.set && <Notice>Building the {saved.set} cases. This takes a few seconds the first time.</Notice>}
+      {library.building === saved.set && <Notice>Preparing the {saved.set} cases. This takes a few seconds the first time.</Notice>}
       {library.error && <Notice tone="error">{library.error}. Choose another set or reload the page.</Notice>}
       <CaseGrid records={inSet} attempts={library.attempts} selected={new Set(saved.order)} onToggle={toggle} onSelect={select} puzzle={puzzle} shapes={saved.set === 'F2L'} />
     </div>
@@ -308,7 +308,7 @@ function Summary({ results, misses, onRunMisses, onAgain, onEdit, onNew }: {
       </div>
       {misses.length > 0 && (
         <section aria-labelledby="misses" className={css({ display: 'flex', flexDirection: 'column', gap: '2' })}>
-          <h2 id="misses" className={css({ fontSize: 'md', fontWeight: 'semibold' })}>Misses for the next run</h2>
+          <h2 id="misses" className={css({ fontSize: 'md', fontWeight: 'semibold' })}>Missed cases for the next run</h2>
           <ul className={css({ listStyle: 'none', m: '0', p: '0', display: 'flex', flexWrap: 'wrap', gap: '4', fontSize: 'sm', fontWeight: 'semibold' })}>
             {misses.map((record) => <li key={record.id}><CaseTag record={record} size={56} /></li>)}
           </ul>
@@ -316,7 +316,7 @@ function Summary({ results, misses, onRunMisses, onAgain, onEdit, onNew }: {
       )}
       <div className={css({ display: 'flex', flexWrap: 'wrap', gap: '2' })}>
         {misses.length > 0
-          ? <Action primary turn hotkey="Space" onClick={onRunMisses}>Run the misses ({misses.length})</Action>
+          ? <Action primary turn hotkey="Space" onClick={onRunMisses}>Run missed cases ({misses.length})</Action>
           : <Action primary turn hotkey="Space" onClick={onAgain}>Run again</Action>}
         {misses.length > 0 && <Action onClick={onAgain}>Run all again</Action>}
         <Action onClick={onEdit}>Edit targets</Action>

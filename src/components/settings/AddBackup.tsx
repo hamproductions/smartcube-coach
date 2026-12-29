@@ -17,10 +17,10 @@ export function AddBackup({ onAdded }: { onAdded: () => void }) {
     try {
       const before = await countSolves()
       let backup: unknown
-      try { backup = JSON.parse(await file.text()) } catch { throw new Error('That is not a Smartcube Coach backup') }
+      try { backup = JSON.parse(await file.text()) } catch { throw new Error('That is not a Smart Cube Coach backup. Choose a file made with Export all data.') }
       await addBackup({ backup } as Parameters<typeof addBackup>[0])
       const added = await countSolves() - before
-      setState({ text: added ? `Added ${added} ${added === 1 ? 'solve' : 'solves'} and everything else that was missing here.` : 'Every solve in it is here already. Whatever else was missing is added.' })
+      setState({ text: added ? `Added ${added} ${added === 1 ? 'solve' : 'solves'} and everything else that was missing here.` : 'You already had every solve in it. Anything else that was missing has been added.' })
       onAdded()
     } catch (error) {
       setState({ text: `${(error instanceof Error ? error.message : 'The backup could not be read').replace(/\.$/, '')}.`, isError: true })

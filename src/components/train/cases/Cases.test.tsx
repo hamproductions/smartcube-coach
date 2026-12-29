@@ -41,7 +41,7 @@ describe('Tools for cases', () => {
     const user = userEvent.setup()
     renderWithCube(<CaseListTrainer />)
     await chooseSetup(user, /^PLL \d+ cases$/)
-    await user.click(screen.getByRole('button', { name: 'Mark all learning' }))
+    await user.click(screen.getByRole('button', { name: 'Mark all as learning' }))
 
     await waitFor(async () => {
       const pll = (await repositories.algorithms.all()).filter((record) => record.set === 'PLL')

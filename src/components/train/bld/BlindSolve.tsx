@@ -45,8 +45,8 @@ export function BlindSolve() {
     const id = createId()
     void repositories.attempts.put(buildAttempt({
       caseId: 'bld-solve', family: 'bld-memo', protocol: 'memo-recall', generatorId: 'random-state', seed: id, scramble: live.current.scramble, constraintHash: 'bld-solve',
-      answer: success ? 'solved' : 'not solved', expectedAnswer: 'solved', success, completeMoveStream: true, note: 'Blind solve checked by the state of the cube'
-    }, { input: 'smart-cube', startedAt: memoAt, answerOpenedAt: turnAt ?? endedAt, endedAt })).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'This attempt could not be saved'))
+      answer: success ? 'solved' : 'not solved', expectedAnswer: 'solved', success, completeMoveStream: true, note: 'Blind solve, checked by your cube'
+    }, { input: 'smart-cube', startedAt: memoAt, answerOpenedAt: turnAt ?? endedAt, endedAt })).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'This attempt could not be saved. Make some space on this device before the next one.'))
   }, [go])
 
   const screen = useScreenCube(({ pattern }) => {

@@ -39,7 +39,7 @@ describe('Free pair trainer', () => {
     expect(index).toBeGreaterThanOrEqual(0)
     await user.click(screen.getByRole('button', { name: `Option ${index + 1}, ${prompt.options[index]}` }))
 
-    expect(await screen.findByText(/^Free in normal mode with .*, but 2gen rejects that finish\.$/)).toBeInTheDocument()
+    expect(await screen.findByText(/^.* keeps the pair free in Normal mode, but 2-gen does not allow those moves\.$/)).toBeInTheDocument()
     expect(screen.getByText('Not free')).toBeInTheDocument()
     await waitFor(async () => expect((await repositories.attempts.all()).some((attempt) => attempt.family === 'free-pair' && !attempt.answerCorrect && attempt.dataQuality.notes.includes('solved.no free-pair rule, 2gen mode'))).toBe(true))
   })

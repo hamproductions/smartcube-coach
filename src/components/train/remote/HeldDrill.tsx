@@ -49,15 +49,15 @@ export function HeldDrill() {
   const turned = remote ? isLive ? remote.turned : remote.shown : []
   const sides = reportedSides(rotation)
   const five = marks.length === FIVE && !last?.isHelped ? marks : undefined
-  const words = isBlind ? 'This cube has no gyroscope, so nobody can see it turn round here. "Easy ones first" works with it.'
-    : isShown ? sayHeld(last, five, last) : last ? '' : 'Solve the pair without turning the whole cube round.'
+  const words = isBlind ? 'This cube has no gyroscope, so the app cannot tell when you rotate it. Use "Easy ones first" instead.'
+    : isShown ? sayHeld(last, five, last) : last ? '' : 'Solve the pair without rotating the cube.'
   return (
     <DrillStage
-      title="Pairs held still" cubeLabel="The pair, show a way without turning round" isPressed={isHelped} onCube={held.help} drag={drag}
+      title="Pairs without rotations" cubeLabel="Pair. Show a solution without rotations" isPressed={isHelped} onCube={held.help} drag={drag}
       above={isHelped && remote ? <Algorithm steps={remote.steps} done={remote.done} back={remote.turns ? remote.wayBack : []} /> : <Marks marks={marks} label="held still" />}
       cube={shown && { setupAlg: [rotation, shown.record.setup, ...turned].filter(Boolean).join(' '), lean, mask: { style: 'pair', top: sides.U } }}
       startedAt={held.startedAt} last={isShown ? { success: last.success, turnMs: last.ms, isPlain: last.success && !isHeld(last) } : undefined} onCloseTime={() => { if (last) setClosed(last.id) }}
-      error={held.error} words={words} wordLines={2} onGo={held.go} line="Pairs  ·  held still" opener={opener} onOpen={() => setIsOpen(true)}
+      error={held.error} words={words} wordLines={2} onGo={held.go} line="Pairs  ·  no rotations" opener={opener} onOpen={() => setIsOpen(true)}
     >
       {isOpen && <HeldShelf results={results} cases={cases ?? []} onRemove={(id) => { held.forget(id); void library.removeAttempt(id) }} onClose={() => setIsOpen(false)} />}
     </DrillStage>

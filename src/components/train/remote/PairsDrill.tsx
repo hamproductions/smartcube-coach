@@ -27,10 +27,10 @@ export function PairsDrill() {
 
   const sides = reportedSides(rotation)
   const alg = passed ? [rotation, passed.setup] : start && [rotation, start.setup, ...turned]
-  const words = passed ? 'Here this pair was open, with both pieces on top.' : isShown ? sayPairs(last) : last ? '' : `Solve the four pairs. Take the ones with both pieces on top first.${isLive ? '' : ' Drag the cube to see its back.'}`
+  const words = passed ? 'This pair was easy here: both pieces were on top.' : isShown ? sayPairs(last) : last ? '' : `Solve the four pairs. Take the ones with both pieces on top first.${isLive ? '' : ' Drag the cube to see its back.'}`
   return (
     <DrillStage
-      title="Pairs" cubeLabel={passedBy(last ?? { pairs: [], isDone: false, lookMs: 0, ms: 0 }) ? 'The cube, show the easy pair that was open' : 'The cube'} isPressed={passed !== undefined} onCube={pairs.look} drag={drag}
+      title="Pairs" cubeLabel={passedBy(last ?? { pairs: [], isDone: false, lookMs: 0, ms: 0 }) ? 'Cube. Show the easy pair you missed' : 'The cube'} isPressed={passed !== undefined} onCube={pairs.look} drag={drag}
       cube={alg && { setupAlg: alg.filter(Boolean).join(' '), lean, highlight: passed?.pieces.map((piece) => piece.replace(/[URFDLB]/g, (side) => sides[side as Side])) }}
       startedAt={pairs.startedAt} last={isShown ? { success: last.isDone, turnMs: last.ms, isPlain: last.isDone && !isEasyFirst(last) } : undefined} onCloseTime={() => { if (last) setClosed(last.id) }}
       error={pairs.error} words={words} onGo={pairs.go} line="Pairs  ·  easy ones first" opener={opener} onOpen={() => setIsOpen(true)}

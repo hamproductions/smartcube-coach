@@ -23,7 +23,7 @@ const spoken = (group: CaseGroup) => `${group.title || `Group of ${group.records
 
 function Groups({ set, groups }: { set: CaseSet; groups: CaseGroup[] }) {
   return (
-    <Section id="groups" title="Choose a group" description={GROUP_STYLE[set] ? 'Every case in a group shares what its picture shows here.' : 'One group for each slot the pair goes into.'}>
+    <Section id="groups" title="Choose a group" description={GROUP_STYLE[set] ? 'The picture for each group shows what its cases have in common.' : 'One group for each slot the pair goes into.'}>
       <ul className={tileGrid}>
         {groups.map((group) => (
           <li key={group.id} className={css({ display: 'grid' })}>

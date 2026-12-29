@@ -24,7 +24,7 @@ export function Settings({ config, open, onToggle, onApply }: { config: BldConfi
       setError('')
       setSaved(true)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Those settings do not work')
+      setError(caught instanceof Error ? caught.message : 'Check the buffers and the letter scheme. The scheme needs 24 letters.')
       setSaved(false)
     }
   }

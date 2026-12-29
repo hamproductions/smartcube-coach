@@ -9,8 +9,8 @@ export function recordDrop(previous: number[], now: number) {
 /** The cube is always looked for again. Dropping over and over only changes what is said about it. */
 export function dropStatus(drops: number[]) {
   return drops.length <= USUAL_DROPS
-    ? 'Your cube is asleep or out of reach. Turn a side and it comes back.'
-    : 'Your cube keeps losing contact. Check its battery.'
+    ? 'Your cube is asleep or out of range. Turn a side to reconnect.'
+    : 'Your cube keeps losing its connection. Check its battery.'
 }
 
 export function reconnectDelayMs(drops: number[]) {

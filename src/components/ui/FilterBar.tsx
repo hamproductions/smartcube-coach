@@ -59,7 +59,7 @@ export function FilterBar({ filter, none, words, quick, sets, isBlack = false, o
           {sets && sets.all.length > 1 && (
             <Row label="Set"><div className={css({ display: 'flex', flexWrap: 'wrap', gap: '1.5' })}>{sets.all.map((name) => <button key={name} type="button" aria-pressed={sets.shown === name} onClick={() => { sets.onPick(sets.shown === name ? sets.own : name); onChange({ ...filter, caseId: '' }) }} className={pill}>{name}</button>)}</div></Row>
           )}
-          <Row label="From, to">
+          <Row label="Range">
             <div className={line}>
               <input type="date" aria-label="From" value={filter.from} max={filter.to || undefined} onChange={(event) => setDates({ from: event.target.value })} className={field} />
               <input type="date" aria-label="To" value={filter.to} min={filter.from || undefined} onChange={(event) => setDates({ to: event.target.value })} className={field} />

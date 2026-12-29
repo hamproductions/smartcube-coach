@@ -22,7 +22,7 @@ export function usePractising() {
   }, [])
 }
 
-export const NoStorage = ({ reason }: { reason: string }) => <div className={page}><p role="alert" className={css({ p: '8' })}>Local storage could not be opened: {reason}. Close other tabs of this app and reload.</p></div>
+export const NoStorage = ({ reason }: { reason: string }) => <div className={page}><p role="alert" className={css({ p: '8' })}>Your saved solves could not be opened: {reason}. Close other tabs of this app and reload.</p></div>
 
 /** What is being practised, in one line. Everything about it opens from here. */
 export function Line({ ref, disabled, onClick, children }: { ref: Ref<HTMLButtonElement>; disabled: boolean; onClick: () => void; children: ReactNode }) {
@@ -50,7 +50,7 @@ export function Clock({ startedAt, endedAt, last, byHand = false, canStart = fal
 const LONGEST_WAY_BACK = 5
 
 export function Algorithm({ steps, done, back }: { steps: string[]; done: number; back: string[] }) {
-  if (back.length > LONGEST_WAY_BACK) return <p role="status" className={css({ fontSize: 'md', fontWeight: 'semibold' })}>Off the algorithm. Start again.</p>
-  if (back.length > 0) return <p role="status" className={css({ fontSize: '22px', fontWeight: 'bold', wordSpacing: '0.15em' })}><span className={css({ fontSize: 'sm', fontWeight: 'medium', color: 'onBodyDim', mr: '2', wordSpacing: 'normal' })}>Back with</span>{back.join(' ')}</p>
+  if (back.length > LONGEST_WAY_BACK) return <p role="status" className={css({ fontSize: 'md', fontWeight: 'semibold' })}>That is not the algorithm. Start again.</p>
+  if (back.length > 0) return <p role="status" className={css({ fontSize: '22px', fontWeight: 'bold', wordSpacing: '0.15em' })}><span className={css({ fontSize: 'sm', fontWeight: 'medium', color: 'onBodyDim', mr: '2', wordSpacing: 'normal' })}>Undo with</span>{back.join(' ')}</p>
   return <Moves label="Algorithm" moves={steps} done={done} size={{ base: '20px', md: '30px' }} />
 }

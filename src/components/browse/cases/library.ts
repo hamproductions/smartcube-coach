@@ -17,17 +17,17 @@ export const SET_INFO: Record<CaseSet, SetInfo> = {
   PLL: { title: 'PLL', line: 'Move the last pieces home.', example: 'pll-t', sheets: ['pll', 'pll-two-sides'] },
   '2-Look OLL': { title: 'Two-look OLL', line: 'The top in two steps: edges, then corners.', example: 'eoll-line', sheets: ['oll'] },
   '2-Look PLL': { title: 'Two-look PLL', line: 'The last step in two: corners, then edges.', example: 'pll-ua', sheets: ['pll'] },
-  OCLL: { title: 'OCLL', line: 'The top cross is there, the corners still need turning.', example: 'oll-21', sheets: ['oll'] },
-  COLL: { title: 'COLL', line: 'The top cross is there. Turn and place all corners at once.', example: 'coll-s-1', sheets: ['coll'] },
+  OCLL: { title: 'OCLL', line: 'The top cross is done, but the corners still need turning.', example: 'oll-21', sheets: ['oll'] },
+  COLL: { title: 'COLL', line: 'The top cross is done. Turn and place all corners at once.', example: 'coll-s-1', sheets: ['coll'] },
   CMLL: { title: 'CMLL', line: 'For Roux: the four top corners at once, after both blocks.', example: 'cmll-t-1', sheets: [] },
   F2L: { title: 'F2L', line: 'One corner and its edge into their slot.', example: 'f2l-fr-4', sheets: ['f2l'] },
-  WVLS: { title: 'Winter variation', line: 'Put in the last pair and leave the top finished.', sheets: ['winter'] },
+  WVLS: { title: 'Winter variation', line: 'Insert the last pair and make the top all one colour at the same time.', sheets: ['winter'] },
   OLLCP: { title: 'OLLCP', line: 'An OLL that also places the corners.', sheets: [] },
-  VHLS: { title: 'VHLS', line: 'Put in the last pair and get the top cross with it.', sheets: [] },
-  ZBLL: { title: 'ZBLL', line: 'The top cross is there. Finish the cube with one algorithm.', sheets: [] },
+  VHLS: { title: 'VHLS', line: 'Put in the last pair and make the top cross at the same time.', sheets: [] },
+  ZBLL: { title: 'ZBLL', line: 'The top cross is done. Finish the cube with one algorithm.', sheets: [] },
   ZBLS: { title: 'ZBLS', line: 'Any last pair, with the top cross made on the way.', sheets: [] },
-  'L6E-EO': { title: 'Last six edges, flips', line: 'For Roux: turn the last six edges the right way round.', sheets: [] },
-  'L6E-EOLR': { title: 'Last six edges, flips and sides', line: 'For Roux: the flips, with the left and right edges taken along.', sheets: [] }
+  'L6E-EO': { title: 'Last six edges, EO', line: 'For Roux: turn the last six edges the right way round.', sheets: [] },
+  'L6E-EOLR': { title: 'Last six edges, EOLR', line: 'For Roux: flip the edges and set up the left and right edges at the same time.', sheets: [] }
 }
 
 /** Every set that owns cases. The two-look sets and OCLL only pick from these. */

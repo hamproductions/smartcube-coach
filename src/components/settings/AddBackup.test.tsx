@@ -28,14 +28,14 @@ it('brings back what the export saved, and leaves the solves here as they are', 
   expect(onAdded).toHaveBeenCalledOnce()
   expect((await repositories.solves.all()).map(({ id, penalty }) => [id, penalty]).sort()).toEqual([['both', '+2'], ['lost', 'none']])
   await pick(file)
-  expect(await screen.findByText(/is here already/)).toBeInTheDocument()
+  expect(await screen.findByText(/You already had every solve in it/)).toBeInTheDocument()
 })
 
 it('says what is wrong with another file and changes nothing', async () => {
   await repositories.solves.put(solve('here'))
   render(<AddBackup onAdded={() => {}} />)
   await pick('not json')
-  expect(await screen.findByRole('alert')).toHaveTextContent('That is not a Smartcube Coach backup.')
+  expect(await screen.findByRole('alert')).toHaveTextContent('That is not a Smart Cube Coach backup. Choose a file made with Export all data.')
   await pick(JSON.stringify({ ...await exportAllData(), stages: undefined }))
   await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('This backup is damaged. Nothing was changed.'))
   expect(await repositories.solves.all()).toHaveLength(1)

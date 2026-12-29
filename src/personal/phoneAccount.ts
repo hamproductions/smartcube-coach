@@ -21,7 +21,7 @@ declare global {
 
 /** Registered with the account service. A code sent to it is worth nothing without the secret kept here. */
 export const PHONE_ADDRESS = 'smartcube-coach://auth'
-const FAILED = 'That did not work. Press Connect to try again.'
+const FAILED = 'Could not connect to your account. Press Connect to try again.'
 
 /** `trying` from the moment the answer is there until its outcome is known. */
 type Asked = { state: string; verifier: string; trying?: true }
@@ -112,7 +112,7 @@ export function createPhoneAccount({ app, server, phone, collections, onApplied,
     const reply = code ? await phone.post(`${server}/auth/token`, { code, code_verifier: verifier }).catch(() => undefined) : { status: 400, body: null }
     const given = reply?.status === 200 ? (reply.body as { token?: string } | null)?.token : undefined
     if (!given) {
-      say(reply ? FAILED : 'Your account cannot be reached. Go online, then press Connect again.')
+      say(reply ? FAILED : 'Your account cannot be reached. Check your connection, then press Connect again.')
       return false
     }
     isNew = true

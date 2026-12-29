@@ -35,7 +35,7 @@ export function StudyLibrary() {
   const importPasted = () => {
     const parsed = parsePastedStudy(text)
     if (!parsed) {
-      setError('Needs a scramble on the first line and the solution on the lines below.')
+      setError('Put the scramble on the first line and the solution on the lines below.')
       return
     }
     const record: StudyRecord = {
@@ -91,7 +91,7 @@ export function StudyLibrary() {
         {studies === undefined ? null : all.length === 0 ? (
           <div className={cx(card, css({ p: { base: '5', md: '6' }, display: 'flex', flexDirection: 'column', gap: '3', alignItems: 'flex-start' }))}>
             <p className={css({ fontWeight: 'semibold' })}>Nothing saved yet</p>
-            <a href={routeHref({ section: 'browse', detail: 'read' })} className={secondaryButton}>Read a solve</a>
+            <a href={routeHref({ section: 'browse', detail: 'read' })} className={secondaryButton}>Study a solve</a>
           </div>
         ) : shown.length === 0 ? (
           <p className={css({ color: 'inkVariant', fontSize: 'sm' })}>No saved solve matches "{query.trim()}".</p>
@@ -120,7 +120,7 @@ export function StudyLibrary() {
                         onClick={() => {
                           void repositories.studies.remove(study.id)
                             .then(() => setStudies((current) => current?.filter((entry) => entry.id !== study.id)))
-                            .catch(() => setError('Could not delete that solve.'))
+                            .catch(() => setError('Could not delete that solve. Try again.'))
                         }}
                         className={dangerButton}
                       >Delete</button>

@@ -95,7 +95,7 @@ export async function connectWebCube(
   onStatus: (status: string) => void,
   options: { manualMac?: string; requestInitialState?: boolean; anyDevice?: boolean; device?: BluetoothDevice } = {}
 ): Promise<ConnectedCube> {
-  if (!supportsWebBluetooth()) throw new Error('Web Bluetooth requires Chromium on desktop or Android')
+  if (!supportsWebBluetooth()) throw new Error('This browser cannot connect to a cube. Use Chrome or Edge on a computer or an Android phone.')
   const manualMac = options.manualMac?.trim() ? normalizeCubeMac(options.manualMac) : undefined
   const { connectSmartCube } = await loadSmartCubeApi()
   let selectedDeviceName = ''
@@ -110,7 +110,7 @@ export async function connectWebCube(
       macAddressProvider: async (device, isFallbackCall) => {
         selectedDeviceName = device.name ?? ''
         if (manualMac) {
-          onStatus(`Using entered MAC ${manualMac} for ${selectedDeviceName || 'the selected device'}`)
+          onStatus(`Using the MAC address you entered, ${manualMac}, for ${selectedDeviceName || 'the selected device'}`)
           return manualMac
         }
         const remembered = rememberedMac(selectedDeviceName)

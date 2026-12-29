@@ -9,10 +9,10 @@ export function sayPhase({ phase, done, total, waiting, message }: Status) {
     case 'checking': return 'Comparing this device with your account'
     case 'sending': return `Sending${progress}`
     case 'receiving': return `Receiving${progress}`
-    case 'offline': return `Not connected.${unsent} It carries on by itself`
+    case 'offline': return `Not connected.${unsent} Syncing will resume by itself`
     case 'signed-out': return `Signed out.${unsent} Everything still works on this device`
     case 'full':
-    case 'failed': return message ?? 'The last sync did not finish'
+    case 'failed': return message ?? 'The last sync did not finish. Press Sync now'
     case 'idle': return waiting ? `Up to date, except for${unsent.replace(' wait on', ' waiting on').replace(' waits on', ' waiting on')}` : 'Up to date'
   }
 }

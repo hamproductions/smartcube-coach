@@ -22,13 +22,13 @@ describe('storage failure is reported, not disguised as empty', () => {
   it('tells the user their solve history could not be read', async () => {
     render(<HistoryRoute />)
 
-    await waitFor(() => expect(screen.getByText(/Local storage is unavailable/)).toBeInTheDocument())
-    expect(screen.getByText(/Nothing shown here is a real record/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText(/Your saved solves could not be opened/)).toBeInTheDocument())
+    expect(screen.getByText(/there are no stats to show/)).toBeInTheDocument()
   }, 20_000)
 
   it('tells the user the trainer could not load its cases', async () => {
     render(<CubeConnectionProvider><RemoteTrainer /></CubeConnectionProvider>)
 
-    await waitFor(() => expect(screen.getByText(/Local storage could not be opened/)).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText(/Your saved solves could not be opened/)).toBeInTheDocument())
   }, 20_000)
 })

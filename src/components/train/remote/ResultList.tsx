@@ -22,14 +22,14 @@ export function ResultList<T extends { id: string }>({ results, nouns, read, sum
   const [filter, setFilter] = useState(NO_FILTER)
   const [asked, setAsked] = useState<string>()
   const found = useMemo(() => narrow(results, read, filter, Date.now()), [results, read, filter])
-  if (!results.length) return <p className={css({ color: 'onBodyDim', fontSize: 'sm', lineHeight: '1.5' })}>Nothing done yet. Every {nouns[0]} you try is saved and shown here.</p>
+  if (!results.length) return <p className={css({ color: 'onBodyDim', fontSize: 'sm', lineHeight: '1.5' })}>No results yet. Every {nouns[0]} you try is saved and shown here.</p>
   return (
     <div className={css({ display: 'flex', flexDirection: 'column', gap: '4', fontVariantNumeric: 'tabular-nums' })}>
       <FilterBar filter={filter} none={NO_FILTER} words={inWords(found.length, nouns, filter)} isBlack quick={QUICK} onChange={setFilter} />
       <dl className={css({ display: 'grid', gridTemplateColumns: '1fr auto', rowGap: '1', '& dt': { color: 'onBodyDim' }, '& dd': { fontWeight: 'bold', textAlign: 'right' } })}>
         {sums(found).map(([label, value]) => <Fragment key={label}><dt>{label}</dt><dd>{value || DASH}</dd></Fragment>)}
       </dl>
-      <ul aria-label="One by one" className={css({ listStyle: 'none', m: '0', p: '0' })}>
+      <ul aria-label="All results" className={css({ listStyle: 'none', m: '0', p: '0' })}>
         {inOrder([...found].reverse(), read, filter.order).slice(0, SHOWN).map((result) => {
           const { title, detail } = line(result)
           const { ms, isMissed } = read(result)

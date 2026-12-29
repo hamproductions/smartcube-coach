@@ -28,10 +28,10 @@ export function requestedRecording(search = globalThis.location?.search ?? '') {
 export async function installRecordedCube(key: string): Promise<RecordedCube> {
   if (!import.meta.env.DEV) throw new Error('Recorded cubes are a development-only harness')
   const file = recordings[key]
-  if (!file) throw new Error(`Unknown recorded cube: ${key}`)
+  if (!file) throw new Error(`There is no recorded cube called ${key}. Choose another one.`)
 
   const response = await fetch(`/node_modules/smartcube-web-bluetooth/captures/${file}`)
-  if (!response.ok) throw new Error(`Recorded capture unavailable: ${file}`)
+  if (!response.ok) throw new Error(`Could not open the recording ${file}. Reload the page and try again.`)
   const fixture = await response.json() as FixtureSession
   const { installMockBluetoothFromFixture } = await import('../../node_modules/smartcube-web-bluetooth/src/test/bluetooth-mock/index')
   Object.defineProperty(globalThis.navigator, 'bluetooth', { value: undefined, writable: true, configurable: true })

@@ -24,6 +24,6 @@ describe('the guide that leads the page', () => {
   it('follows what costs the most in the solves, and says how many it read', () => {
     const lead = pickLead(GUIDES, { solves: demoSolves(20, 700), stages: [], attempts: [] })
     expect(lead?.guide.id).toBe('stop-less')
-    expect(lead?.why).toContain('Your last 20 solves')
+    expect(lead?.why).toContain('your last 20 solves')
   })
 })

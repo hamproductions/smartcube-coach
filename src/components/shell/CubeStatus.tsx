@@ -19,7 +19,7 @@ export function useConnectAction() {
   const connect = async () => {
     if (link.connecting) return
     await link.connect(bluetoothSource({ requestInitialState: true }))
-      .catch((error: unknown) => link.setStatus(error instanceof Error ? error.message : 'Could not connect to a cube'))
+      .catch((error: unknown) => link.setStatus(error instanceof Error ? error.message : 'Could not connect to your cube. Turn a side to wake it, then try again.'))
   }
   return { link, connect }
 }
@@ -54,7 +54,7 @@ export function CubeStatus({ onDone }: { onDone?: () => void }) {
         <button type="button" className={plainKey} onClick={() => { void resetTrackedCubeToSolved().then(() => link.setStatus(MARKED_SOLVED)); onDone?.() }}>My cube is solved</button>
         {handle && <button type="button" className={plainKey} onClick={() => { void link.disconnect(); onDone?.() }}>Disconnect</button>}
       </div>
-      <p className={css({ fontSize: 'sm', lineHeight: '1.4', color: 'onBodyDim' })}>Turning D four times says the same. During a solve, any side eight times drops it.</p>
+      <p className={css({ fontSize: 'sm', lineHeight: '1.4', color: 'onBodyDim' })}>Turning D four times does the same. During a solve, turn any side eight times to cancel it.</p>
     </section>
   )
 }

@@ -38,10 +38,10 @@ export function CrossDrill({ goal }: { goal?: 'cross' | 'pair' } = {}) {
 
   const style = phase === 'turning' ? 'covered' : phase === 'open' && !isAnswered && !crosses.isCrossIn ? 'cross' : 'full'
   const turned = remote ? isLive ? remote.turned : remote.shown : []
-  const hint = phase === 'open' && !isAnswered ? 'Finish it, or any side four times back: again.' : last ? '' : `Plan the whole cross${withPair ? ' and find the first pair' : ''}. Your first turn covers it.${isLive ? '' : ' Drag the cube to see its back.'}`
+  const hint = phase === 'open' && !isAnswered ? 'Finish it, or turn any side anticlockwise four times to start again.' : last ? '' : `Plan the whole cross${withPair ? ' and find the first pair' : ''}. Your first turn hides it.${isLive ? '' : ' Drag the cube to see its back.'}`
   return (
     <DrillStage
-      title="Cross" cubeLabel="The cross, show the shortest way" isPressed={isAnswered} onCube={ask} drag={drag}
+      title="Cross" cubeLabel="Cross. Show the shortest solution" isPressed={isAnswered} onCube={ask} drag={drag}
       above={isAnswered && remote && <Algorithm steps={remote.steps} done={remote.done} back={remote.turns ? remote.wayBack : []} />}
       cube={start && { setupAlg: [rotation, start.setup, ...turned].filter(Boolean).join(' '), lean, mask: { style, top: reportedSides(rotation).U } }}
       startedAt={crosses.startedAt} last={isShown ? { success: last.isDone, turnMs: last.ms + (last.pair?.ms ?? 0), isPlain: last.isDone && !isClean(last) } : undefined} onCloseTime={() => { if (last) setClosed(last.id) }}

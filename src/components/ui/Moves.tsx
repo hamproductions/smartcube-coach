@@ -37,7 +37,7 @@ export function WayBack({ back, lost }: { back: string[]; lost: string }) {
   return (
     <p className={css({ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: '2', rowGap: '1', fontSize: { base: 'md', md: 'lg' }, fontWeight: 'medium' })}>
       <strong className={css({ px: '2.5', py: '0.5', borderRadius: 'control', bg: 'stop', color: 'body', fontWeight: 'bold' })}>Wrong turn</strong>
-      {back.length > 0 ? <><span>Go back with</span><span className={css({ fontWeight: 'bold', fontSize: { base: 'lg', md: 'xl' } })}>{back.join(' ')}</span></> : <span>{lost}</span>}
+      {back.length > 0 ? <><span>Undo with</span><span className={css({ fontWeight: 'bold', fontSize: { base: 'lg', md: 'xl' } })}>{back.join(' ')}</span></> : <span>{lost}</span>}
     </p>
   )
 }

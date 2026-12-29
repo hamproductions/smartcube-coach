@@ -17,7 +17,7 @@ export function CrossSheet() {
         <div className={css({ w: '200px', flexShrink: '0' })}><EdgeMap stickers={WHOLE_CROSS} scheme={scheme} label={`The finished cross: ${scheme.F} in front, ${scheme.R} on the right, ${scheme.B} behind, ${scheme.L} on the left`} /></div>
         <div className={css({ display: 'grid', gap: '3', flex: '1 1 280px', maxW: '62ch' })}>
           <h2 className={css({ fontSize: { base: 'lg', md: 'xl' }, fontWeight: 'bold', lineHeight: '1.25', letterSpacing: '-0.01em' })}>With {scheme.F} in front: {scheme.R} on the right, {scheme.B} behind, {scheme.L} on the left.</h2>
-          <p className={hint}>Pictures look down on the cube with its sides folded out, front at the bottom, and the outer rim is the {scheme.D} side underneath. The edge shown is {scheme.D} and {scheme.F}, and the dashed outline is its home.</p>
+          <p className={hint}>Each picture shows the cube from above with its sides folded out and the front at the bottom. The outer rim is the {scheme.D} side underneath. The edge shown is {scheme.D} and {scheme.F}, and the dashed outline is its home.</p>
           <p className={hint}>For another edge, hold its colour in front. The turns keep every cross edge that is already home.</p>
         </div>
       </div>

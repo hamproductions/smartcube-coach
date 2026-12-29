@@ -215,11 +215,11 @@ it('says what a pair and a round came to', () => {
   const done = { success: true, isRound: false, isHelped: false, lookMs: 0, ms: 0 }
   const round = { ...done, isRound: true }
   const [once, again] = [{ isOwn: false, isAgain: false }, { isOwn: true, isAgain: true }]
-  expect(sayHeld(done, undefined, once)).toBe('Held still.')
-  expect(sayHeld(done, [true, true, true, true, true], once)).toBe('Held still in all five.')
+  expect(sayHeld(done, undefined, once)).toBe('No rotations.')
+  expect(sayHeld(done, [true, true, true, true, true], once)).toBe('No rotations in all five.')
   expect(sayHeld(done, [true, false, true, false, true], once)).toContain('in 2 of 5')
-  expect(sayHeld(round, undefined, again)).toBe('Solved, but you turned the cube round. Once more, held still. This is your own quickest way.')
-  expect(sayHeld(round, [true, true, true, true, false], { isOwn: false, isAgain: true })).toBe('Turned round or left in 1 of 5. Once more, held still.')
-  expect(sayHeld({ ...round, isHelped: true }, undefined, once)).toBe('Turned round. It comes back.')
+  expect(sayHeld(round, undefined, again)).toBe('Solved, but you rotated the cube. Once more, without rotating. This is your own quickest way.')
+  expect(sayHeld(round, [true, true, true, true, false], { isOwn: false, isAgain: true })).toBe('Rotated or given up in 1 of 5. Once more, without rotating.')
+  expect(sayHeld({ ...round, isHelped: true }, undefined, once)).toBe('Rotated. It comes back.')
   expect(sayHeld({ ...done, success: false }, undefined, { isOwn: false, isAgain: true })).toBe('Once more.')
 })

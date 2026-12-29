@@ -55,11 +55,11 @@ function TriggerCard({ row, scheme }: { row: TriggerSheetRow; scheme: ColorSchem
         <SlotDiagram {...picture} setup={trigger.moves} label={`Where the pair is after ${trigger.moves}`} />
       </div>
       <dl className={css({ m: '0', display: 'flex', flexWrap: 'wrap', columnGap: '8', rowGap: '3' })}>
-        <OtherWay label="Backwards" moves={back} />
+        <OtherWay label="Inverse" moves={back} />
         <OtherWay label="Mirrored" moves={mirror} />
       </dl>
       <div className={css({ display: 'grid', gap: '2' })}>
-        <h4 className={css({ fontSize: 'sm', color: 'inkVariant' })}>Cases with it</h4>
+        <h4 className={css({ fontSize: 'sm', color: 'inkVariant' })}>Cases that use it</h4>
         <CaseRow ids={cases.filter((id) => id.startsWith('oll-'))} />
         <CaseRow ids={cases.filter((id) => id.startsWith('pll-'))} named />
       </div>
@@ -73,8 +73,8 @@ export function TriggersSheet() {
   const scheme = useColourScheme()
   const cards = (wanted: (row: TriggerSheetRow) => boolean) => <div className={grid}>{TRIGGER_ROWS.filter(wanted).map((row) => <TriggerCard key={row.trigger.id} row={row} scheme={scheme} />)}</div>
   return (
-    <SheetFrame sheet={sheetInfo('triggers')} actions={<DrillButton trainer="pacer">Open turn pacer</DrillButton>}>
-      <p className={hint}>Each run starts from a finished front right pair, so the second picture shows where it takes that pair. The cases are the OLLs and PLLs whose algorithm in this app has the run in it.</p>
+    <SheetFrame sheet={sheetInfo('triggers')} actions={<DrillButton trainer="pacer">Open the turn pacer</DrillButton>}>
+      <p className={hint}>Each trigger starts with the front right pair solved, and the second picture shows where the pair ends up. The cases are the OLLs and PLLs whose algorithm in this app uses the trigger.</p>
       <Section id="triggers-four" title="Four turns">{cards((row) => row.trigger.moves.split(' ').length === 4)}</Section>
       <Section
         id="triggers-three"

@@ -20,9 +20,9 @@ import { primaryButton, secondaryButton } from '../ui/Page'
 const otherFor = (view: RoundView) => view.weeks?.find((entry) => entry.kind === view.loss?.kind && entry.other)
 const WHY_OTHER = {
   same: 'Your drill has not helped enough with this yet. Here is another exercise.',
-  trying: 'You are trying another exercise for this. On with it.',
-  helped: 'The other exercise works for this. On with it.',
-  better: 'On with the other exercise for this.'
+  trying: 'You are trying another exercise for this. Keep going.',
+  helped: 'The other exercise is helping with this. Keep going.',
+  better: 'Keep working on this with the other exercise.'
 }
 
 const small = css({ fontSize: 'md', lineHeight: '1.35', color: 'inkVariant' })

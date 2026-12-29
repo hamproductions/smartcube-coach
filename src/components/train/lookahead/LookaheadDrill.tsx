@@ -255,7 +255,7 @@ export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRoun
         {phase === 'cube-turning' ? (
           <>
             <p className={big}>{turned ? 'Keep your eyes on it.' : 'Find it, then turn.'}</p>
-            <p className={say}>{turned ? 'Do not lose the piece while your hands work.' : 'This is your cube, in your normal hold. Look at the lit spot. It does not have to be solved.'}</p>
+            <p className={say}>{turned ? 'Keep track of the piece while you turn.' : 'This is your cube, the way you normally hold it. Look at the lit spot. The cube does not have to be solved.'}</p>
             {along.state?.back.length ? <div role="status"><WayBack back={along.state.back} lost="" /></div> : null}
           </>
         ) : null}
@@ -278,7 +278,7 @@ export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRoun
               <Button ref={nextButton} variant="solid" onClick={next}>Next <Cue hotkey="Space" /></Button>
               {paced ? <Button onClick={replay}>Replay{cube ? null : <> <Cue hotkey="R" /></>}</Button> : null}
             </div>
-            {saveError ? <p role="alert" className={css({ fontSize: 'sm' })}>Could not save this attempt: {saveError}</p> : null}
+            {saveError ? <p role="alert" className={css({ fontSize: 'sm' })}>This attempt could not be saved. Try again. Details: {saveError}</p> : null}
           </>
         ) : null}
 

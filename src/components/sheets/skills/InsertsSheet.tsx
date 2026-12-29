@@ -44,7 +44,7 @@ function InsertGroups({ rows, picked }: { rows: Row[]; picked: string[] }) {
   if (!picked.length) return <ul className={grid}>{rows.map((row) => <InsertCard key={row.moves} row={row} picked={picked} />)}</ul>
   const what = picked.length > 1 ? 'pair' : 'piece'
   const groups = [
-    { title: `Keeps the ${what}`, rows: rows.filter((row) => kept(row, picked)), none: `No insert here keeps it. Turn the top first, or put the ${what} away now.` },
+    { title: `Keeps the ${what}`, rows: rows.filter((row) => kept(row, picked)), none: `Every insert here breaks up the pair. Turn the top first, or insert the ${what} now.` },
     { title: `Moves the ${what} out of place`, rows: rows.filter((row) => !kept(row, picked)), none: '' }
   ].filter((group) => group.rows.length || group.none)
   return (
@@ -83,7 +83,7 @@ function Key() {
   const item = css({ display: 'flex', alignItems: 'center', gap: '2' })
   return (
     <ul aria-label="Colours" className={css({ listStyle: 'none', p: '0', m: '0', display: 'flex', flexWrap: 'wrap', columnGap: '5', rowGap: '2', fontSize: 'sm' })}>
-      <li className={item}><span aria-hidden className={swatch} style={{ background: '#12b65a' }} />Safe, an arrow shows it turning with the top</li>
+      <li className={item}><span aria-hidden className={swatch} style={{ background: '#12b65a' }} />Safe. An arrow means it moves with the top</li>
       <li className={item}><span aria-hidden className={swatch} style={{ background: '#ffffff' }} />Goes into the slot</li>
       <li className={item}><span aria-hidden className={swatch} style={{ background: '#40444d' }} />Knocked away</li>
     </ul>
@@ -104,7 +104,7 @@ export function InsertsSheet() {
   const said = picked.length && rows ? `${rows[slot].filter((row) => kept(row, picked)).length} of ${rows[slot].length} inserts keep it` : ''
 
   return (
-    <SheetFrame sheet={sheetInfo('inserts')} actions={<DrillButton trainer="free-pair">Open free pair</DrillButton>}>
+    <SheetFrame sheet={sheetInfo('inserts')} actions={<DrillButton trainer="free-pair">Open the free pair sheet</DrillButton>}>
       <div className={css({ display: 'grid', gap: '8', gridTemplateColumns: 'minmax(0, 1fr)', lg: { gridTemplateColumns: '260px minmax(0, 1fr)' }, alignItems: 'start', _print: { display: 'block' } })}>
         <div className={css({ display: 'grid', gap: '6', gridTemplateColumns: 'minmax(0, 1fr)', sm: { gridTemplateColumns: 'repeat(2, minmax(0, 260px))' }, lg: { gridTemplateColumns: 'minmax(0, 1fr)', position: 'sticky', top: '6' } }, screenOnly)}>
           <div className={css({ display: 'grid', gap: '2.5', alignContent: 'start' })}>
@@ -122,7 +122,7 @@ export function InsertsSheet() {
         <div className={css({ display: 'grid', gap: '5', minW: '0', _print: { display: 'block' } })}>
           <p className={hint}>The top layer from above, front at the bottom. The small squares are the four slots, and no insert here disturbs the other three.</p>
           <Key />
-          {failed && <p role="alert">The maps could not be worked out. Reload the page.</p>}
+          {failed && <p role="alert">The maps did not load. Reload the page.</p>}
           {rows && INSERT_SLOTS.map((entry) => (
             <section key={entry} aria-label={`${SLOT_LABEL[entry]} inserts`} className={css(entry !== slot && { display: 'none' }, { _print: { display: 'block', mt: '6' } })}>
               <h2 className={sectionTitle} style={{ marginBottom: 12 }}>{SLOT_LABEL[entry]}</h2>

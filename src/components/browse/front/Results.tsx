@@ -62,7 +62,7 @@ export function Results({ query }: { query: string }) {
       {guides.length > 0 && <Section id="found-guides" title="Guides"><ul className={grid}>{guides.map((guide) => <Found key={guide.id} href={guideHref(guide.id)} title={guide.title} line={guide.line} face={topicOf(guide).face} />)}</ul></Section>}
       {sheets.length > 0 && <Section id="found-sheets" title="Sheets"><ul className={grid}>{sheets.map((sheet) => <Found key={sheet.id} href={routeHref({ section: 'sheets', detail: sheet.id })} title={sheet.title} line={sheet.line} face={sheet.face} />)}</ul></Section>}
       {cases.length > 0 && (
-        <Section id="found-cases" title="Cases" description={cases.length > many ? `${cases.length} match, the closest first.` : undefined}>
+        <Section id="found-cases" title="Cases" description={cases.length > many ? `Matches: ${cases.length}, closest first.` : undefined}>
           <CaseTiles label="Cases found" records={cases.slice(0, many)} />
           {cases.length > many && <p><button type="button" onClick={() => setMany((count) => count + MORE_CASES)} className={secondaryButton}>Show {Math.min(MORE_CASES, cases.length - many)} more</button></p>}
         </Section>

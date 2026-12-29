@@ -16,7 +16,7 @@ function Solutions({ entry }: { entry: SheetEntry }) {
   return (
     <span className={css({ display: 'flex', flexDirection: 'column', lineHeight: '1.35' })}>
       <span><span className={mark}>Yours</span><AlgText alg={entry.own} size="16px" /></span>
-      <span className={css({ color: 'inkVariant' })}><span className={mark}>Book</span><AlgText alg={entry.book} size="15px" printSize="11px" /></span>
+      <span className={css({ color: 'inkVariant' })}><span className={mark}>Standard</span><AlgText alg={entry.book} size="15px" printSize="11px" /></span>
     </span>
   )
 }

@@ -42,7 +42,7 @@ describe('the Solve page', () => {
     expect(ensureSharedCapture().snapshot.status).toBe('scrambling')
     expect(time()).toBe(solved)
     expect(screen.getByTestId('cube-3d')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Close the time' }))
+    await user.click(screen.getByRole('button', { name: 'Close the timer' }))
     expect(screen.queryByLabelText('Timer')).not.toBeInTheDocument()
     expect(screen.getByTestId('cube-3d')).toBeInTheDocument()
   }, 60_000)

@@ -3,8 +3,8 @@ import { noteConnection } from './connectionLog'
 import { dropStatus, reconnectDelayMs, recordDrop } from './reconnect'
 
 const LOOKING = 'Looking for your cube. Turn a side to wake it up.'
-export const RESTING = 'Your cube is resting. Touch the screen or turn it, and it comes back.'
-const GAVE_UP = 'Your cube did not come back. Turn a side and press Connect cube.'
+export const RESTING = 'Your cube is asleep. Tap the screen or turn a side to reconnect.'
+const GAVE_UP = 'Could not reconnect to your cube. Turn a side and press Connect cube.'
 const SEARCH_MS = 10 * 60_000
 const LONGEST_WAIT_MS = 5000
 /**

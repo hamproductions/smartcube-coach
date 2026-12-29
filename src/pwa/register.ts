@@ -25,7 +25,7 @@ export const isPractising = () => criticalActivity > 0
 
 /** Runs once when the app starts, so any page makes the app installable and ready for offline use. */
 export async function startPwa() {
-  if (!('serviceWorker' in navigator)) return change({ error: 'Offline shell unavailable: this browser has no service worker support' })
+  if (!('serviceWorker' in navigator)) return change({ error: 'This browser cannot run the app offline. Use an up-to-date Chrome, Edge or Safari.' })
 
   // Never run the offline shell against the dev server. The fetch handler in
   // public/sw.js is cache-first for same-origin GETs, and Vite's dev modules are
@@ -51,7 +51,7 @@ export async function startPwa() {
   try {
     registration = await navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`)
   } catch (error) {
-    return change({ error: `Offline shell unavailable: ${error instanceof Error ? error.message : 'registration failed'}` })
+    return change({ error: `The app could not be set up for offline use. Reload the page to try again. Details: ${error instanceof Error ? error.message : 'registration failed'}` })
   }
   const inspect = () => {
     if (registration?.waiting) change({ update: true })

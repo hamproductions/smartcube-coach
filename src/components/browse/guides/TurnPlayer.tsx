@@ -91,7 +91,7 @@ export function TurnPlayer({ setup, moves, name, ready = false, hands, onStep }:
       <TurnLine moves={turns} done={done} />
       <div className={css({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '2', _print: { display: 'none' } })}>
         <button type="button" onClick={play} aria-label={says(playing ? 'Pause' : ended ? 'Play again' : 'Play')} className={css(primaryRaw, small)}>{playing ? 'Pause' : ended ? 'Play again' : 'Play'}</button>
-        <button type="button" onClick={() => step(1)} aria-disabled={ended} aria-label={says('One turn')} className={css(secondaryRaw, small, ended && spent)}>One turn</button>
+        <button type="button" onClick={() => step(1)} aria-disabled={ended} aria-label={says('Next move')} className={css(secondaryRaw, small, ended && spent)}>Next move</button>
         <button type="button" onClick={() => step(-1)} aria-disabled={done === 0} aria-label={says('Back')} className={css(secondaryRaw, small, done === 0 && spent)}>Back</button>
         <button type="button" onClick={() => step(-turns.length)} aria-disabled={done === 0} aria-label={says('Start again')} className={css(secondaryRaw, small, done === 0 && spent)}>Start again</button>
       </div>

@@ -84,7 +84,7 @@ it('ignores an answer it did not ask for, a wrong code and other addresses', asy
   await settle()
   expect(mine.isConnected()).toBe(false)
   expect(reload).not.toHaveBeenCalled()
-  expect(mine.problem()).toMatch(/did not work/)
+  expect(mine.problem()).toMatch(/Could not connect to your account/)
 })
 
 it('says so when the account cannot be reached, until the next try', async () => {
@@ -186,7 +186,7 @@ it('says so at the next start when the app was closed in the middle of a sign-in
   opened(`${PHONE_ADDRESS}?code=once&state=${asked!.searchParams.get('state')}`)
   const next = account()
   await next.open()
-  expect(next.problem()).toMatch(/did not work/)
+  expect(next.problem()).toMatch(/Could not connect to your account/)
   const later = account()
   await later.open()
   expect(later.problem()).toBeUndefined()
@@ -197,5 +197,5 @@ it('does not blame the storage for an answer without a token', async () => {
   await mine.open()
   answers = () => ({ status: 200, body: null })
   await signIn(mine)
-  expect(mine.problem()).toMatch(/did not work/)
+  expect(mine.problem()).toMatch(/Could not connect to your account/)
 })

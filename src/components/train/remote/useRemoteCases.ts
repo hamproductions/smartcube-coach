@@ -146,7 +146,7 @@ export function useRemoteCases(options: Options) {
     const updated = updateMastery(record, success, turnMs)
     m.updated.set(record.id, updated)
     const finish = m.run && !m.queue.length ? { totalMs: at - (m.run.startedAt ?? at), solved: m.run.results.filter((entry) => entry.success).length } : undefined
-    const saved = onRecord(m.run ? asPartOfRun(attempt, m.run.id, m.run.cases, finish) : result.isCovered ? asCovered(attempt) : attempt, updated).catch(() => setError('This attempt could not be saved. Local storage is unavailable.'))
+    const saved = onRecord(m.run ? asPartOfRun(attempt, m.run.id, m.run.cases, finish) : result.isCovered ? asCovered(attempt) : attempt, updated).catch(() => setError('This attempt could not be saved. Free up some space on this device, or open the app outside private mode.'))
     if (!success && failedFirst && !m.run) m.queue = requeueFailed([record, ...m.queue], 0, record).slice(1)
     return { id: attempt.id, record, queue, saved }
   }, [])
@@ -160,7 +160,7 @@ export function useRemoteCases(options: Options) {
       m.queue = queue
       if (latest.current.active) show(m.record)
     }
-    void saved.then(() => latest.current.onTakeBack(id, record)).catch(() => setError('This attempt could not be taken back. Local storage is unavailable.'))
+    void saved.then(() => latest.current.onTakeBack(id, record)).catch(() => setError('This attempt could not be undone. Free up some space on this device, or open the app outside private mode.'))
   }, [show])
 
   const doubt = useGap(() => {

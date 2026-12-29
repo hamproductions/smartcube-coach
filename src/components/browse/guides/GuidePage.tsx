@@ -29,7 +29,7 @@ function Around({ guide }: { guide: Guide }) {
   const related = (guide.related ?? []).flatMap((id) => guideById(id) ?? [])
   if (!sheets.length && !drills.length && !related.length) return null
   return (
-    <aside aria-label="Around this guide" className={css(noPrint, { display: 'flex', flexDirection: 'column', gap: '7', position: { lg: 'sticky' }, top: { lg: '8' } })}>
+    <aside aria-label="Related to this guide" className={css(noPrint, { display: 'flex', flexDirection: 'column', gap: '7', position: { lg: 'sticky' }, top: { lg: '8' } })}>
       {drills.length > 0 && (
         <Aside title="Practise it">
           {drills.map((drill, index) => (
@@ -49,7 +49,7 @@ function Around({ guide }: { guide: Guide }) {
         </Aside>
       )}
       {related.length > 0 && (
-        <Aside title="Goes with it">
+        <Aside title="Related guides">
           <ul className={css(plainList)}>{related.map((entry) => <li key={entry.id}><a href={guideHref(entry.id)} className={linkRow}>{entry.title}</a></li>)}</ul>
         </Aside>
       )}

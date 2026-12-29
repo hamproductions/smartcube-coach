@@ -68,7 +68,7 @@ export function CaseGrid({ records, attempts, selected, onToggle, onSelect, puzz
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder={`${shaped.length} cases, by name or moves`}
+          placeholder={`Search ${shaped.length} cases by name or moves`}
           className={cx(css({
             flex: '1 1 240px', minW: '0', minH: '44px', px: '4', borderRadius: 'control', bg: 'container',
             color: 'ink', borderWidth: '2px', borderColor: 'outline', fontSize: 'sm', _placeholder: { color: 'inkVariant' }

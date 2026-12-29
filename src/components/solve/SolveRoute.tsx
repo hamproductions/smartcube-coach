@@ -176,7 +176,7 @@ export function SolveRoute() {
           kind={kind}
           insights={insights}
           picker={<KindPicker kind={kind} onPick={setCurrentKind} />}
-          note={isNormal ? undefined : 'These count on their own. The coach leaves them out.'}
+          note={isNormal ? undefined : 'These are counted separately. The coach leaves them out.'}
           onOpen={(id) => { setIsShelfOpen(false); setDetailId(id) }}
           onClose={() => setIsShelfOpen(false)}
         />

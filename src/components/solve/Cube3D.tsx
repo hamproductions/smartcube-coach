@@ -139,7 +139,7 @@ export function Cube3D({ setupAlg = '', viewRotation = '', size, gyro = false, g
       data-testid="cube-3d"
       data-setup-alg={setupAlg}
       data-view-rotation={viewRotation}
-      title={gyro ? 'Click to reset gyro: hold white up, green front' : undefined}
+      title={gyro ? 'Hold the cube with white on top and green in front, then click to reset the gyro' : undefined}
       onClick={gyro ? () => { basis.current = null } : undefined}
       className={css({ position: 'relative', flexShrink: 0, maxW: 'full' })}
       style={{ width: size ?? '100%', height: size ?? '100%' }}

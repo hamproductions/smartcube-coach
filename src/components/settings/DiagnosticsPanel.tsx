@@ -158,7 +158,7 @@ export function DiagnosticsPanel() {
           className={secondaryButton}
         >Perform this scramble and solve</button>
         <label className={cx(secondaryButton, css({ position: 'relative', cursor: 'pointer', _focusWithin: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' } }))}>
-          Replay capture through cube path
+          Replay a recording as if it came from the cube
           <input type="file" accept="application/json" className={css({ srOnly: true })} onChange={(event) => {
             const file = event.target.files?.[0]
             event.target.value = ''
@@ -191,7 +191,7 @@ export function DiagnosticsPanel() {
 
         <div className={css({ flex: '1', minH: '240px', display: 'flex', flexDirection: 'column', bg: 'surface', borderWidth: '1px', borderColor: 'floating', borderRadius: 'card', overflow: 'hidden' })}>
           <div className={css({ px: '3', py: '2', borderBottomWidth: '1px', borderColor: 'floating', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '3', flexWrap: 'wrap' })}>
-            <Label>Live receive stream</Label>
+            <Label>Live data from the cube</Label>
             <span className={css({ fontFamily: 'mono', fontSize: '2xs', color: cube.handle ? 'good' : 'inkVariant' })}>
               {capture
                 ? `${capture.status}, scramble ${capture.scrambleMoves.length}/${capture.scramble.split(/\s+/).filter(Boolean).length}, solve ${capture.solveMoves.length}`

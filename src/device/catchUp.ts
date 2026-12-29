@@ -4,12 +4,12 @@ import { isSolvedPattern } from '../domain/scramble'
 import { turnsBetween, type CubeMemory } from './cubeMemory'
 import type { CubeEvent, CubeInputHandle } from './inputSource'
 
-export const SOLVE_LOST = 'Contact was lost for too long, so that solve does not count. Here is a new scramble from where your cube is.'
-export const CONTACT_LOST = 'Contact was lost for a moment.'
-export const KEPT_AS_DNF = 'Contact was lost at the end of that solve. Nobody knows its time, so it is kept as DNF.'
+export const SOLVE_LOST = 'Your cube was disconnected for too long, so that solve does not count. Here is a new scramble that starts from your cube as it is now.'
+export const CONTACT_LOST = 'Your cube lost its connection for a moment.'
+export const KEPT_AS_DNF = 'Your cube lost its connection at the end of that solve. The time is unknown, so it is saved as a DNF.'
 export const timeUnsure = (seconds: number) => `${CONTACT_LOST} This time may be up to ${seconds} ${seconds === 1 ? 'second' : 'seconds'} too long.`
-export const TURNED_AWAY = 'Your cube was turned while it was away. Here is a new scramble from where it is.'
-export const PLACE_LOST = 'The app does not know where your cube is any more. Solve it, then turn D four times.'
+export const TURNED_AWAY = 'Your cube was turned while it was disconnected. Here is a new scramble that starts from your cube as it is now.'
+export const PLACE_LOST = 'The app has lost track of your cube. Solve it, then turn D four times.'
 
 const FEW_TURNS = 3
 /** A time that is unsure by more than this is no time. */

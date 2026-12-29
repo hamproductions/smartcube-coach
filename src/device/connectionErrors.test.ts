@@ -33,7 +33,7 @@ describe('connection failure messages', () => {
   })
 
   it('tells the user to wake a silent cube', () => {
-    expect(describeConnectionFailure(new Error('Timed out waiting for cube data.'), 'GAN i4').message).toContain('Turn a face to wake it')
+    expect(describeConnectionFailure(new Error('Timed out waiting for cube data.'), 'GAN i4').message).toContain('Turn a side to wake it')
   })
 
   it('passes an unknown failure through untouched', () => {

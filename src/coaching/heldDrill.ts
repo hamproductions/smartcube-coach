@@ -47,11 +47,11 @@ export const isHeld = ({ success, isRound }: HeldTry) => success && !isRound
 
 /** What the last pair, or the five it ended, came to. `isAgain`: the same pair is on the screen once more. */
 export function sayHeld(result: HeldTry, five: boolean[] | undefined, { isOwn, isAgain }: { isOwn: boolean; isAgain: boolean }) {
-  const all = five && (five.every(Boolean) ? 'Held still in all five.' : `Turned round or left in ${five.filter((held) => !held).length} of 5. Those come first now.`)
-  if (isHeld(result)) return all ?? 'Held still.'
+  const all = five && (five.every(Boolean) ? 'No rotations in all five.' : `Rotated or given up in ${five.filter((held) => !held).length} of 5. Those come first now.`)
+  if (isHeld(result)) return all ?? 'No rotations.'
   if (!result.success) return all ?? (isAgain ? 'Once more.' : 'Next one.')
-  if (!isAgain) return all ?? 'Turned round. It comes back.'
-  return `${all ? all.replace(' Those come first now.', '') : 'Solved, but you turned the cube round.'} Once more, held still.${isOwn ? ' This is your own quickest way.' : ''}`
+  if (!isAgain) return all ?? 'Rotated. It comes back.'
+  return `${all ? all.replace(' Those come first now.', '') : 'Solved, but you rotated the cube.'} Once more, without rotating.${isOwn ? ' This is your own quickest way.' : ''}`
 }
 
 const FROM = 'held-drill'

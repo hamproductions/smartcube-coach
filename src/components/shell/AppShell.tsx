@@ -41,7 +41,7 @@ export function AppShell({ active, isOpening, focused, asksForCube, children }: 
   const lit = HOME[active] ?? active
   return (
     <div className={css({ h: '100dvh', display: 'flex', flexDirection: { base: 'column', md: 'row' }, bg: 'surface', color: 'ink', _print: { display: 'block', h: 'auto', bg: 'white' } })}>
-      <a href="#main" onClick={(event) => { event.preventDefault(); document.getElementById('main')?.focus() }} className={css({ position: 'absolute', zIndex: '60', top: '2', left: '2', px: '4', py: '3', borderRadius: 'control', bg: 'cube.u', color: 'body', fontWeight: 'bold', transform: 'translateY(-200%)', _focus: { transform: 'none' } })}>Skip to the page</a>
+      <a href="#main" onClick={(event) => { event.preventDefault(); document.getElementById('main')?.focus() }} className={css({ position: 'absolute', zIndex: '60', top: '2', left: '2', px: '4', py: '3', borderRadius: 'control', bg: 'cube.u', color: 'body', fontWeight: 'bold', transform: 'translateY(-200%)', _focus: { transform: 'none' } })}>Skip to content</a>
 
       <div className={css({ order: { base: '2', md: '0' }, display: { base: focused ? 'none' : 'block', md: 'block' }, flexShrink: '0', w: { md: '92px' }, transition: 'background 160ms', _print: { display: 'none' } }, aside === 'gone' ? { bg: 'surface' } : { bg: 'body' })}>
         <nav aria-label="Primary" className={css({ h: 'full', display: 'flex', flexDirection: { base: 'row', md: 'column' }, gap: '1', px: { base: '1', md: '2' }, pt: { base: '1', md: 'calc(env(safe-area-inset-top, 0px) + 12px)' }, pb: { base: 'calc(env(safe-area-inset-bottom, 0px) + 4px)', md: '3' }, transition: 'opacity 160ms, visibility 160ms' }, isGone && { opacity: '0', visibility: 'hidden' })}>

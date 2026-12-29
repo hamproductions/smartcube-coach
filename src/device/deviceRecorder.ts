@@ -63,8 +63,8 @@ export class DeviceRecorder {
 
 export function parseDeviceSession(text: string): DeviceSessionRecord {
   const parsed = JSON.parse(text) as Partial<DeviceSessionRecord>
-  if (parsed.format !== 'smartcube-coach-session' || parsed.version !== 1) throw new Error('Not a Smart Cube Coach device session file')
-  if (!Array.isArray(parsed.events) || !parsed.events.length) throw new Error('Device session contains no events')
+  if (parsed.format !== 'smartcube-coach-session' || parsed.version !== 1) throw new Error('This file is not a Smart Cube Coach recording. Choose another file.')
+  if (!Array.isArray(parsed.events) || !parsed.events.length) throw new Error('This recording is empty. Choose another file.')
   return parsed as DeviceSessionRecord
 }
 
