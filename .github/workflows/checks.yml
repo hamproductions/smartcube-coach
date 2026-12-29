@@ -44,6 +44,12 @@ jobs:
       - run: bun run build
         env:
           VITE_BASE_PATH: /smartcube-coach/
+      - run: bun install --frozen-lockfile
+        working-directory: phone
+      - run: bunx tsc -p phone --pretty false
+      - run: bun run web
+        working-directory: phone
+      - run: bun phone/pack.ts dist/phone
       - uses: actions/upload-artifact@v4
         with:
           name: website

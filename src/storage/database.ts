@@ -84,6 +84,10 @@ export function getDatabase() {
       transaction.objectStore('meta').put({ key: 'schemaVersion', value: 5 })
       transaction.objectStore('meta').put({ key: 'analysisVersion', value: '1' })
     }
+  }).catch((error: unknown) => {
+    // A phone app that went back to the pages before finds the database of the newer ones. Stores are only ever added, so it stays readable.
+    if ((error as DOMException).name === 'VersionError') return openDB<SmartCubeCoachDatabase>(databaseName)
+    throw error
   }).then(async (database) => {
     const flag = await database.get('meta', 'needsSessionMigration')
     if (flag?.value) {

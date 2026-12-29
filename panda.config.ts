@@ -193,6 +193,8 @@ export default defineConfig({
     'button, a': { font: 'inherit', color: 'inherit' },
     ':where(a[href], button, summary, select, label[for], input[type=checkbox], input[type=radio], input[type=range], [role=button], [role=tab], [role=switch])': { cursor: 'pointer' },
     ':where(button, select, input, textarea):disabled': { cursor: 'not-allowed' },
+    // The finger sees that it landed before anything else is drawn.
+    ':is(a[href], button, summary, [role=button], [role=tab]):active:not(:disabled)': { opacity: '0.55' },
     ':where(button, a, input, select, textarea, summary):focus-visible': { outline: '3px solid {colors.ink}', outlineOffset: '2px' }
   },
 

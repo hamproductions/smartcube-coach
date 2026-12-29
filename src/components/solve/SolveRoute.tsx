@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAside, useStepAside } from '../../app/stepAside'
-import { deepenImportedSolve } from '../../coaching/history/importHistory'
 import { insightsFrom } from '../../coaching/insights'
 import { useRound } from '../../coaching/useRound'
 import type { CaptureSnapshot } from '../../device/capture'
@@ -10,17 +9,16 @@ import { setCurrentKind, useCurrentKind } from '../../device/currentKind'
 import { subscribeSolveSaved } from '../../device/recordCapture'
 import { keyboardTimerElapsedMs } from '../../domain/keyboardTimer'
 import type { SolveRecord, StageRecord } from '../../domain/models'
-import { recentStages } from '../../domain/recentStages'
-import { KINDS, kindOf, ofKind } from '../../domain/solveKind'
-import { repositories, setPenalty } from '../../storage/database'
+import { KINDS, ofKind } from '../../domain/solveKind'
+import { repositories } from '../../storage/database'
 import { setInspection, useInspection } from '../../storage/inspection'
 import { useConnectAction } from '../shell/CubeStatus'
 import { BreakdownDialog } from './BreakdownDialog'
 import { KindOfferCard, KindPicker } from './KindPicker'
 import { LiveCube, liveAlg } from './LiveCube'
 import { RoundCoach, useDrillByTurning } from './RoundCoach'
-import { SolveAnalysis } from './SolveAnalysis'
 import { SolveCockpit, type SolveMoment } from './SolveCockpit'
+import { SolveInFull } from './SolveInFull'
 import { averageRows, splitsOf, timeOf } from './solveRows'
 import { SolveShelf } from './SolveShelf'
 import { useHandTimer } from './useHandTimer'
@@ -136,17 +134,6 @@ export function SolveRoute() {
   const line = [kindName, ...averages.filter((row) => row.emphasis && /\d/.test(row.now)).map((row) => `${row.label} ${row.now}`)].join('  ·  ')
 
   const detail = allSolves.find((record) => record.id === detailId)
-  const history = useMemo(() => {
-    if (!detail) return []
-    const same = ofKind(allSolves, allStages, kindOf(detail))
-    return recentStages(same.solves, same.stages, detail.endedAt)
-  }, [detail, allSolves, allStages])
-  useEffect(() => {
-    if (!detail) return
-    let cancelled = false
-    void deepenImportedSolve(detail).then((fresh) => { if (fresh && !cancelled) readAgain() }).catch(() => undefined)
-    return () => { cancelled = true }
-  }, [detail, readAgain])
   const closeDetail = useCallback(() => setDetailId(undefined), [])
 
   const isListening = connected && capture.status === 'scrambling' && new Set(capture.scrambleMoves.map((move) => move[0])).size < 2
@@ -196,14 +183,7 @@ export function SolveRoute() {
       )}
       {detail && (
         <BreakdownDialog title={`Solve breakdown, ${detail.penalty === 'dnf' ? 'DNF' : `${timeOf(detail)} seconds`}`} onClose={closeDetail}>
-          <SolveAnalysis
-            solve={detail}
-            stages={allStages.filter((stage) => stage.solveId === detail.id).sort((left, right) => left.startEvent - right.startEvent)}
-            history={history}
-            onDeleted={() => { closeDetail(); readAgain() }}
-            penalty={detail.penalty === '+2' ? 'plus_two' : detail.penalty === 'dnf' ? 'dnf' : 'none'}
-            onPenalty={(next) => { void setPenalty(detail.id, next === 'plus_two' ? '+2' : next === 'dnf' ? 'dnf' : 'none').then(readAgain) }}
-          />
+          <SolveInFull solve={detail} solves={allSolves} stages={allStages} onDeleted={() => { closeDetail(); readAgain() }} onChanged={readAgain} />
         </BreakdownDialog>
       )}
     </>

@@ -31,8 +31,9 @@ const key = css({
 /**
  * `focused` is a running session: on a phone the bar gives its room to the cube, and Stop leads out.
  * `asksForCube` is a page with its own Connect button.
+ * `isOpening`: the page of the last tap is still being drawn, and the one before it steps back at once.
  */
-export function AppShell({ active, focused, asksForCube, children }: { active: Section; focused?: boolean; asksForCube?: boolean; children: ReactNode }) {
+export function AppShell({ active, isOpening, focused, asksForCube, children }: { active: Section; isOpening?: boolean; focused?: boolean; asksForCube?: boolean; children: ReactNode }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { handle, batteryLevel } = useCubeConnection()
   const aside = useAside()
@@ -64,7 +65,7 @@ export function AppShell({ active, focused, asksForCube, children }: { active: S
 
       <div className={css({ position: 'relative', order: '1', flex: '1', minW: '0', minH: '0', display: 'flex', flexDirection: 'column', bg: 'body', pt: 'env(safe-area-inset-top, 0px)', _print: { display: 'block' } })}>
         <CubeNotice isSaidOnPage={asksForCube} />
-        <main id="main" tabIndex={-1} className={css({ position: 'relative', flex: '1', minH: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', bg: 'surface', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' }, _print: { overflow: 'visible', display: 'block' } })}>{children}</main>
+        <main id="main" tabIndex={-1} aria-busy={isOpening || undefined} className={css({ transition: 'opacity 80ms', _loading: { opacity: '0.45' }, position: 'relative', flex: '1', minH: '0', overflowY: 'auto', display: 'flex', flexDirection: 'column', bg: 'surface', _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-3px' }, _print: { overflow: 'visible', display: 'block' } })}>{children}</main>
       </div>
       {isMenuOpen && <AppMenu onClose={() => setIsMenuOpen(false)} />}
     </div>
