@@ -198,7 +198,11 @@ describe('the Solve page', () => {
     renderWithCube(<SolveRoute />, cube.source)
     await waitFor(() => expect(currentTargetScramble()).not.toBe(''), { timeout: 20_000 })
     await act(async () => resetTrackedCubeToSolved())
-    await screen.findByText('Or turn the right side four times.', {}, { timeout: 20_000 })
+    await waitFor(() => {
+      const closed = within(screen.getByRole('region', { name: 'Coach' })).queryByRole('button', { expanded: false })
+      if (closed) fireEvent.click(closed)
+      expect(screen.getByText('Or turn the right side four times.')).toBeInTheDocument()
+    }, { timeout: 20_000 })
     for (let turn = 0; turn < 4; turn += 1) await act(async () => cube.turn('L'))
     await waitFor(() => expect(window.location.hash).not.toBe('#/solve'), { timeout: 10_000 })
     window.location.hash = ''
