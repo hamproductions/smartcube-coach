@@ -29,6 +29,12 @@ describe('keyboardTimer', () => {
     expect(isKeyboardTimerArmed(armed)).toBe(true)
   })
 
+  it('arms every hold, also where the sum of clock and threshold is rounded down', () => {
+    const missed = Array.from({ length: 3_000 }, (_, step) => 65_236 + step / 10)
+      .filter((start) => handleArmTimeout(handleSpaceDown(idleKeyboardTimerState, start), start + ARM_HOLD_MS).phase !== 'armed')
+    expect(missed).toEqual([])
+  })
+
   it('cancels back to idle when space is released before arming', () => {
     const held = handleSpaceDown(idleKeyboardTimerState, 0)
     const released = handleSpaceUp(held, 100, false)

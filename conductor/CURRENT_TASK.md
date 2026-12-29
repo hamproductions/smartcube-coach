@@ -2,11 +2,11 @@
 
 Live since 2026-12-30, 01:50: `d9756d6`, version 1.0.19, website and Android (`docs/releases/1.0.19.md`). The iPhone file on the release page was still 1.0.18, because GitHub had no Mac. The version is the run number of `apps.yml`.
 
-## Going out now: 1.0.20
+## Going out now: 1.0.21, with everything of 1.0.20
 Branch `feat/updates`, one commit on top of `d9756d6`: the phone app updates itself, saving and printing work inside it, and every tap answers at once. What was checked: `docs/releases/1.0.20.md`.
 - After the push: look at the website with solves stored by 1.0.19, and at `/phone/latest.json`.
 - When GitHub has no Mac: build the iPhone file here (`phone/README.md`).
-- 1.0.20 has to be installed once by hand. Later versions come by themselves.
+- 1.0.21 has to be installed once by hand. Later versions come by themselves.
 - Open: the paid Apple account with TestFlight, recommended in `docs/research/phone-updates-2026-12-30.md`, section 5.
 
 ## First next action

@@ -40,10 +40,10 @@ export function handleSpaceDown(state: KeyboardTimerState, now: number): Keyboar
 }
 
 export function handleArmTimeout(state: KeyboardTimerState, now: number): KeyboardTimerState {
-  if (state.phase === 'holding' && state.holdStartedAt !== undefined && now - state.holdStartedAt >= ARM_HOLD_MS) {
+  if (state.phase === 'holding' && state.holdStartedAt !== undefined && now >= state.holdStartedAt + ARM_HOLD_MS) {
     return { ...state, phase: 'armed' }
   }
-  if (state.phase === 'inspectionHolding' && state.holdStartedAt !== undefined && now - state.holdStartedAt >= ARM_HOLD_MS) {
+  if (state.phase === 'inspectionHolding' && state.holdStartedAt !== undefined && now >= state.holdStartedAt + ARM_HOLD_MS) {
     return { ...state, phase: 'inspectionArmed' }
   }
   return state

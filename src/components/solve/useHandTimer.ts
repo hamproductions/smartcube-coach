@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { newSharedScramble } from '../../device/CubeConnection'
 import { kindForSolve } from '../../device/currentKind'
 import { createId } from '../../domain/ids'
@@ -34,7 +34,8 @@ export function useHandTimer({ connected, pendingScramble, isReading, inspection
   const timerPhase = useRef(timer.phase)
   timerPhase.current = timer.phase
 
-  useEffect(() => {
+  // With the page and not after it: a key pressed as soon as the page is there counts.
+  useLayoutEffect(() => {
     const isSpace = (event: KeyboardEvent) => event.code === 'Space' || event.key === ' ' || event.key === 'Spacebar'
     const onKeyDown = (event: KeyboardEvent) => {
       // `event.target` is not always an Element (window/document dispatch), and calling
@@ -77,7 +78,7 @@ export function useHandTimer({ connected, pendingScramble, isReading, inspection
   }, [isTiming])
 
   const timerElement = useRef<HTMLDivElement>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onTouchStart = (event: TouchEvent) => {
       if (isOnCancel(event.target)) return
       const now = performance.now()
