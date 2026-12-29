@@ -11,6 +11,11 @@ Every gap of `docs/replace-acubemy.md` is closed except the newer acubemy solves
 
 Phone app: `phone/`, built by GitHub on every push to `main` and then started in an emulator there (`.github/workflows/check-android.yml`). Restore from a backup is open: agree with the sync work before starting it.
 
+## Looked at next, after the version with the cube in every moment
+Two timing suspicions from the review of `573b0a8`, not proven and left alone:
+- `capture.ts`, `judging`: a turn that waits behind another one is already in the tracked cube. When a new scramble is made in these few milliseconds, the turn may count twice. After a cancel the stillness timer heals it.
+- `CubeConnection.tsx`, `restartLostScramble`: it does not look again after the scramble is made. A solver who is back on the path by then still gets a new one, and the next turn can be called wrong.
+
 ## Release, after the owner's word
 1. `git fetch`; merge `origin/main` if it moved, then the full tests again. The last commit must not say `[skip ci]`.
 2. `git push origin coach-next-2:main`. GitHub tests and publishes the website, builds both phone apps, and starts the Android one in an emulator, which also opens the sign-in address.
