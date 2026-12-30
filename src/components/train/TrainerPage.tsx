@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
 import { navigate, routeHref } from '../../app/route'
+import { isWindowOpen } from '../../app/windows'
 import { suspendSolveCapture } from '../../device/CubeConnection'
 import { useTurning } from '../../device/cubeRemote'
 import { useCubeInUse } from '../../device/restingCube'
@@ -24,7 +25,7 @@ export function TrainerPage({ trainer, children }: { trainer: TrainerInfo; child
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
-      if (document.querySelector('[role=dialog]')) return
+      if (isWindowOpen()) return
       navigate({ section: 'train', detail: 'more' })
     }
     window.addEventListener('keydown', onKey)

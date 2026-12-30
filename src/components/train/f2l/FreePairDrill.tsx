@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { css, cx } from 'styled-system/css'
+import { useLetterKeys } from '../../../app/letterKeys'
 import { DASH } from '../../ui/Page'
 import { generateFreePairPrompt, gradeFreePair, type FreePairMode, type FreePairPrompt } from '../../../domain/freePair'
 import type { TrainerAttempt } from '../../../domain/models'
@@ -36,6 +37,7 @@ function explanation(prompt: FreePairPrompt, answer: number) {
 type Result = { success: boolean; ms: number }
 
 export function FreePairDrill({ startRound }: { startRound?: number }) {
+  const hasKeys = useLetterKeys()
   const [mode, setMode] = useState<FreePairMode>(() => readChoice(MODE_KEY, MODES, 'normal'))
   const [round, setRound] = useState(() => startRound ?? 1 + Math.floor(Math.random() * 900))
   const prompt = useMemo(() => promptFor(round, mode), [round, mode])
@@ -165,7 +167,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
                     key={`${round}-${index}`}
                     type="button"
                     aria-label={`Option ${index + 1}, ${option}`}
-                    aria-keyshortcuts={CHOICE_KEYS[index]}
+                    aria-keyshortcuts={hasKeys ? CHOICE_KEYS[index] : undefined}
                     disabled={answered}
                     onClick={(event: MouseEvent) => pick(index, event.detail === 0 ? 'keyboard' : 'pointer')}
                     className={css(
@@ -185,7 +187,7 @@ export function FreePairDrill({ startRound }: { startRound?: number }) {
 
             {answered ? null : (
               <div className={row}>
-                {!connected && <span className={css({ fontSize: 'sm' })}>Pick with <Key>1</Key> to <Key>{CHOICE_KEYS[Math.min(prompt.options.length, CHOICE_KEYS.length) - 1]}</Key></span>}
+                {!connected && hasKeys && <span className={css({ fontSize: 'sm' })}>Pick with <Key>1</Key> to <Key>{CHOICE_KEYS[Math.min(prompt.options.length, CHOICE_KEYS.length) - 1]}</Key></span>}
                 <Button onClick={nextPosition}>Skip</Button>
                 <SkipHint />
               </div>

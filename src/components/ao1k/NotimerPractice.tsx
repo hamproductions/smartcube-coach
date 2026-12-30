@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { css } from 'styled-system/css'
+import { isWindowOpen } from '../../app/windows'
 import { Cube3D } from '../solve/Cube3D'
 import { Button } from '../ui/Button'
 import { viewRotationForHold } from '../../domain/cubeHold'
@@ -118,7 +119,7 @@ export function NotimerPractice({ store }: NotimerPracticeProps) {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target instanceof HTMLElement ? event.target : null
       if (target && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName)) return
-      if (event.code !== 'Space' && event.key !== 'Enter') return
+      if ((event.code !== 'Space' && event.key !== 'Enter') || isWindowOpen()) return
       event.preventDefault()
       void goToNext()
     }

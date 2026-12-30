@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
+import { isLetterKeyOff } from '../../../app/letterKeys'
+import { isWindowOpen } from '../../../app/windows'
 import { DASH } from '../../ui/Page'
 import { Cube3D } from '../../solve/Cube3D'
 import { cubeBox } from '../Stage'
@@ -83,8 +85,7 @@ export function useKeys(handler: (event: KeyboardEvent) => boolean | void) {
   ref.current = handler
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
-      if (document.querySelector('[role=dialog]')) return
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isLetterKeyOff(event) || isWindowOpen()) return
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
       if ((event.key === ' ' || event.key === 'Enter') && event.target instanceof Element && event.target.closest('button, a')) return
       if (ref.current(event)) event.preventDefault()

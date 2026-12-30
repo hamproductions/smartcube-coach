@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { KPuzzle } from 'cubing/kpuzzle'
 import { puzzles } from 'cubing/puzzles'
+import { isLetterKeyOff } from '../../../app/letterKeys'
+import { isWindowOpen } from '../../../app/windows'
 import type { AlgorithmRecord, TrainerAttempt } from '../../../domain/models'
 import { buildF2lCases } from '../../../domain/f2lCases'
 import { f2lCatalogue } from '../../../domain/f2lCatalogue'
@@ -193,9 +195,8 @@ export function useKeys(handler: (key: string) => boolean | void, active = true)
   useEffect(() => {
     if (!active) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isLetterKeyOff(event) || isWindowOpen()) return
       if (typingTarget(event.target)) return
-      if (document.querySelector('[role=dialog]')) return
       const key = event.key === ' ' ? 'Space' : event.key
       if ((key === 'Space' || key === 'Enter') && event.target instanceof Element && event.target.closest('button, a, select, [role=button]')) return
       if (latest.current(key) === true) event.preventDefault()

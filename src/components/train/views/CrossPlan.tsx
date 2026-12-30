@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { css } from 'styled-system/css'
+import { isWindowOpen } from '../../../app/windows'
 import { Button } from '../../ui/Button'
 import { Cube3D } from '../../solve/Cube3D'
 import { viewRotationForHold } from '../../../domain/cubeHold'
@@ -34,6 +35,7 @@ export function CrossPlanTrainer() {
   const [checking, setChecking] = useState(false)
   const [now, setNow] = useState(() => performance.now())
   const [history, setHistory] = useState<Verdict[]>([])
+  const nextButton = useRef<HTMLButtonElement>(null)
   const [error, setError] = useState<string>()
   const input = useRef<HTMLInputElement>(null)
   const frame = useMemo(() => heldFrame(rotation), [rotation])
@@ -58,6 +60,8 @@ export function CrossPlanTrainer() {
     }).catch(() => undefined)
     void next()
   }, [next])
+
+  useEffect(() => { if (verdict) nextButton.current?.focus({ preventScroll: true }) }, [verdict])
 
   const beginInspection = useCallback(() => {
     setRound((current) => current && current.startedAt === undefined ? { ...current, startedAt: performance.now() } : current)
@@ -121,7 +125,8 @@ export function CrossPlanTrainer() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.metaKey || event.ctrlKey || event.altKey || isWindowOpen()) return
+      if (event.target instanceof Element && event.target.closest('input, textarea, select, button, a')) return
       if (verdict && (event.code === 'Space' || event.key === 'Enter')) {
         event.preventDefault()
         void next()
@@ -194,11 +199,11 @@ export function CrossPlanTrainer() {
             {error && <p role="alert" className={css({ color: 'error', fontSize: 'sm' })}>{error}</p>}
           </form>
         ) : (
-          <section aria-label="Result" aria-live="polite" className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
-            <h2 className={big}>{verdict.solved ? 'Cross solved' : 'Cross not solved'}</h2>
-            <p className={say}>Your plan: {verdict.yours} move{verdict.yours === 1 ? '' : 's'}{verdict.optimal !== undefined ? `. Shortest: ${verdict.optimal}.` : '.'}</p>
+          <section aria-label="Result" className={css({ display: 'flex', flexDirection: 'column', gap: '4' })}>
+            <h2 id="cross-result" className={big}>{verdict.solved ? 'Cross solved' : 'Cross not solved'}</h2>
+            <p id="cross-moves" className={say}>Your plan: {verdict.yours} move{verdict.yours === 1 ? '' : 's'}{verdict.optimal !== undefined ? `. Shortest: ${verdict.optimal}.` : '.'}</p>
             {shownSolution.length > 0 && <div className={css({ display: 'grid', gap: '1' })}><span className={css({ fontSize: 'sm' })}>Shortest cross, playing on the cube</span><span className={algorithm}>{shownSolution.join(' ')}</span></div>}
-            <div className={row}><Button variant="solid" onClick={() => void next()}>Next scramble <Cue hotkey="Space" /></Button></div>
+            <div className={row}><Button ref={nextButton} aria-describedby="cross-result cross-moves" variant="solid" onClick={() => void next()}>Next scramble <Cue hotkey="Space" /></Button></div>
           </section>
         )}
       </Stage>

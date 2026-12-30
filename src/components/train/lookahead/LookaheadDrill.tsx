@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
+import { isLetterKeyOff } from '../../../app/letterKeys'
+import { isWindowOpen } from '../../../app/windows'
 import type { KPattern } from 'cubing/kpuzzle'
 import type { TrainerAttempt } from '../../../domain/models'
 import { repositories } from '../../../storage/database'
@@ -177,7 +179,7 @@ export function LookaheadDrill<R extends LookaheadRound>({ trainerId, createRoun
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isLetterKeyOff(event) || isWindowOpen()) return
       if (event.target instanceof Element && event.target.closest('input, textarea, select, button, a, [contenteditable="true"]')) return
       if (event.key === ' ' || event.key === 'Enter') {
         if (phase === 'ready') start()

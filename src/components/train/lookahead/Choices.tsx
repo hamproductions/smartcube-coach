@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
+import { isLetterKeyOff, useLetterKeys } from '../../../app/letterKeys'
+import { isWindowOpen } from '../../../app/windows'
 import { useCubeOn, useCubeTurns } from '../../../device/cubeRemote'
 import { reportedSides, type Side } from '../../../domain/cubeHold'
 import { SideKey } from '../../ui/CubeCue'
@@ -14,7 +16,7 @@ export function useChoiceKeys(ids: string[], active: boolean, onPick: (id: strin
   useEffect(() => {
     if (!active) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isLetterKeyOff(event) || isWindowOpen()) return
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
       const index = CHOICE_KEYS.indexOf(event.key)
       if (index < 0 || index >= ids.length) return
@@ -111,16 +113,17 @@ const dimStyle = css.raw({ opacity: '0.45' })
 const keyClass = css({ position: 'absolute', top: '0.5', left: '1', fontSize: '2xs', color: 'inkVariant', lineHeight: '1.3' })
 
 export function ChoiceButton({ id, shortcut, side, active, mark, onPick, children, label }: { id: string; shortcut?: string; side?: Side; active: boolean; mark?: ChoiceMark; onPick: (id: string, input: AnswerInput) => void; children: ReactNode; label?: string }) {
+  const hasKeys = useLetterKeys()
   return (
     <button
       type="button"
       aria-label={label}
-      aria-keyshortcuts={shortcut}
+      aria-keyshortcuts={hasKeys ? shortcut : undefined}
       disabled={!active}
       onClick={(event) => onPick(id, inputOf(event))}
       className={css(choiceStyle, mark ? markStyle[mark] : undefined, !active && !mark ? dimStyle : undefined)}
     >
-      {shortcut && active ? <span aria-hidden className={keyClass}>{shortcut}</span> : null}
+      {shortcut && active && hasKeys ? <span aria-hidden className={keyClass}>{shortcut}</span> : null}
       {side && active ? <SideKey side={side} /> : null}
       {children}
     </button>

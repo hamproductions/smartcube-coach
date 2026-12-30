@@ -1,4 +1,5 @@
 import { css } from 'styled-system/css'
+import { useLetterKeys } from '../../app/letterKeys'
 import type { Side } from '../../domain/cubeHold'
 import { useCubeOn } from '../../device/cubeRemote'
 
@@ -19,8 +20,9 @@ export function SideKey({ side, size = 24 }: { side: Side; size?: number }) {
 /** What fires this button without touching the screen: a turn when a cube is on, a key otherwise. */
 export function Cue({ hotkey }: { hotkey?: string }) {
   const cube = useCubeOn()
+  const hasKeys = useLetterKeys()
   if (cube) return <span className={css({ fontSize: 'xs', fontWeight: 'medium' })}>or turn any side</span>
-  if (!hotkey) return null
+  if (!hotkey || (hotkey.length === 1 && !hasKeys)) return null
   return <kbd className={css({ px: '1.5', py: '0.5', borderRadius: '6px', borderWidth: '1px', borderColor: 'currentColor', fontFamily: 'sans', fontSize: '11px', fontWeight: 'medium', display: { base: 'none', md: 'inline' } })}>{hotkey}</kbd>
 }
 

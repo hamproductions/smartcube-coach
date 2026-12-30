@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { css, cx } from 'styled-system/css'
+import { useLetterKeys } from '../../../app/letterKeys'
 import { useCubeOn } from '../../../device/cubeRemote'
 import { Cue } from '../../ui/CubeCue'
 import { DASH, primaryRaw, secondaryRaw } from '../../ui/Page'
@@ -40,7 +41,9 @@ export function Chip({ active, count, children, className, ...props }: ButtonHTM
 
 /** A keyboard key, shown only while the keyboard is what drives the trainer. */
 export function Key({ children }: { children: ReactNode }) {
-  if (useCubeOn()) return null
+  const cube = useCubeOn()
+  const hasKeys = useLetterKeys()
+  if (cube || (typeof children === 'string' && children.length === 1 && !hasKeys)) return null
   return <kbd className={css({ px: '1.5', py: '0.5', borderRadius: '6px', borderWidth: '1px', borderColor: 'currentColor', fontFamily: 'sans', fontSize: '11px', fontWeight: 'medium', display: { base: 'none', md: 'inline' } })}>{children}</kbd>
 }
 

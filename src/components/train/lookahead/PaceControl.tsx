@@ -12,7 +12,7 @@ export function PaceControl({ pace, onChange }: { pace: Pace; onChange: (pace: P
             type="button"
             aria-pressed={pace === option}
             onClick={() => onChange(option)}
-            className={css(css.raw({ minH: 'touch', minW: '16', px: '3', borderRadius: '9px', fontSize: 'sm', fontWeight: 'semibold', cursor: 'pointer', color: 'onBodyDim', bg: 'key', _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '1px' } }), pace === option ? css.raw({ bg: 'face', color: 'onFace', _hover: { color: 'onFace' } }) : undefined)}
+            className={css(css.raw({ minH: 'touch', minW: '16', px: '3', borderRadius: '9px', fontSize: 'sm', fontWeight: 'semibold', cursor: 'pointer', color: 'onBodyDim', bg: 'key', _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'currentColor', outlineOffset: '-3px' } }), pace === option ? css.raw({ bg: 'face', color: 'onFace', _hover: { color: 'onFace' } }) : undefined)}
           >
             {PACE_LABEL[option]}
           </button>

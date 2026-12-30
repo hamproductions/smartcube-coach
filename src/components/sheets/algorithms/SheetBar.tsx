@@ -21,7 +21,7 @@ export function SlotSwitch({ slot, onSlot }: { slot: Slot; onSlot: (slot: Slot) 
         {SLOTS.map(([value, label]) => (
           <label key={value} className={css({
             display: 'grid', placeItems: 'center', minH: '44px', px: '4', borderRadius: 'control', bg: 'key', color: 'onBodyDim', fontSize: 'sm', fontWeight: 'semibold', cursor: 'pointer', _hover: { color: 'onBody' },
-            '&:has(:checked)': { bg: 'face', color: 'onFace' }, '&:has(:focus-visible)': { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' }
+            '&:has(:checked)': { bg: 'face', color: 'onFace' }, '&:has(:focus-visible)': { outline: '3px solid', outlineColor: 'currentColor', outlineOffset: '-3px' }
           })}>
             <input type="radio" name="sheet-slot" value={value} checked={slot === value} onChange={() => onSlot(value)} className={css({ position: 'absolute', opacity: '0', w: '1px', h: '1px' })} />
             {label}

@@ -1,11 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Later } from '../ui/Later'
+import { hasDialogs, useOpener } from '../ui/Sheet'
 import { css } from 'styled-system/css'
 
 export function BreakdownDialog({ title, onClose, children }: { title: string; onClose(): void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null)
   const close = useRef<HTMLButtonElement>(null)
+  useOpener()
   useEffect(() => {
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    if (hasDialogs() && !dialog.current?.open) dialog.current?.showModal()
     close.current?.focus()
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return
@@ -13,15 +16,18 @@ export function BreakdownDialog({ title, onClose, children }: { title: string; o
       onClose()
     }
     window.addEventListener('keydown', onKey)
-    return () => { window.removeEventListener('keydown', onKey); previous?.focus() }
+    return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
   return (
-    <div
+    <dialog
+      ref={dialog}
+      open={!hasDialogs() || undefined}
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      onClose={onClose}
       onClick={onClose}
-      className={css({ position: 'fixed', inset: '0', zIndex: '50', bg: 'scrim', display: 'flex', justifyContent: 'center', p: { base: '0', lg: '6' } })}
+      className={css({ position: 'fixed', inset: '0', w: 'full', h: 'full', maxW: 'none', maxH: 'none', m: '0', border: 'none', zIndex: '50', bg: 'scrim', color: 'ink', display: 'flex', justifyContent: 'center', p: { base: '0', lg: '6' }, _backdrop: { bg: 'transparent' } })}
     >
       <div
         onClick={(event) => event.stopPropagation()}
@@ -38,6 +44,6 @@ export function BreakdownDialog({ title, onClose, children }: { title: string; o
         </div>
         <div className={css({ flex: '1', minH: '0', overflowY: 'auto', px: { base: '4', md: '8' }, py: { base: '5', md: '8' } })}><Later>{children}</Later></div>
       </div>
-    </div>
+    </dialog>
   )
 }

@@ -1,5 +1,6 @@
 import { forwardRef, useState, type KeyboardEvent, type Ref } from 'react'
 import { css, cx } from 'styled-system/css'
+import { useLetterKeys } from '../../../app/letterKeys'
 import { Button } from '../../ui/Button'
 import { parseCount, toPairs, type Step, type StepInput } from './memo'
 import { choiceClass, fieldClass, focusRing, kbdClass } from './ui'
@@ -30,6 +31,7 @@ const HINT: Record<Step['id'], string> = {
 
 export const StepForm = forwardRef<HTMLInputElement | HTMLDivElement, Props>(function StepForm({ step, last, canGoBack, draft, onDraft, onSubmit, onBack, onSkip }, ref) {
   const [error, setError] = useState('')
+  const hasKeys = useLetterKeys()
 
   const submit = (value: string, input: StepInput) => {
     if (step.kind === 'count' && parseCount(value, step.max ?? 12) === undefined) {
@@ -96,7 +98,7 @@ export const StepForm = forwardRef<HTMLInputElement | HTMLDivElement, Props>(fun
         <div ref={ref as Ref<HTMLDivElement>} tabIndex={-1} role="group" aria-label="Parity" aria-describedby={`bld-hint-${step.id}`} className={css({ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '2', outline: 'none' })}>
           {['No', 'Yes'].map((value, index) => (
             <button key={value} type="button" data-picked={draft === value || undefined} className={parityClass} onClick={() => submit(value, 'pointer')}>
-              {value} <kbd className={kbdClass}>{index + 1}</kbd>
+              {value} {hasKeys && <kbd className={kbdClass}>{index + 1}</kbd>}
             </button>
           ))}
         </div>

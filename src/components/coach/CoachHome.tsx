@@ -120,7 +120,7 @@ export function CoachHome() {
   return (
     <>
       <OneThing label="Coach" foot={(
-        <button type="button" aria-haspopup="dialog" aria-label="Everything for today" onClick={() => setIsOpen(true)} className={footKey}>
+        <button type="button" aria-haspopup="dialog" aria-label={`${resume ? 'Today' : minutes(short)}, everything for today`} onClick={() => setIsOpen(true)} className={footKey}>
           <span aria-hidden className={css({ display: 'flex', gap: '1.5' })}>{shown.blocks.map((block) => <BlockPicture key={block.id} block={block} records={records} size={26} only={1} />)}</span>
           {resume ? 'Today' : minutes(short)}<Up />
         </button>

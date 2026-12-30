@@ -26,7 +26,7 @@ export function useConnectAction() {
 
 const plainRaw = css.raw({
   flex: '1', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '2', minH: '44px', px: '3', borderRadius: 'control', bg: 'key', color: 'onBody', fontSize: 'sm', fontWeight: 'semibold', cursor: 'pointer',
-  _hover: { bg: '#3a3e46' }, _disabled: { opacity: '0.5', cursor: 'not-allowed' }, _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' }
+  _hover: { bg: '#3a3e46' }, _disabled: { opacity: '0.5', cursor: 'not-allowed' }, _focusVisible: { outline: '3px solid', outlineColor: 'currentColor', outlineOffset: '-3px' }
 })
 const plainKey = css(plainRaw)
 const connectKey = css(plainRaw, { minH: '52px', bg: 'cube.u', color: 'body', fontWeight: 'bold', _hover: { bg: '#e6e8ec' } })

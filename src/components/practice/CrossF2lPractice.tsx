@@ -41,7 +41,7 @@ const label = css({ fontSize: 'sm', color: 'inkVariant' })
 const chip = css({
   minH: '44px', px: '4', borderRadius: '9px', bg: 'key', color: 'onBodyDim', cursor: 'pointer',
   fontSize: 'sm', fontWeight: 'semibold', whiteSpace: 'nowrap', flexShrink: '0', _hover: { color: 'onBody' },
-  _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' },
+  _focusVisible: { outline: '3px solid', outlineColor: 'currentColor', outlineOffset: '-3px' },
   '&[aria-pressed=true]': { bg: 'face', color: 'onFace' }
 })
 

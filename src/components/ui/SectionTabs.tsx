@@ -12,7 +12,7 @@ export function SectionTabs({ section, tabs, active, label }: { section: Section
           className={css({
             display: 'inline-flex', alignItems: 'center', minH: '48px', px: '5', whiteSpace: 'nowrap', fontSize: 'sm', fontWeight: 'semibold', borderRadius: '9px',
             bg: 'key', color: 'onBodyDim', textDecoration: 'none', _hover: { color: 'onBody' },
-            _focusVisible: { outline: '3px solid', outlineColor: 'onBody', outlineOffset: '-3px' },
+            _focusVisible: { outline: '3px solid', outlineColor: 'currentColor', outlineOffset: '-3px' },
             '&[aria-current=page]': { bg: 'face', color: 'onFace' }
           })}
         >{tab.label}</a>

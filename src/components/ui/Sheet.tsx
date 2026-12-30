@@ -1,12 +1,19 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { css } from 'styled-system/css'
 import { Icon } from './Icon'
 
-const hasDialogs = () => typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function'
+export const hasDialogs = () => typeof HTMLDialogElement !== 'undefined' && typeof HTMLDialogElement.prototype.showModal === 'function'
+
+/** Closing a window by leaving it out of the page does not hand the keyboard back by itself. */
+export function useOpener() {
+  const [opener] = useState(() => document.activeElement)
+  useEffect(() => () => { if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true }) }, [opener])
+}
 
 /** What a page keeps behind one tap: from below on a phone, at the side on anything wider. */
 export function Sheet({ label, title, side = 'right', isBlack = false, onClose, children }: { label: string; title?: ReactNode; side?: 'left' | 'right'; isBlack?: boolean; onClose: () => void; children: ReactNode }) {
   const dialog = useRef<HTMLDialogElement>(null)
+  useOpener()
   useEffect(() => { if (hasDialogs() && !dialog.current?.open) dialog.current?.showModal() }, [])
   return (
     <dialog

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { css } from 'styled-system/css'
+import { isWindowOpen } from '../../../app/windows'
 import { Button } from '../../ui/Button'
 import type { AnswerInput } from './attempt'
 import type { Verdict } from './LookaheadDrill'
@@ -19,7 +20,7 @@ export function PairPicker({ active, expected, verdict, onAnswer }: { active: bo
   useEffect(() => {
     if (!active || !corner) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Backspace' || event.defaultPrevented) return
+      if (event.key !== 'Backspace' || event.defaultPrevented || isWindowOpen()) return
       if (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]')) return
       event.preventDefault()
       setCorner(undefined)

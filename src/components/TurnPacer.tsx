@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { css } from 'styled-system/css'
+import { isWindowOpen } from '../app/windows'
 import { Metronome, bpmToIntervalMs } from '../domain/tools/metronome'
 import { subscribeResolvedMoves } from '../device/CubeConnection'
 import { useCubeOn, useCubeTurns } from '../device/cubeRemote'
@@ -11,7 +12,7 @@ const PRESETS = [1, 1.5, 2, 2.5, 3, 4, 5, 6].map((tps) => tps * 60)
 
 const chip = css({
   minH: '48px', px: '4', borderRadius: '9px', flexShrink: '0', bg: 'key', color: 'onBodyDim', cursor: 'pointer', fontSize: 'md', fontWeight: 'semibold', fontVariantNumeric: 'tabular-nums',
-  _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '2px' },
+  _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'currentColor', outlineOffset: '-3px' },
   '&[aria-pressed=true]': { bg: 'face', color: 'onFace' }
 })
 
@@ -87,7 +88,7 @@ export function TurnPacer() {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target instanceof HTMLElement ? event.target : null
       if (target && /^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(target.tagName)) return
-      if (event.code !== 'Space') return
+      if (event.code !== 'Space' || isWindowOpen()) return
       event.preventDefault()
       toggle()
     }

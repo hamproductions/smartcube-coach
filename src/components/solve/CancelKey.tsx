@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { css } from 'styled-system/css'
+import { isWindowOpen } from '../../app/windows'
 
 const MARK = 'data-cancel'
 /** A finger anywhere stops the timer that runs by hand, except here. */
@@ -12,7 +13,7 @@ export function CancelKey({ onCancel }: { onCancel: () => void }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.repeat || event.defaultPrevented) return
-      if (document.querySelector('dialog[open], [role=dialog]')) return
+      if (isWindowOpen()) return
       event.preventDefault()
       run.current()
     }

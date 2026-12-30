@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { css } from 'styled-system/css'
+import { isLetterKeyOff } from '../../../app/letterKeys'
+import { isWindowOpen } from '../../../app/windows'
 import { Cube3D } from '../../solve/Cube3D'
 import { generateBldDrill } from '../../../domain/bld'
 import { repositories } from '../../../storage/database'
@@ -110,7 +112,7 @@ export function MemoTrainer() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey || isLetterKeyOff(event) || isWindowOpen()) return
       if (isTyping(event.target)) return
       if (result) {
         if (event.target instanceof Element && event.target.closest('button, a')) return

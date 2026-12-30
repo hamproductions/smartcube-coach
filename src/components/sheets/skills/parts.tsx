@@ -30,7 +30,7 @@ export function Choice<T extends string>({ label, options, value, onChange }: { 
           type="button"
           aria-pressed={value === id}
           onClick={() => onChange(id)}
-          className={css({ minH: '44px', px: '2', borderRadius: '9px', fontSize: 'sm', fontWeight: 'semibold', cursor: 'pointer', color: 'onBodyDim', bg: 'key', _hover: { color: 'onBody' } }, focusRing, value === id && { bg: 'face', color: 'onFace', _hover: { color: 'onFace' } })}
+          className={css({ minH: '44px', px: '2', borderRadius: '9px', fontSize: 'sm', fontWeight: 'semibold', cursor: 'pointer', color: 'onBodyDim', bg: 'key', _hover: { color: 'onBody' }, _focusVisible: { outline: '3px solid', outlineColor: 'currentColor', outlineOffset: '-3px' } }, value === id && { bg: 'face', color: 'onFace', _hover: { color: 'onFace' } })}
         >
           {title}
         </button>

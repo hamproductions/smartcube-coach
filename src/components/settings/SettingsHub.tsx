@@ -1,8 +1,10 @@
 import { InspectionSwitches } from '../solve/InspectionSwitches'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { setLetterKeys, useLetterKeys } from '../../app/letterKeys'
 import { navigate, routeHref } from '../../app/route'
 import { Icon } from '../ui/Icon'
 import { Sheet } from '../ui/Sheet'
+import { Switch } from '../ui/Switch'
 import { css, cx } from 'styled-system/css'
 import { SyncPanel } from '../../personal/SyncPanel'
 import { schemeFor, type StickerColor } from '../ui/LastLayerDiagram'
@@ -57,6 +59,7 @@ export function SettingsHub({ shown }: { shown?: string }) {
   const [notice, setNotice] = useState<string>()
   const [diagnostics, setDiagnostics] = useState(false)
   const bluetooth = supportsWebBluetooth()
+  const hasLetterKeys = useLetterKeys()
 
   const countAgain = useCallback(() => {
     void Promise.all([repositories.solves.all(), repositories.stages.all(), repositories.studies.all()])
@@ -111,6 +114,7 @@ export function SettingsHub({ shown }: { shown?: string }) {
       <Section id="solving" title="Solving">
         <div className={group}>
           <InspectionSwitches />
+          <Switch isOn={hasLetterKeys} onChange={setLetterKeys} label="Letter and number keys in the trainers" />
           <div className={css({ display: 'flex', flexDirection: 'column', gap: '3', pt: '4', borderTopWidth: '1px', borderColor: 'floating' })}>
             <div className={css({ display: 'flex', flexDirection: 'column', gap: '0.5' })}>
               <span>How you hold the cube</span>

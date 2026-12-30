@@ -56,7 +56,7 @@ export function StepCharts({ stages, solve, penalty, activeId, tokensFor }: { st
       <div role="tablist" aria-label="Chart" className={css({ alignSelf: 'flex-start', maxW: 'full', display: 'flex', gap: '3px', p: '4px', bg: 'body', borderRadius: 'sticker', overflowX: 'auto' })}>
         {CHART_TABS.map((name) => (
           <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)}
-            className={css({ minH: '44px', px: '4', fontSize: 'sm', fontWeight: 'semibold', whiteSpace: 'nowrap', borderRadius: '9px', bg: 'key', color: 'onBodyDim', cursor: 'pointer', _hover: { color: 'onBody' }, '&[aria-selected=true]': { bg: 'face', color: 'onFace' }, _focusVisible: { outline: '3px solid', outlineColor: 'ink', outlineOffset: '-2px' } })}
+            className={css({ minH: '44px', px: '4', fontSize: 'sm', fontWeight: 'semibold', whiteSpace: 'nowrap', borderRadius: '9px', bg: 'key', color: 'onBodyDim', cursor: 'pointer', _hover: { color: 'onBody' }, '&[aria-selected=true]': { bg: 'face', color: 'onFace' }, _focusVisible: { outline: '3px solid', outlineColor: 'currentColor', outlineOffset: '-3px' } })}
           >{name}</button>
         ))}
       </div>

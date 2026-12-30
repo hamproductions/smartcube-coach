@@ -26,8 +26,9 @@ import { trainerById } from './components/train/trainers'
 import { PlanPage } from './components/train/plan/PlanPage'
 import { CoachRoute } from './components/coach/CoachRoute'
 import { CoachSessionStrip } from './coaching/session/CoachSessionStrip'
+import { useKeepFocus } from './app/keepFocus'
 import { paintFace } from './app/look'
-import { useRoute, useRouteNow, type Route } from './app/route'
+import { useRoute, useRouteNow, type Route, type Section } from './app/route'
 import { CubeConnectionProvider } from './device/CubeConnection'
 import '@fontsource-variable/rubik/index.css'
 import './panda.css'
@@ -55,15 +56,20 @@ function Train({ detail, item }: { detail?: string; item?: string }) {
   return <TrainerPage trainer={trainer}><Trainer id={trainer.id} /></TrainerPage>
 }
 
+const NAMES: Record<Section, string> = { coach: 'Coach', solve: 'Solve', train: 'Train', stats: 'Stats', sheets: 'Sheets', browse: 'Browse', settings: 'Settings' }
+
 const placeOf = (route: Route) => [route.section, route.detail, route.item].filter(Boolean).join('/')
 
+/** A window of the settings lies over their page, so the page stays, with the row that opened it. */
+const pageOf = (route: Route) => route.section === 'settings' ? route.section : placeOf(route)
+
 const Page = memo(function Page({ route }: { route: Route }) {
-  const place = placeOf(route)
+  const page = pageOf(route)
   return (
     <>
       <UnsavedSolves />
       <CoachSessionStrip />
-      <ErrorBoundary surface={place} key={place}>
+      <ErrorBoundary surface={page} key={page}>
         {route.section === 'coach' && <CoachRoute detail={route.detail} />}
         {route.section === 'solve' && <SolveRoute />}
         {route.section === 'stats' && <HistoryRoute />}
@@ -79,10 +85,13 @@ const Page = memo(function Page({ route }: { route: Route }) {
 function Shell() {
   const asked = useRouteNow()
   const route = useRoute()
+  const page = pageOf(route)
 
-  useLayoutEffect(() => { document.getElementById('main')?.scrollTo?.({ top: 0 }) }, [route])
+  useLayoutEffect(() => { document.getElementById('main')?.scrollTo?.({ top: 0 }) }, [page])
   // With the page and not with the tap: a new colour styles everything that is on the screen again, the large sheet that is about to go included.
   useLayoutEffect(() => { paintFace(route.section) }, [route.section])
+  useEffect(() => { document.title = `${document.querySelector('#main h1')?.textContent || NAMES[route.section]} | Smart Cube Coach` }, [route])
+  useKeepFocus()
 
   useEffect(() => { void repairSolveTimestamps().catch(() => undefined) }, [])
   useEffect(() => { void followCatalogue().catch(() => undefined) }, [])
